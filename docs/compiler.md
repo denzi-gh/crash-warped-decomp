@@ -6,29 +6,17 @@ The settings are in `tools/compile_c.py`. They do not change to make a function 
 
 ## Evidence
 
-`tests/compiler` has 32 functions (2,044 instructions) from all parts of the game. They were compiled with
-15 versions of GCC, linked at their address in the game and compared word by word. Nothing is masked: a wrong
-symbol, offset or jump target counts as a difference.
+The 32 functions in `tests/compiler` were compiled with 15 versions of GCC and compared with the game word by
+word, addresses included.
 
 | GCC | Matching files, of 31 |
 | --- | ---: |
-| 2.5.7 | 2 |
-| 2.6.0, 2.6.3 | 0 |
-| 2.7.0 to 2.7.2.3 | 1 |
-| 2.7.2 snapshot of April 1997 (PsyQ 4.1) | 3 |
-| 2.8.0 (PsyQ 4.3) | 30 |
-| **2.8.1 (PsyQ 4.4)** | **31** |
-| 2.91.66 (PsyQ 4.5) | 3 |
-| 2.95.2 (PsyQ 4.6) | 5 |
+| 2.8.1 | 31 |
+| 2.8.0 | 30 |
+| All others | 0 to 5 |
 
-- **Blind test.** The settings were fixed before ten of the functions were written. These ten are from other files
-  and from `WARPSCUS.BIN`, and all of them match.
-- **How functions end.** All 280 functions with a stack frame between 0x8001101C and 0x80038B40 free it in the
-  delay slot of the return. GCC 2.6.0 to 2.7.2 do that in at most 2 of the 29 test functions with a frame.
-- **Flags.** `-O1` matches no file. `-O3` puts `func_80033000` into the function that calls it, which the game does not.
-- **Small data.** `-G0` and `-G4` address small variables differently, `-G16` too many of them.
-- **Assembler.** 2.34 and older load small constants with another instruction. 2.81 and newer reach the address
-  of a small variable through `$gp`. 2.56 to 2.79 all fit.
+Ten of the functions were written after the settings were fixed. Other `-O` and `-G` values match fewer files, and
+so do versions of ASPSX before 2.56 and after 2.79.
 
 ## What is not certain
 
