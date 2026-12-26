@@ -6,16 +6,27 @@ The settings are in `tools/compile_c.py`. They do not change to make a function 
 
 ## Evidence
 
-| GCC | Matching files, of 31 |
-| --- | ---: |
-| 2.8.1 | 31 |
-| 2.8.0 | 30 |
-| 13 others | 0 to 5 |
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
+xychart-beta
+    title "Matching files by GCC version, of 31"
+    x-axis ["2.5.7", "2.6", "2.7", "2.7.2-cdk", "2.8.0", "2.8.1", "2.91", "2.95"]
+    y-axis 0 --> 31
+    bar [2, 0, 1, 3, 30, 31, 3, 5]
+```
 
-- The 32 functions in `tests/compiler` are compared with the game word by word, addresses included.
-- Ten of the functions were written after the settings were fixed, and all ten match.
-- Other `-O` and `-G` values match fewer files.
-- ASPSX 2.56 to 2.79 match all files, older and newer versions do not.
+| Setting | Matches all 31 files | Matches fewer |
+| --- | --- | --- |
+| GCC | 2.8.1 | 2.8.0 (30), 13 others (0 to 5) |
+| ASPSX | 2.56, 2.67, 2.77, 2.79 | 2.08 (7), 2.21 (7), 2.34 (8), 2.81 (30), 2.86 (30) |
+| Optimization | `-O2` | none (0), `-O1` (0), `-O3` (30) |
+| Small data | `-G8` | `-G0` (24), `-G4` (29), `-G16` (30) |
+
+| Check | Result |
+| --- | ---: |
+| Functions that match word by word, addresses included | 32 of 32 |
+| Of these, written after the settings were fixed | 10 of 10 |
+| Functions in the game that free their stack frame the way GCC 2.8 does | 280 of 280 |
 
 ## What is not certain
 
