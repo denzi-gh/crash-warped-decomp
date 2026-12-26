@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Split the original files and write build.ninja. Run inside the build container."""
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -52,6 +53,7 @@ def objects_of(linker_script):
 
 def main():
     subprocess.run(["sha1sum", "--quiet", "-c", "config/us/checksums.sha1"], check=True)
+    shutil.rmtree("asm/us", ignore_errors=True)  # old files would stay
     ninja = [RULES]
     for name, original in TARGETS.items():
         split(name)
