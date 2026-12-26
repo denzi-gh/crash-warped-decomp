@@ -1,39 +1,55 @@
-"""The comparison has to accept the known functions and to notice every kind of mistake.
-
-usage: python -m unittest discover tests      (inside the build container)
-"""
+import contextlib
+import io
 import shutil
 import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, "tools")
-from probe_compiler import SOURCES, build, difference, original_functions, original_words
+import probe_compiler
+from probe_compiler import SOURCES, compare, difference, function_sizes, original_code
 
-FUNCTIONS = original_functions()
+SIZES = function_sizes()
 
-# Function, correct text, mistake, number of words that have to differ (None: any).
+# None: any number of words
 MISTAKES = [
     ("another constant", "func_800140C0", "page->kind == 5", "page->kind == 6", 1),
     ("another member", "func_80014024", "return page->users;", "return page->unk_08[6];", 1),
-    ("another type", "func_80014024", "/* 0x0F */ s8 users;", "/* 0x0F */ u8 users;", 1),
+    ("another type", "func_80014024", "s8 users;", "u8 users;", 1),
     ("another comparison", "func_80021008", "slot[1] != SLOT_END", "slot[1] == SLOT_END", None),
     ("another variable", "func_8002A9DC", "func_8001152C(D_80060AA8);", "func_8001152C(D_80060AB8);", 1),
     ("the variable next to it", "func_8002A9DC", "D_80060AA8", "D_80060AAC", 1),
     ("another function called", "func_800351EC", "func_8005321C", "func_80053220", 1),
     ("another static variable", "func_800351EC", "D_80060A08", "D_80060A0C", 2),
-    ("another string", "func_8003328C", ".rodata at 0x8001052C", ".rodata at 0x80010530", None),
-    ("another jump table", "func_80037AE4", ".rodata at 0x80010868", ".rodata at 0x8001086C", 1),
+    ("another address of a string", "func_8003328C", ".rodata at 0x8001052C", ".rodata at 0x80010530", None),
+    ("another string", "func_8003328C", "x:%d", "X:%d", 1),
+    ("another small string", "func_80011FD0", "[%X]", "[%x]", 1),
+    ("another address of a jump table", "func_80037AE4", ".rodata at 0x80010868", ".rodata at 0x8001086C", None),
+    ("cases exchanged", "func_80037AE4", "case 1:", "case 7:\n    case 1:", None),
     ("statements in another order", "func_8002A9DC", "func_8001152C(D_80060AB8);\n    func_8001152C(D_80060AA8);",
      "func_8001152C(D_80060AA8);\n    func_8001152C(D_80060AB8);", 2),
     ("a statement too many", "func_8002A9DC", "return RESULT_OK;", "func_8001152C(0); return RESULT_OK;", None),
     ("a statement missing", "func_8002A9DC", "func_8001152C(D_80060AA8);", "", None),
 ]
 
+# As in docs/compiler.md
+MATCHING = {
+    "gcc": {"2.7.2": 1, "2.7.2 cygnus": 3, "2.8.0": 30, "2.8.1": 31, "2.91.66": 3, "2.95.2": 5},
+    "aspsx": {"2.56": 14, "2.67": 30, "2.77": 31, "2.79": 31, "2.81": 30, "2.86": 30},
+    "small-data": {"-G0": 24, "-G4": 29, "-G8": 31, "-G16": 30},
+    "flags": {
+        "none": 0, "-O1": 0, "-O2": 31, "-O3": 30, "-O2 -g": 31, "-O2 -funsigned-char": 31, "-O2 -fno-builtin": 31,
+        "-O2 -mno-split-addresses": 15, "-O2 -fno-schedule-insns": 9, "-O2 -fno-schedule-insns2": 1,
+        "-O2 -fno-strength-reduce": 25, "-O2 -fno-delayed-branch": 0, "-O2 -fomit-frame-pointer": 31,
+        "-O2 -ffast-math": 31, "-O2 -mcpu=r3900": 30,
+    },
+}
 
-def build_with_mistake(name, correct, mistake):
+
+def compare_with_mistake(name, correct, mistake):
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
         for file in [*SOURCES.glob("*.h"), SOURCES / f"{name}.c"]:
@@ -45,27 +61,39 @@ def build_with_mistake(name, correct, mistake):
             file.write_text(text.replace(correct, mistake))
         if not found:
             raise ValueError(f"{name}: {correct!r} not found")
-        return build(name, folder=folder)
+        return compare(name, original(name), folder=folder)
 
 
 def original(name):
-    return original_words(SOURCES / f"{name}.c", FUNCTIONS)
+    return original_code(SOURCES / f"{name}.c", SIZES)
 
 
 class Comparison(unittest.TestCase):
     def test_known_functions_match(self):
         names = [file.stem for file in SOURCES.glob("func_*.c")]
         with ThreadPoolExecutor() as pool:
-            results = dict(zip(names, pool.map(lambda name: difference(build(name), original(name)), names)))
+            results = dict(zip(names, pool.map(lambda name: compare(name, original(name)), names)))
         self.assertEqual({name: count for name, count in results.items() if count}, {})
 
     def test_mistakes_are_noticed(self):
         for title, name, correct, mistake, expected in MISTAKES:
             with self.subTest(title):
-                count = difference(build_with_mistake(name, correct, mistake), original(name))
+                count = compare_with_mistake(name, correct, mistake)
                 self.assertGreater(count, 0)
                 if expected is not None:
                     self.assertEqual(count, expected)
+
+    def test_results_in_the_document(self):
+        for setting, expected in MATCHING.items():
+            output = io.StringIO()
+            with self.subTest(setting), contextlib.redirect_stdout(output):
+                with mock.patch.object(sys, "argv", ["probe_compiler.py", "--vary", setting]):
+                    probe_compiler.main()
+            lines = output.getvalue().splitlines()
+            matching = next(line for line in lines if line.startswith("matching"))
+            titles = lines[0].split("|")[1]
+            self.assertEqual("".join(titles.split()), "".join(expected).replace(" ", ""))
+            self.assertEqual([int(count) for count in matching.split("|")[1].split()], list(expected.values()))
 
     def test_every_changed_word_counts(self):
         words = original("func_80014468")
@@ -74,6 +102,13 @@ class Comparison(unittest.TestCase):
                 changed = [*words]
                 changed[position] ^= 1 << bit
                 self.assertEqual(difference(changed, words), 1)
+
+    def test_functions_have_to_follow_each_other(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder, "test.c")
+            source.write_text("s32 func_8002A9DC(void) {\n}\ns32 func_80030A34(void) {\n}\n")
+            with self.assertRaisesRegex(ValueError, "does not follow"):
+                original_code(source, SIZES)
 
     def test_length_counts(self):
         words = original("func_8002A9DC")
