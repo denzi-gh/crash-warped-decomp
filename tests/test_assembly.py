@@ -33,7 +33,7 @@ GTE = rabbitizer.InstrCategory.R3000GTE
 PROOFS = [
     ("jumps with a branch that is always taken", [0x04010003, 0, 0x03E00008, 0]),
     ("jumps with a branch that is always taken", [0x10000003, 0, 0x03E00008, 0]),
-    ("runs on into the next function", [0x03E00008, 0, 0x24420001, 0x24420001]),
+    ("runs on into the next function", [0x03E00008, 0, 0x24420001]),
     ("uses $at as an ordinary register", [0x8C810004, 0, 0x03E00008, 0x00201021]),
     ("uses $at as an ordinary register", [0x90810004, 0, 0x03E00008, 0x00201021]),
     ("uses $at as an ordinary register", [0x00000812, 0x03E00008, 0x00201021]),
