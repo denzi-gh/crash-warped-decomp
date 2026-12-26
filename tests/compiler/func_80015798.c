@@ -22,121 +22,120 @@
 #define CLAMP(x, low, high) ((x) < (high) ? ((x) < (low) ? (low) : (x)) : (high))
 
 typedef struct {
-    /* 0x00 */ s8 status; /* 0: the controller answered */
-    /* 0x01 */ s8 type;
-    /* 0x02 */ u16 buttons;
-    /* 0x04 */ u8 right_x;
-    /* 0x05 */ u8 right_y;
-    /* 0x06 */ u8 left_x;
-    /* 0x07 */ u8 left_y;
-    /* 0x08 */ u8 unk_08[0x1C];
-    /* 0x24 */ u32 pressed;
-    /* 0x28 */ u32 held;
-    /* 0x2C */ u32 previous_held;
-    /* 0x30 */ u32 previous_pressed;
-    /* 0x34 */ u32 older_held;
-    /* 0x38 */ s32 stick_angle;
-    /* 0x3C */ s32 stick_length;
-    /* 0x40 */ s32 direction;
-    /* 0x44 */ s32 can_vibrate;
-    /* 0x48 */ s32 needs_analog_mode;
-    /* 0x4C */ u8 motors[2];
+    s8 status; /* 0: controller answered */
+    s8 type;
+    u16 buttons;
+    u8 right_x;
+    u8 right_y;
+    u8 left_x;
+    u8 left_y;
+    u8 unk_08[0x1C];
+    u32 pressed;
+    u32 held;
+    u32 previous_held;
+    u32 previous_pressed;
+    u32 older_held;
+    s32 stick_angle;
+    s32 stick_length;
+    s32 direction;
+    s32 can_vibrate;
+    s32 needs_analog_mode;
+    u8 motors[2];
 } Pad;
 
 typedef struct {
-    /* 0x00 */ s32 count;
-    /* 0x04 */ Pad pads[2];
+    s32 count;
+    Pad pads[2];
 } Pads;
 
-/* What the direction buttons stand for as a stick. */
 typedef struct {
-    /* 0x0 */ s32 direction;
-    /* 0x4 */ s32 angle;
-    /* 0x8 */ s32 length;
-    /* 0xC */ s8 x;
-    /* 0xD */ s8 y;
+    s32 direction;
+    s32 angle;
+    s32 length;
+    s8 x;
+    s8 y;
 } DirectionButtons;
 
 typedef struct {
-    /* 0x0 */ s32 unk_0;
-    /* 0x4 */ u32 held;
+    s32 unk_0;
+    u32 held;
 } DemoInput;
 
 typedef struct {
-    /* 0x000 */ s32 count;
-    /* 0x004 */ u8 unk_004[0xC94];
-    /* 0xC98 */ s32 random_seed;
-    /* 0xC9C */ DemoInput inputs[1];
+    s32 count;
+    u8 unk_004[0xC94];
+    s32 random_seed;
+    DemoInput inputs[1];
 } Demo;
 
 enum { DEMO_NONE, DEMO_1, DEMO_PLAYING, DEMO_LEAVING, DEMO_FINISHED };
 
 typedef struct {
-    /* 0x000 */ u8 unk_000[0x70];
-    /* 0x070 */ s32 display_flags;
-    /* 0x074 */ u8 unk_074[0x10];
-    /* 0x084 */ s32 unk_084;
-    /* 0x088 */ u8 unk_088[0x1C];
-    /* 0x0A4 */ s32 brightness;
-    /* 0x0A8 */ u8 unk_0A8[0x38];
-    /* 0x0E0 */ s32 options;
-    /* 0x0E4 */ u8 unk_0E4[0x80];
-    /* 0x164 */ s32 frame;
-    /* 0x168 */ u8 unk_168[0x24];
-    /* 0x18C */ s32 small_motor_time;
-    /* 0x190 */ s32 title_object;
-    /* 0x194 */ u8 unk_194[0x5C];
-    /* 0x1F0 */ u8 big_motor_speed;
-    /* 0x1F4 */ s32 big_motor_time;
-    /* 0x1F8 */ u8 unk_1F8[0xC];
-    /* 0x204 */ u32 demo_state;
-    /* 0x208 */ s32 unk_208;
-    /* 0x20C */ u8 unk_20C[0x14];
-    /* 0x220 */ s32 big_motor_time_2;
-    /* 0x224 */ u8 big_motor_speed_2;
-    /* 0x228 */ u8 unk_228[0x28];
-    /* 0x250 */ s32 stick_length;
-    /* 0x254 */ s32 stick_angle;
-    /* 0x258 */ s32 unk_258;
-    /* 0x25C */ s32 second_held;
-    /* 0x260 */ u8 unk_260[0x60];
-    /* 0x2C0 */ s32 stick_center_x;
-    /* 0x2C4 */ s32 stick_center_y;
-    /* 0x2C8 */ s32 stick_min_x;
-    /* 0x2CC */ s32 stick_min_y;
-    /* 0x2D0 */ s32 stick_max_x;
-    /* 0x2D4 */ s32 stick_max_y;
-    /* 0x2D8 */ u8 unk_2D8[0xC];
-    /* 0x2E4 */ s32 stick_x;
-    /* 0x2E8 */ s32 stick_y;
-    /* 0x2EC */ u8 unk_2EC[0x14];
-    /* 0x300 */ s32 second_stick_x;
-    /* 0x304 */ s32 second_stick_y;
+    u8 unk_000[0x70];
+    s32 display_flags;
+    u8 unk_074[0x10];
+    s32 unk_084;
+    u8 unk_088[0x1C];
+    s32 brightness;
+    u8 unk_0A8[0x38];
+    s32 options;
+    u8 unk_0E4[0x80];
+    s32 frame;
+    u8 unk_168[0x24];
+    s32 small_motor_time;
+    s32 title_object;
+    u8 unk_194[0x5C];
+    u8 big_motor_speed;
+    s32 big_motor_time;
+    u8 unk_1F8[0xC];
+    u32 demo_state;
+    s32 unk_208;
+    u8 unk_20C[0x14];
+    s32 big_motor_time_2;
+    u8 big_motor_speed_2;
+    u8 unk_228[0x28];
+    s32 stick_length;
+    s32 stick_angle;
+    s32 unk_258;
+    s32 second_held;
+    u8 unk_260[0x60];
+    s32 stick_center_x;
+    s32 stick_center_y;
+    s32 stick_min_x;
+    s32 stick_min_y;
+    s32 stick_max_x;
+    s32 stick_max_y;
+    u8 unk_2D8[0xC];
+    s32 stick_x;
+    s32 stick_y;
+    u8 unk_2EC[0x14];
+    s32 second_stick_x;
+    s32 second_stick_y;
 } Game;
 
 typedef struct {
-    /* 0x000 */ u8 unk_000[0x2DC];
-    /* 0x2DC */ s32 flags;
+    u8 unk_000[0x2DC];
+    s32 flags;
 } ZoneHeader;
 
 typedef struct {
-    /* 0x00 */ u8 unk_00[0x10];
-    /* 0x10 */ ZoneHeader *header;
+    u8 unk_00[0x10];
+    ZoneHeader *header;
 } Zone;
 
 typedef struct {
-    /* 0x00 */ u8 unk_00[0xCC];
-    /* 0xCC */ Zone *zone;
+    u8 unk_00[0xCC];
+    Zone *zone;
 } Camera;
 
 typedef struct {
-    /* 0x00 */ u8 unk_00[0x18];
-    /* 0x18 */ s32 random_seed;
+    u8 unk_00[0x18];
+    s32 random_seed;
 } System;
 
 typedef struct {
-    /* 0x00 */ u8 unk_00[0x24];
-    /* 0x24 */ System *system;
+    u8 unk_00[0x24];
+    System *system;
 } PageTables;
 
 extern Pads D_80065BC8;
@@ -145,9 +144,9 @@ extern PageTables D_80061A58;
 extern Camera D_80065C90;
 extern s32 D_8006087C;                      /* paused */
 extern DirectionButtons D_8005BF00[16];
-extern u8 D_800608EC[6];                    /* which motor each byte of the motor data belongs to */
-Demo *D_80060A88;                    /* the demo that is running */
-DemoInput *D_80060A60;               /* its next input */
+extern u8 D_800608EC[6];                    /* motor of each data byte */
+Demo *D_80060A88;                    /* running demo */
+DemoInput *D_80060A60;               /* next demo input */
 
 s32 func_80048F00(s32 port);                                 /* PadGetState */
 s32 func_80048FC0(s32 port, s32 term, s32 offset);           /* PadInfoMode */
@@ -158,7 +157,7 @@ s32 func_8003D9DC(s32 x);                                    /* SquareRoot0 */
 s32 func_8001FD58(s32 angle, s32 step, s32 speed);
 s32 func_8001DB38(s32 sender, s32 receiver, s32 event, s32 count, s32 *arguments);
 
-/* Reads both controllers, plays the demo and runs the motors. */
+/* Updates both controllers */
 void func_80015798(void) {
     s32 i;
     s32 x;

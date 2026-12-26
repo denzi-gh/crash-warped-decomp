@@ -1,24 +1,23 @@
 #include "common.h"
 
-/* Two byte characters of the memory card browser (Shift JIS). */
+/* Shift JIS */
 #define WIDE_SPACE 0x8140
 #define WIDE_SYMBOLS 0x8100
 #define WIDE_LOWER (0x8281 - 'a')
 #define WIDE_UPPER (0x8260 - 'A')
-#define WIDE_DIGIT (0x824F - '0')
 
 #define SYMBOLS_END 0xFF
 
 typedef struct {
-    /* 0x0 */ u8 ascii;
-    /* 0x1 */ u8 wide; /* second byte of the wide character */
+    u8 ascii;
+    u8 wide; /* second byte */
 } Symbol;
 
 extern Symbol D_8005C028[16];
 
 char *func_800480B0(char *to, const char *from); /* strcpy */
 
-/* Turns a title into wide characters, in place. The title is filled up with spaces. */
+/* Widens a title in place */
 void func_80070760(char *title, s32 length) {
     char ascii[64];
     u8 *from;

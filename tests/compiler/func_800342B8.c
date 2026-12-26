@@ -1,6 +1,6 @@
 #include "sound.h"
 
-/* Stops a voice and gives its sample back. */
+/* Stops a voice */
 void func_800342B8(Voice *voice) {
     func_80051714(0, 1 << voice->sound.channel);
     voice->sound.playing = 0;

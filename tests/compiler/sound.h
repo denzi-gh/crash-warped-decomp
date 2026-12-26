@@ -3,9 +3,8 @@
 
 #include "common.h"
 
-/* What a sound is played with. */
 typedef struct {
-    /* 0x00 */ u32 unk_0 : 1;
+    u32 unk_0 : 1;
     u32 unk_1 : 1;
     u32 unk_2 : 1;
     u32 playing : 1;
@@ -20,25 +19,25 @@ typedef struct {
     u32 source : 3;
     u32 unk_18 : 1;
     u32 channel : 6;
-    /* 0x04 */ s32 unk_04;
-    /* 0x08 */ s32 unk_08;
-    /* 0x0C */ s32 unk_0C;
-    /* 0x10 */ s32 name;
-    /* 0x14 */ s32 page;
-    /* 0x18 */ u8 unk_18b;
-    /* 0x19 */ u8 unk_19;
-    /* 0x1A */ s16 volume;
-    /* 0x1C */ s16 unk_1C;
-    /* 0x1E */ s16 pitch;
-    /* 0x20 */ Vector position;
+    s32 unk_04;
+    s32 unk_08;
+    s32 unk_0C;
+    s32 name;
+    s32 page;
+    u8 unk_18b;
+    u8 unk_19;
+    s16 volume;
+    s16 unk_1C;
+    s16 pitch;
+    Vector position;
 } Sound;
 
 typedef struct {
-    /* 0x00 */ s32 id;
-    /* 0x04 */ Sound sound;
+    s32 id;
+    Sound sound;
 } Voice;
 
-extern Sound D_8006CF78; /* the settings of the next sound */
+extern Sound D_8006CF78; /* next sound */
 
 s32 func_80033000(void);
 void func_80013E64(s32 page);

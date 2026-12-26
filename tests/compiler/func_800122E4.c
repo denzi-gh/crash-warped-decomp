@@ -1,6 +1,6 @@
 #include "pages.h"
 
-/* Counts the entries of a level that are on a page. */
+/* Counts entries on a page */
 s32 func_800122E4(Level *level, s32 page) {
     LevelFile *file = level->file;
     EntryPlace *place = file->entries;

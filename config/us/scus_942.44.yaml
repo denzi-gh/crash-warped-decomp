@@ -20,7 +20,7 @@ options:
   find_file_boundaries: False
   gp_value: 0x80060878
   section_order: [".rodata", ".text", ".data", ".bss"]
-  # Sections are packed at 4 bytes, not at the assembler's default of 16.
+  # assembler default is 16
   subalign: 4
   ld_align_section_vram_end: False
   ld_align_segment_vram_end: False

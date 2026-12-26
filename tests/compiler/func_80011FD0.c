@@ -5,11 +5,11 @@
 #define NAME_LENGTH 5
 
 extern char D_80060B70[16];
-extern char D_8005BC58[64]; /* the letters of a packed name */
+extern char D_8005BC58[64]; /* letters of packed names */
 
 int func_80048120(char *buffer, const char *format, ...);
 
-/* The name of an entry: five packed letters, or a number if the lowest bit is not set. */
+/* Unpacks an entry name */
 char *func_80011FD0(u32 id) {
     s32 i;
 

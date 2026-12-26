@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Split the original files and write build.ninja. Run inside the build container."""
+"""Split and write build.ninja."""
 import shutil
 import subprocess
 import sys
@@ -42,7 +42,6 @@ def split(name):
 
 
 def objects_of(linker_script):
-    """The object files a linker script names, in link order."""
     objects = []
     for line in linker_script.read_text().splitlines():
         path = line.strip().partition("(")[0]

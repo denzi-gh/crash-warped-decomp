@@ -1,19 +1,19 @@
 #include "common.h"
 
 typedef struct {
-    /* 0x000 */ u8 unk_000[0x190];
-    /* 0x190 */ s32 neighbour_count;
-    /* 0x194 */ s32 neighbours[8];
+    u8 unk_000[0x190];
+    s32 neighbour_count;
+    s32 neighbours[8];
 } ZoneHeader;
 
 typedef struct Zone {
-    /* 0x00 */ u8 unk_00[0x10];
-    /* 0x10 */ ZoneHeader *header;
+    u8 unk_00[0x10];
+    ZoneHeader *header;
 } Zone;
 
 typedef struct {
-    /* 0x00 */ u8 unk_00[0xCC];
-    /* 0xCC */ Zone *zone;
+    u8 unk_00[0xCC];
+    Zone *zone;
 } Camera;
 
 extern Camera D_80065C90;
@@ -22,7 +22,7 @@ s32 func_8001440C(s32 *name, s32 page_type);
 Zone *func_800142B4(s32 *name, s32 page_type, s32 flags);
 void func_8001AA98(Zone *zone);
 
-/* Removes the objects of all zones around the current one. */
+/* Removes objects of neighboring zones */
 void func_8001AAC8(void) {
     s32 i;
 

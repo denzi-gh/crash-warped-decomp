@@ -1,6 +1,6 @@
 #include "common.h"
 
-/* Visits an object and its children until the visitor returns something other than 0. */
+/* Stops at the first result */
 s32 func_80019844(Object *object, ObjectVisitor visit, s32 argument) {
     Object *child;
     Object *next;

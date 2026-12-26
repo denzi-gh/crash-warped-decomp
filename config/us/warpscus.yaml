@@ -24,7 +24,7 @@ options:
   ld_align_section_vram_end: False
   ld_align_segment_vram_end: False
 segments:
-  # Loaded directly behind the main program's bss.
+  # directly behind main's bss
   - name: warpscus
     type: code
     start: 0x0

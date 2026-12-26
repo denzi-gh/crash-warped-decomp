@@ -6,7 +6,7 @@
 void func_80018008(Entry *entry, s32 argument, s32 name);
 void func_80018048(Entry *entry, s32 argument, s32 name);
 
-/* Goes through all loaded entries of two kinds. */
+/* Visits loaded entries */
 s32 func_800181E0(s32 name, s32 argument) {
     Level *level = &D_80061030;
     s32 i;

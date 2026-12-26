@@ -1,6 +1,6 @@
 #include "common.h"
 
-/* Visits everything below an object or an object list, parents first. */
+/* Visits descendants, parents first */
 s32 func_80019900(Object *object, ObjectVisitor visit, s32 argument) {
     Object *child;
     Object *next;
