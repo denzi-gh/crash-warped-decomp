@@ -1,0 +1,67 @@
+{
+  "maspsx": {
+    "url": "https://github.com/mkst/maspsx/archive/b2f31e929361c97606d5f3e02d1554d4c5f1a702.tar.gz",
+    "sha256": "087de8050ecbd1ec8cc1e05470d128a73cc8dc99246e572419b35dd6e03d1bb9",
+    "strip": "maspsx-b2f31e929361c97606d5f3e02d1554d4c5f1a702"
+  },
+  "gcc-2.5.7-psx": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.5.7-psx.tar.gz",
+    "sha256": "0db1fb403c766e51b094354b9a136a6c1f01457aa41ccca28ac457b7cb67d871"
+  },
+  "gcc-2.6.0-psx": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.6.0-psx.tar.gz",
+    "sha256": "358dac949f0f566af9c6af93bba0d4ac04d56ca9df80c58bd66d81bbb50deceb"
+  },
+  "gcc-2.6.3-psx": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.6.3-psx.tar.gz",
+    "sha256": "01e6e8c4933414ea3f8d8e3bc766a1f5fafd4fc0110e0b75d1f691bd791989b1"
+  },
+  "gcc-2.7.0": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.0.tar.gz",
+    "sha256": "157a26ae5ecd60d395bf9ab0d9c8321920f62f789dec0223cb79ed6c9a96ee48"
+  },
+  "gcc-2.7.1": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.1.tar.gz",
+    "sha256": "e13476a0539055faf9aefc846a1b6b774ec84b8f02bbecaff09b6ce0774ca746"
+  },
+  "gcc-2.7.2": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2.tar.gz",
+    "sha256": "909b6b6834212e1e26a9b58b39dff54ea1a38c74afea788a75fe3bc62653d14d"
+  },
+  "gcc-2.7.2-psx": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2-psx.tar.gz",
+    "sha256": "500a459b3485e885a8d302cac23c2a4632f3900e03a09153f6190699fd723571"
+  },
+  "gcc-2.7.2-cdk": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2-cdk.tar.gz",
+    "sha256": "42bb0df96db11a9b5d2e23d78bdc962791f40046280d3d360da93fe5eef6f0bb"
+  },
+  "gcc-2.7.2.1": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2.1.tar.gz",
+    "sha256": "8fdfcd95768eca36c1b373f16f57f78ab90877a71e2886f0a07422332d759755"
+  },
+  "gcc-2.7.2.2": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2.2.tar.gz",
+    "sha256": "9f7ed2baae64dc0f2b3b1354914d34fee9aaaa3a3c5deda49a73b7183a9b5e28"
+  },
+  "gcc-2.7.2.3": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2.3.tar.gz",
+    "sha256": "34e525c1feb9a6f4ef98b590e72dacb4c79a67c5f135db11d6a9cb62a5e74edb"
+  },
+  "gcc-2.8.0-psx": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.8.0-psx.tar.gz",
+    "sha256": "1a3c956fe8aea5ebdb251749d95de2c84f023530584d7bd663744b5ec24050b7"
+  },
+  "gcc-2.8.1-psx": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.8.1-psx.tar.gz",
+    "sha256": "f6f6e883942d4d3289d048236c672e71ed410e546aaae8ff655952f1567e1be0"
+  },
+  "gcc-2.91.66-psx": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.91.66-psx.tar.gz",
+    "sha256": "f773a0a9659fa4ff74313ac4363d939312e8125675cd09ad9f8c1202f587f1fd"
+  },
+  "gcc-2.95.2-psx": {
+    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.95.2-psx.tar.gz",
+    "sha256": "932ed3669710a82b12570c29c46ff42989b6505b2af10db84d4551d55dfc0b1c"
+  }
+}
