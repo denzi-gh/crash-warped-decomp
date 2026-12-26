@@ -1,0 +1,39 @@
+name: SCUS_942.44
+sha1: ffa9252384eb16ce5ae14061bb87c86701ab4893
+options:
+  platform: psx
+  compiler: PSYQ
+  basename: scus_942.44
+  base_path: ../..
+  target_path: orig/us/SCUS_942.44
+  asm_path: asm/us/main
+  src_path: src
+  asset_path: assets/us/main
+  build_path: build/us
+  ld_script_path: build/us/scus_942.44.ld
+  undefined_funcs_auto_path: build/us/scus_942.44.funcs.ld
+  undefined_syms_auto_path: build/us/scus_942.44.syms.ld
+  symbol_addrs_path: config/us/symbols.txt
+  cache_path: build/us/scus_942.44.splache
+  create_c_files: False
+  generate_asm_macros_files: False
+  find_file_boundaries: False
+  gp_value: 0x80060878
+  section_order: [".rodata", ".text", ".data", ".bss"]
+  # Sections are packed at 4 bytes, not at the assembler's default of 16.
+  subalign: 4
+  ld_align_section_vram_end: False
+  ld_align_segment_vram_end: False
+segments:
+  - [0x0, header]
+  - name: main
+    type: code
+    start: 0x800
+    vram: 0x80010000
+    bss_size: 0xDA78
+    subsegments:
+      - [0x800, rodata]
+      - [0x181C, asm, text]
+      - [0x4C3D8, data]
+      - {type: bss, vram: 0x80061000, name: bss}
+  - [0x51800]
