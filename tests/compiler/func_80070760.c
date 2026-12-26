@@ -5,7 +5,6 @@
 #define WIDE_SYMBOLS 0x8100
 #define WIDE_LOWER (0x8281 - 'a')
 #define WIDE_UPPER (0x8260 - 'A')
-#define WIDE_DIGIT (0x824F - '0')
 
 #define SYMBOLS_END 0xFF
 
