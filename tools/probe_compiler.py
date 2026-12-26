@@ -28,8 +28,8 @@ class Program:
 
 # The second program is loaded into the memory behind the first one.
 PROGRAMS = [
-    Program(Path("orig/us/SCUS_942.44"), Path("asm/us/main/text.s"), 0x80010000, 0x800),
-    Program(Path("orig/us/WARPSCUS.BIN"), Path("asm/us/warpscus/text.s"), 0x8006EA78, 0),
+    Program(Path("orig/us/SCUS_942.44"), Path("asm/us/main"), 0x80010000, 0x800),
+    Program(Path("orig/us/WARPSCUS.BIN"), Path("asm/us/warpscus"), 0x8006EA78, 0),
 ]
 
 GCC_VERSIONS = (
@@ -67,7 +67,8 @@ def original_functions():
     functions = {}
     for program in PROGRAMS:
         data = program.file.read_bytes()
-        for name, size in re.findall(r"^nonmatching (func_\w+), (0x[0-9A-F]+)$", program.split.read_text(), re.M):
+        split = "".join(path.read_text() for path in program.split.rglob("*.s"))
+        for name, size in re.findall(r"^nonmatching (func_\w+), (0x[0-9A-F]+)$", split, re.M):
             start = int(name[5:13], 16) - program.base + program.header
             functions[name] = words(data[start : start + int(size, 16)])
     return functions
