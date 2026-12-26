@@ -1,7 +1,7 @@
 # Compiler
 
 The game code was compiled with **GCC 2.8.1** and **ASPSX 2.79** (PsyQ 4.4), with **`-O2 -G8`**.
-This holds for the C code of `SCUS_942.44` (0x8001101C to 0x80038B40) and for `WARPSCUS.BIN`.
+This holds for the C code of `SCUS_942.44` (0x80011628 to 0x80038B40) and for `WARPSCUS.BIN`.
 The settings are in `tools/compile_c.py`. They do not change to make a function match.
 GCC is rebuilt from its source ([old-gcc](https://github.com/decompals/old-gcc)), ASPSX is replaced by [maspsx](https://github.com/mkst/maspsx).
 
@@ -27,7 +27,7 @@ xychart-beta
 | --- | ---: |
 | Functions that match word by word, addresses included | 32 of 32 |
 | Of these, written after the settings were fixed | 10 of 10 |
-| Functions in the game that free their stack frame the way GCC 2.8 does | 280 of 280 |
+| Functions in the game that free their stack frame the way GCC 2.8 does | 277 of 277 |
 | Test files that match with Sony's own GCC 2.8.1 and ASPSX 2.79 | 31 of 31 |
 | Test files that match with Sony's own GCC 2.8.0 and ASPSX 2.77 | 30 of 31 |
 | Generated files for which Sony's compiler and ours write the same assembly | 1000 of 1000 |
