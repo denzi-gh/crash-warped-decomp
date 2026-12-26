@@ -5,6 +5,8 @@ The C part of `SCUS_942.44` was compiled from **at least eight files**. The spli
 
 ## Proofs
 
+`tests/test_proofs.py` tries them out with Sony's own compiler, assembler and linker.
+
 | Trace | What it proves |
 | --- | --- |
 | A function reaches a small variable through `$gp` | The variable is defined in its file |

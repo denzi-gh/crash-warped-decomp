@@ -1,7 +1,7 @@
 #include "common.h"
 
-static s32 D_80060A08; /* a song is open */
-static s16 D_80060B1E; /* its number */
+s32 D_80060A08; /* a song is open */
+s16 D_80060B1E; /* its number */
 
 void func_8003529C(s32 song, s32 time);
 void func_8005321C(void);

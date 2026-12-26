@@ -1,23 +1,204 @@
-"""The rebuilt compiler has to write the same code as Sony's.
-
-usage: python -m unittest discover tests      (inside the build container)
-"""
+import os
+import re
+import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, "tools")
-from compile_c import compile_to_assembly
+import psyq_object
+from compile_c import ORIGINAL, TOOLCHAIN, CompileError, compile_to_object
+
+SOURCES = sorted(Path("tests/compiler").glob("func_*.c"))
+
+MACROS = """\
+int defined_by_the_driver[] = {
+    __GNUC__, __OPTIMIZE__, mips, __mips__, __mips, psx, __psx__, __psx, _PSYQ, __EXTENSIONS__, _MIPSEL,
+    __CHAR_UNSIGNED__, _LANGUAGE_C, LANGUAGE_C
+};
+"""
+
+FIRST = """\
+extern int shared; extern char *names[]; int helper(int);
+int number; char letter; short pair[3]; double wide; int table[10]; int twice;
+static int count; static char text[11]; static char small[8]; static int numbers[6] = {1, 2, 3};
+static int start = 4; int *middle = &shared; int *before = table - 1; int *behind = &numbers[6];
+int (*calls[2])(int) = {helper, 0}; int *distant[20000] = {[19999] = &shared}; char odd[11] = {1}; char *after = "end";
+int one(void) { return 1; }
+static int choose(int x) {
+    switch (x) {
+    case 0: return 3;
+    case 1: return 9;
+    case 2: return shared;
+    case 3: return count;
+    case 4: return 77;
+    }
+    return helper(x) + start;
+}
+int use(int x) {
+    static int inner;
+    inner++; count++; number++; letter++; pair[x]++; wide = 0; table[x]++; text[x]++; twice = x;
+    return choose(x) + *names[x] + (int)&table[3] + (int)choose + calls[0](x) + *middle + small[x - 1] + pair[x - 2]
+        + numbers[x - 3] + table[x - 1] + text[x - 9] + (int)&small[-1];
+}
+"""
+SECOND = """\
+int shared = 1; char *names[3] = {"a string", "another string"}; int late; char last[9]; int twice;
+static char flags[4]; static int hidden[3];
+int helper(int x) { flags[x - 1]++; late++; hidden[x]++; return last[x] + twice + (int)hidden; }
+void __main(void) {}
+"""
+CONSTANT_SECTIONS = (".rodata", ".text", ".data", ".sdata")
 
 
-class RebuiltCompiler(unittest.TestCase):
-    def test_adding_the_lowest_integer(self):
+def compile_text(text, compiler=ORIGINAL):
+    with tempfile.TemporaryDirectory() as folder:
+        source = Path(folder, "test.c")
+        source.write_text(text)
+        return compile_to_object(source, compiler)
+
+
+def compile_with_driver(source):
+    with tempfile.TemporaryDirectory() as folder:
+        environment = {**os.environ, "SN_PATH": str(TOOLCHAIN / "psyq-4.4"), "TMPDIR": folder}
+        command = ["wibo", str(TOOLCHAIN / "psyq-4.4/CCPSX.EXE"), "-O2", "-G8", "-c", str(source.resolve())]
+        command += [f"-I{Path('include').resolve()}", "-o", "out.obj"]
+        for _ in range(3):
+            try:
+                subprocess.run(command, cwd=folder, env=environment, check=True, capture_output=True, timeout=10)
+                return Path(folder, "out.obj").read_bytes()
+            except subprocess.TimeoutExpired:  # CCPSX sometimes hangs
+                continue
+    raise TimeoutError(source)
+
+
+def link_with_sony(folder):
+    linker = ["wibo", str(TOOLCHAIN / "psyq-4.4/PSYLINK.EXE"), "/p", "/m", "/c", "/o$80010000"]
+    subprocess.run([*linker, "a.obj+b.obj,out.bin,out.sym,out.map"], cwd=folder, check=True, capture_output=True)
+    names = (folder / "out.map").read_text(encoding="latin-1").split("Names alphabetically")[1]
+    symbols = {name: int(address, 16) for address, name in re.findall(r"^ ([0-9A-F]{8})  (\w+)\s*$", names, re.M)}
+    return (folder / "out.bin").read_bytes(), symbols
+
+
+def link_with_gnu(folder, commons, addresses):
+    script = "".join(f"{common.name} = {addresses[common.name]};\n" for common in commons["a"] + commons["b"])
+    script += "SECTIONS { . = 0x80010000;\n"
+    for section in CONSTANT_SECTIONS:
+        gp = "_gp = .;" if section == ".sdata" else ""
+        script += f"{section} : SUBALIGN(4) {{ {gp} *a.o({section}) *b.o({section}) }}\n"
+    for section in ".sbss", ".bss":
+        for file in "a", "b":
+            ends = [addresses[c.name] + c.common_size for c in commons[file] if c.section == section]
+            script += f". = ALIGN(8); {section}.{file} : SUBALIGN(4) {{ *{file}.o({section}) }}\n"
+            script += f". = MAX(., {max(ends)});\n"
+    (folder / "link.ld").write_text(script + "}")
+
+    def run(*command):
+        return subprocess.run(command, cwd=folder, check=True, capture_output=True, text=True).stdout
+
+    run("mipsel-linux-gnu-ld", "-EL", "-nostdlib", "-T", "link.ld", "-o", "out.elf", "a.o", "b.o")
+    run("mipsel-linux-gnu-objcopy", "-O", "binary", "out.elf", "gnu.bin")
+    symbols = re.findall(r"^([0-9a-f]{8}) [A-Z] (\w+)$", run("mipsel-linux-gnu-nm", "out.elf"), re.M)
+    return (folder / "gnu.bin").read_bytes(), {name: int(address, 16) for address, name in symbols if name != "_gp"}
+
+
+class OriginalPrograms(unittest.TestCase):
+    def test_same_code_as_the_driver(self):
+        def same(source):
+            ours, _ = compile_to_object(source)
+            return psyq_object.convert(compile_with_driver(source)) == psyq_object.convert(ours)
+
+        with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(4) as pool:
+            macros = Path(folder, "macros.c")
+            macros.write_text(MACROS)
+            sources = [macros, *SOURCES]
+            results = dict(zip(sources, pool.map(same, sources)))
+        self.assertEqual([source.name for source, same in results.items() if not same], [])
+
+    def test_same_program_as_sonys_linker(self):
+        commons = {}
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary)
+            for name, text in (("a", FIRST), ("b", SECOND)):
+                obj, _ = compile_text(text)
+                (folder / f"{name}.obj").write_bytes(obj)
+                (folder / f"{name}.o").write_bytes(psyq_object.convert(obj))
+                commons[name] = [s for s in psyq_object.read(obj)[1] if s.common_size is not None]
+            sony, addresses = link_with_sony(folder)
+            gnu, ours = link_with_gnu(folder, commons, addresses)
+        self.assertEqual(sony.hex(), gnu.ljust(len(sony), b"\0").hex())
+        self.assertGreater(len(ours), 10)
+        self.assertEqual({name: addresses.get(name) for name in ours}, ours)
+
+    def test_symbols(self):
+        obj, _ = compile_text(FIRST)
+        with tempfile.NamedTemporaryFile() as file:
+            Path(file.name).write_bytes(psyq_object.convert(obj))
+            command = ["mipsel-linux-gnu-objdump", "-t", file.name]
+            listing = subprocess.run(command, check=True, capture_output=True, text=True).stdout
+        lines = [line for line in listing.splitlines()[4:] if line]
+        found = {line.split()[-1]: tuple(line[9:].split()[:-1]) for line in lines}
+        self.assertEqual({line.split()[-1]: int(line[:8], 16) for line in lines}["choose"], 8)
+        self.assertEqual(found["use"][:3], ("g", "F", ".text"))
+        self.assertEqual(found["choose"][:3], ("l", "F", ".text"))
+        self.assertEqual(found["middle"][:3], ("g", "O", ".sdata"))
+        self.assertEqual(found["shared"][:1], ("*UND*",))
+        self.assertEqual(found["wide"], ("g", "O", ".scommon", "00000008"))
+        self.assertEqual(found["table"][:2], ("O", "*COM*"))
+
+    def test_older_assembler_that_writes_distances_to_gp(self):
+        text = "static int first, second; int third; int f(void) { first = second; return third; }\n"
+        older, newer = (compile_text(text, ORIGINAL.but(aspsx=release))[0] for release in ("4.1", "4.4"))
+        self.assertNotEqual(older, newer)
+        self.assertEqual(psyq_object.convert(older), psyq_object.convert(newer))
+
+    def test_debug_information_changes_nothing(self):
+        def code(source, release, *flags):
+            obj, _ = compile_to_object(source, ORIGINAL.but(aspsx=release, flags=("-O2", *flags)))
+            return {name: section.content for name, section in psyq_object.read(obj)[0].items() if section.content}
+
+        jobs = [(source, release) for source in SOURCES for release in ("4.4", "4.5")]
+        with ThreadPoolExecutor() as pool:
+            plain = pool.map(lambda job: code(*job), jobs)
+            debug = pool.map(lambda job: code(*job, "-g"), jobs)
+            self.assertEqual(list(plain), list(debug))
+
+
+class Errors(unittest.TestCase):
+    def test_mistakes_in_c(self):
+        for text in "int f(void) { return 1 }", "#include <missing.h>", "#error stop", "int a = unknown;":
+            with self.subTest(text), self.assertRaises(CompileError):
+                compile_text(text + "\n")
+
+    def test_mistake_stops_the_build(self):
         with tempfile.TemporaryDirectory() as folder:
-            source = Path(folder, "add.c")
-            source.write_text("int add(int x) { return x + 0x80000000; }\n")
-            assembly = compile_to_assembly(source)
-        self.assertIn("\taddu\t$2,$4,$2\n", assembly)
+            source, output = Path(folder, "in.c"), Path(folder, "out.o")
+            for text, code in (("int a = ;\n", 1), ("int a = 1;\n", 0)):
+                source.write_text(text)
+                done = subprocess.run([sys.executable, "tools/compile_c.py", source, output], capture_output=True)
+                self.assertEqual((done.returncode, output.exists()), (code, not code))
+
+    def test_warnings_are_returned(self):
+        self.assertIn("warning", compile_text("char *f(void) { return 1; }\n")[1])
+        self.assertEqual(compile_text("char *f(void) { return 0; }\n")[1], "")
+
+    def test_broken_object_files(self):
+        obj, _ = compile_text(FIRST)
+        cut_off = [obj[:size] for size in range(len(obj))]
+        unknown_kind = obj.replace(bytes([psyq_object.PATCH, 74]), bytes([psyq_object.PATCH, 75]))
+        unknown_operation = obj.replace(bytes([44, 4]), bytes([45, 4]))
+        self.assertTrue(obj != unknown_kind and obj != unknown_operation)
+        too_long, unknown_record = obj + b"\x00", obj[:-1] + b"\x63\x00"
+        for broken in (b"ELF" + obj[3:], too_long, unknown_record, unknown_kind, unknown_operation, *cut_off):
+            with self.assertRaises(psyq_object.FormatError):
+                psyq_object.convert(broken)
+
+    def test_unknown_section(self):
+        obj, _ = compile_text('int value __attribute__((section(".other"))) = 5;\n')
+        with self.assertRaisesRegex(psyq_object.FormatError, "unknown sections: .other"):
+            psyq_object.convert(obj)
 
 
 if __name__ == "__main__":

@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Compile one C file the way the original build did: cpp, cc1, ASPSX (maspsx), GNU as.
-
-usage: python tools/compile_c.py <source.c> <output.o>   (inside the build container)
-"""
-import os
+"""Compile a C file with Sony's programs."""
+import argparse
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-TOOLCHAIN = Path(os.environ.get("TOOLCHAIN", "/opt/toolchain"))
-AS_FLAGS = ["-EL", "-march=r3000", "-mtune=r3000", "-no-pad-sections", "-O1"]
-# The old preprocessors are 32-bit programs that cannot read a mounted Windows folder.
-CPP = ["cpp", "-nostdinc", "-undef", "-D__GNUC__=2", "-D__OPTIMIZE__", "-Iinclude"]
+import psyq_object
+
+TOOLCHAIN = Path("/opt/toolchain")
+DEFINES = (
+    "-D__GNUC__=2 -D__OPTIMIZE__ -Dmips -D__mips__ -D__mips -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__"
+    " -D_MIPSEL -D__CHAR_UNSIGNED__ -D_LANGUAGE_C -DLANGUAGE_C"
+).split()
 
 
 class CompileError(Exception):
@@ -21,10 +22,10 @@ class CompileError(Exception):
 
 @dataclass(frozen=True)
 class Compiler:
-    gcc: str = "2.8.1-psx"
+    gcc: str = "4.4"  # PsyQ release
+    aspsx: str = "4.4"  # PsyQ release
     flags: tuple = ("-O2",)
     small_data: int = 8
-    aspsx: str = "2.79"
 
     def but(self, **changes):
         return replace(self, **changes)
@@ -33,32 +34,40 @@ class Compiler:
 ORIGINAL = Compiler()
 
 
-def run(command, text=None):
-    done = subprocess.run(command, input=text, capture_output=True, text=True)
+def run(command, folder=None):
+    done = subprocess.run(command, cwd=folder, capture_output=True, encoding="latin-1")
     if done.returncode != 0:
-        raise CompileError(f"{' '.join(command)}\n{done.stderr}")
-    return done.stdout
+        raise CompileError(f"{' '.join(command)}\n{done.stdout}{done.stderr}")
+    return done.stdout + done.stderr
 
 
-def compile_to_assembly(source, compiler=ORIGINAL):
-    """What cc1 writes, before the assembler makes its own changes."""
-    cc1 = TOOLCHAIN / f"gcc-{compiler.gcc}/cc1"
-    text = run([*CPP, str(source)])
-    return run([str(cc1), "-quiet", *compiler.flags, f"-G{compiler.small_data}", "-o", "-"], text)
+def psyq(folder, release, program, *arguments):
+    return run(["wibo", str(TOOLCHAIN / f"psyq-{release}" / f"{program}.EXE"), *arguments], folder)
 
 
-def assemble(assembly, output, compiler=ORIGINAL, *extra_options):
-    maspsx = [sys.executable, str(TOOLCHAIN / "maspsx/maspsx.py"), "--run-assembler", "--force-stdin"]
-    options = [f"--aspsx-version={compiler.aspsx}", "--expand-div", "--use-comm-section", *extra_options]
-    run([*maspsx, *options, f"-G{compiler.small_data}", *AS_FLAGS, "-o", str(output)], assembly)
+def compile_to_object(source, compiler=ORIGINAL):
+    """Object file in Sony's format, warnings."""
+    small_data = f"-G{compiler.small_data}"
+    with tempfile.TemporaryDirectory() as folder:  # CC1PSX writes temporary files here
+        options = ["-undef", "-lang-c", *DEFINES, f"-I{Path('include').resolve()}"]
+        warnings = psyq(folder, ORIGINAL.gcc, "CPPPSX", *options, str(source.resolve()), "out.i")
+        warnings += psyq(folder, compiler.gcc, "CC1PSX", "-quiet", *compiler.flags, small_data, "out.i", "-o", "out.s")
+        warnings += psyq(folder, compiler.aspsx, "ASPSX", "-q", small_data, "out.s", "-o", "out.obj")
+        return Path(folder, "out.obj").read_bytes(), warnings
 
 
-def compile_file(source, output, compiler=ORIGINAL):
-    assemble(compile_to_assembly(source, compiler), output, compiler)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("output", type=Path, help="object file in ELF")
+    args = parser.parse_args()
+    try:
+        obj, warnings = compile_to_object(args.source)
+        args.output.write_bytes(psyq_object.convert(obj))
+    except (CompileError, psyq_object.FormatError) as error:
+        sys.exit(f"{args.source}: {error}")
+    print(warnings, end="")
 
 
 if __name__ == "__main__":
-    try:
-        compile_file(*sys.argv[1:3])
-    except CompileError as error:
-        sys.exit(str(error))
+    main()

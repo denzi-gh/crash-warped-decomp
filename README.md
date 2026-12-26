@@ -18,13 +18,19 @@ US retail release, SCUS-94244.
 You need Python 3.11 or newer, Docker and your own disc image.
 
 ```
-python tools/extract_disc.py "path/to/Crash Bandicoot - Warped (USA).cue"
+python tools/setup.py "path/to/Crash Bandicoot - Warped (USA).cue"
 python tools/container.py python configure.py
 python tools/container.py ninja
 ```
 
-`configure.py` splits both files with splat; `ninja` rebuilds them and stops if a
-single byte differs from the original.
+| Step | What it does |
+| --- | --- |
+| `setup.py` | downloads the exact versions in `toolchain.lock.json`, checks them, extracts the two files from your disc |
+| `configure.py` | splits both files with splat |
+| `ninja` | rebuilds them and stops if a single byte differs from the original |
+
+No function is decompiled yet, both files are built from assembly. The compiler for the C code is proven, see
+[docs/compiler.md](docs/compiler.md).
 
 ## Rules
 
@@ -37,4 +43,5 @@ single byte differs from the original.
 ## Legal
 
 This repository contains no game assets, no game code and no copyrighted
-binaries. You need your own copy of the game.
+binaries. `setup.py` downloads Sony's development tools from a public archive.
+You need your own copy of the game.

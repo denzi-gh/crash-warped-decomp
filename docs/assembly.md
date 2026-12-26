@@ -26,6 +26,7 @@ Inline assembly and a register variable for `$zero` could also write the proofs.
 | 0x80011628 to 0x80038B40, C | 402 | 0 | 2 | 400 |
 | 0x80038B40 to 0x80045750, assembly | 96 | 70 | 24 | 2 |
 
+`tests/test_assembly.py` compiles C that comes close to the proofs and checks this table.
 Sony's libraries were not searched. In `WARPSCUS.BIN` nothing is listed.
 
 ## Open

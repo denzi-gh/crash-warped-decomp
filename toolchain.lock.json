@@ -1,63 +1,139 @@
 {
-  "maspsx": {
-    "url": "https://github.com/mkst/maspsx/archive/b2f31e929361c97606d5f3e02d1554d4c5f1a702.tar.gz",
-    "sha256": "087de8050ecbd1ec8cc1e05470d128a73cc8dc99246e572419b35dd6e03d1bb9",
-    "strip": "maspsx-b2f31e929361c97606d5f3e02d1554d4c5f1a702"
+  "image": "docker.io/library/python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7",
+  "programs": {
+    "psyq-4.4": {
+      "version": "4.4",
+      "url": "https://github.com/mkst/esa/releases/download/psyq-binaries/psyq4.4.tar.gz",
+      "sha256": "72e73934bab0d51933eb95af514afb14f3d432f01530eac3ddb16dfbb57ab66c"
+    },
+    "psyq-4.0": {
+      "version": "4.0",
+      "url": "https://github.com/mkst/esa/releases/download/psyq-binaries/psyq4.0.tar.gz",
+      "sha256": "f25a4f6f044eb1b344bbbd3291aa9a4fc1a1124fc637eae9522c0a117d940e28"
+    },
+    "psyq-4.1": {
+      "version": "4.1",
+      "url": "https://github.com/mkst/esa/releases/download/psyq-binaries/psyq4.1.tar.gz",
+      "sha256": "2a2650ceb5eaa73fdc581bec4a85ccaa6ff9eeea8a4810be25a638f3cd2ebac4"
+    },
+    "psyq-4.3": {
+      "version": "4.3",
+      "url": "https://github.com/mkst/esa/releases/download/psyq-binaries/psyq4.3.tar.gz",
+      "sha256": "577038d66507d3aa5423de0ba3f540e121a4f60f637f4794aa4350135d4f9a46"
+    },
+    "psyq-4.5": {
+      "version": "4.5",
+      "url": "https://github.com/mkst/esa/releases/download/psyq-binaries/psyq4.5.tar.gz",
+      "sha256": "75f28034f6844f0f7633e3f17443727865c8955da1cd19147db2c760b40f14f7"
+    },
+    "psyq-4.6": {
+      "version": "4.6",
+      "url": "https://github.com/mkst/esa/releases/download/psyq-binaries/psyq4.6.tar.gz",
+      "sha256": "635603e09a452c9c2923492fea8b8eb051959dd94f240933b88e94866814b894"
+    },
+    "wibo": {
+      "version": "1.3.0",
+      "url": "https://github.com/decompals/wibo/releases/download/1.3.0/wibo-i686",
+      "sha256": "0c84510f18d3236771d31865900b3cf99911541f1c2cda2895f9be287cabe191"
+    },
+    "ninja": {
+      "version": "1.12.1",
+      "url": "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip",
+      "sha256": "6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255"
+    }
   },
-  "gcc-2.5.7-psx": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.5.7-psx.tar.gz",
-    "sha256": "0db1fb403c766e51b094354b9a136a6c1f01457aa41ccca28ac457b7cb67d871"
+  "debian": {
+    "binutils-mipsel-linux-gnu": {
+      "version": "2.44-3cross1+nmu1+b1",
+      "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/b/binutils-mipsen/binutils-mipsel-linux-gnu_2.44-3cross1+nmu1+b1_amd64.deb",
+      "sha256": "2514dd910f344c923531f959ea4ffd542e51640aac0caa1bc51ee293851788ab"
+    },
+    "binutils-common": {
+      "version": "2.44-3",
+      "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/b/binutils/binutils-common_2.44-3_amd64.deb",
+      "sha256": "002da5d23f8757dee97a2c0a40e0e1d4d85a43da094488ee2ee7068d4d3691f9"
+    },
+    "libjansson4": {
+      "version": "2.14-2+b3",
+      "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/j/jansson/libjansson4_2.14-2+b3_amd64.deb",
+      "sha256": "60707a62fe6c1228c3389b12a13ca4efd76defc5532473e547a29e99cf7d2a6e"
+    },
+    "libsframe1": {
+      "version": "2.44-3",
+      "url": "https://snapshot.debian.org/archive/debian/20261220T000000Z/pool/main/b/binutils/libsframe1_2.44-3_amd64.deb",
+      "sha256": "38f625dfdc582717029ac3a3e97c51d994ec2e7a0e9b230c6b44e40d1276311f"
+    }
   },
-  "gcc-2.6.0-psx": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.6.0-psx.tar.gz",
-    "sha256": "358dac949f0f566af9c6af93bba0d4ac04d56ca9df80c58bd66d81bbb50deceb"
-  },
-  "gcc-2.6.3-psx": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.6.3-psx.tar.gz",
-    "sha256": "01e6e8c4933414ea3f8d8e3bc766a1f5fafd4fc0110e0b75d1f691bd791989b1"
-  },
-  "gcc-2.7.0": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.0.tar.gz",
-    "sha256": "157a26ae5ecd60d395bf9ab0d9c8321920f62f789dec0223cb79ed6c9a96ee48"
-  },
-  "gcc-2.7.1": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.1.tar.gz",
-    "sha256": "e13476a0539055faf9aefc846a1b6b774ec84b8f02bbecaff09b6ce0774ca746"
-  },
-  "gcc-2.7.2": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2.tar.gz",
-    "sha256": "909b6b6834212e1e26a9b58b39dff54ea1a38c74afea788a75fe3bc62653d14d"
-  },
-  "gcc-2.7.2-psx": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2-psx.tar.gz",
-    "sha256": "500a459b3485e885a8d302cac23c2a4632f3900e03a09153f6190699fd723571"
-  },
-  "gcc-2.7.2-cdk": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2-cdk.tar.gz",
-    "sha256": "42bb0df96db11a9b5d2e23d78bdc962791f40046280d3d360da93fe5eef6f0bb"
-  },
-  "gcc-2.7.2.1": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2.1.tar.gz",
-    "sha256": "8fdfcd95768eca36c1b373f16f57f78ab90877a71e2886f0a07422332d759755"
-  },
-  "gcc-2.7.2.2": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2.2.tar.gz",
-    "sha256": "9f7ed2baae64dc0f2b3b1354914d34fee9aaaa3a3c5deda49a73b7183a9b5e28"
-  },
-  "gcc-2.7.2.3": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.7.2.3.tar.gz",
-    "sha256": "34e525c1feb9a6f4ef98b590e72dacb4c79a67c5f135db11d6a9cb62a5e74edb"
-  },
-  "gcc-2.8.0-psx": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.8.0-psx.tar.gz",
-    "sha256": "1a3c956fe8aea5ebdb251749d95de2c84f023530584d7bd663744b5ec24050b7"
-  },
-  "gcc-2.91.66-psx": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.91.66-psx.tar.gz",
-    "sha256": "f773a0a9659fa4ff74313ac4363d939312e8125675cd09ad9f8c1202f587f1fd"
-  },
-  "gcc-2.95.2-psx": {
-    "url": "https://github.com/decompals/old-gcc/releases/download/0.17/gcc-2.95.2-psx.tar.gz",
-    "sha256": "932ed3669710a82b12570c29c46ff42989b6505b2af10db84d4551d55dfc0b1c"
+  "python": {
+    "setuptools": {
+      "version": "84.2.1",
+      "url": "https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl",
+      "sha256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+    },
+    "splat64": {
+      "version": "0.50.1",
+      "url": "https://files.pythonhosted.org/packages/fc/45/c8a08b75dfaf7917ec861030233532126f9adfc60c16538c44f0b19c5c8c/splat64-0.50.1-py3-none-any.whl",
+      "sha256": "0d9694b3534f3b1bd6b335ca9f9f34d5abea47fca4e86020727b9b24ad6e9de4"
+    },
+    "spimdisasm": {
+      "version": "1.43.0",
+      "url": "https://files.pythonhosted.org/packages/b5/d4/a5ed2a939f21eef765f7a138ff779605013718c27efa0ce0266b06ab5763/spimdisasm-1.43.0-py3-none-any.whl",
+      "sha256": "770c6adcdc93e740cbd71482b52a3a47e6de4062ef7c4919e1cc3fdb13c23e11"
+    },
+    "rabbitizer": {
+      "version": "1.16.2",
+      "url": "https://files.pythonhosted.org/packages/0a/d8/0e8e996904e7295f968512281cd7079c80c39f7d4f51c3956e1669ef6cfa/rabbitizer-1.16.2-cp34-abi3-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl",
+      "sha256": "eafe91e07c9f400d2abc44c029c3b380cb68e65d2c32eb7e2015d391a51d2182"
+    },
+    "colorama": {
+      "version": "0.4.6",
+      "url": "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl",
+      "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6"
+    },
+    "intervaltree": {
+      "version": "3.1.0",
+      "url": "https://files.pythonhosted.org/packages/50/fb/396d568039d21344639db96d940d40eb62befe704ef849b27949ded5c3bb/intervaltree-3.1.0.tar.gz",
+      "sha256": "902b1b88936918f9b2a19e0e5eb7ccb430ae45cde4f39ea4b36932920d33952d"
+    },
+    "pylibyaml": {
+      "version": "0.1.0",
+      "url": "https://files.pythonhosted.org/packages/c9/1a/3ae773a0d4cc0b787d1b7307786c666de0729df2c4159ec964e8ba45d06d/pylibyaml-0.1.0.tar.gz",
+      "sha256": "3b58dea061903c04689e35fab63ec149f7cf5e82f0808bd3425fb3ab3950623e"
+    },
+    "pyyaml": {
+      "version": "6.0.3",
+      "url": "https://files.pythonhosted.org/packages/74/27/e5b8f34d02d9995b80abcef563ea1f8b56d20134d8f4e5e81733b1feceb2/pyyaml-6.0.3-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "0f29edc409a6392443abf94b9cf89ce99889a1dd5376d94316ae5145dfedd5d6"
+    },
+    "tqdm": {
+      "version": "4.67.1",
+      "url": "https://files.pythonhosted.org/packages/d0/30/dc54f88dd4a2b5dc8a0279bdd7270e735851848b762aeb1c1184ed1f6b14/tqdm-4.67.1-py3-none-any.whl",
+      "sha256": "26445eca388f82e72884e0d580d5464cd801a3ea01e63e5601bdff9ba6a48de2"
+    },
+    "sortedcontainers": {
+      "version": "2.4.0",
+      "url": "https://files.pythonhosted.org/packages/32/46/9cb0e58b2deb7f82b84065f37f3bffeb12413f947f9388e4cac22c4621ce/sortedcontainers-2.4.0-py2.py3-none-any.whl",
+      "sha256": "a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0"
+    },
+    "crunch64": {
+      "version": "0.6.2",
+      "url": "https://files.pythonhosted.org/packages/7a/e7/9788e5a4a1b86e905378a09534dc7a5d4a4ba8ad38b1aedfa3a645470086/crunch64-0.6.2-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "sha256": "b764cc500cb1cab9bcc6d5683e1adbce4eb857abf31218d311aed7d53bfc96ee"
+    },
+    "n64img": {
+      "version": "0.3.3",
+      "url": "https://files.pythonhosted.org/packages/87/6d/9480bcb7a31d6e96a0a8923c9b64812db0e480921bc988fcbfbce3ddf7a4/n64img-0.3.3-py3-none-any.whl",
+      "sha256": "5db569e3300f3404b875a319822221704ffaf7c1d8f1db874b85702a16947921"
+    },
+    "pygfxd": {
+      "version": "1.0.5",
+      "url": "https://files.pythonhosted.org/packages/5b/41/3f95238e0cfe5026b151c2ab36c3f81c893837d2de452f9c820f9200c6df/pygfxd-1.0.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "e2ecb3dc453447f194c3f84e5839f0e9d1f60e4835bb36f65abc134a3b4a0e19"
+    },
+    "pypng": {
+      "version": "0.20220715.0",
+      "url": "https://files.pythonhosted.org/packages/3e/b9/3766cc361d93edb2ce81e2e1f87dd98f314d7d513877a342d31b30741680/pypng-0.20220715.0-py3-none-any.whl",
+      "sha256": "4a43e969b8f5aaafb2a415536c1a8ec7e341cd6a3f957fd5b5f32a4cfeed902c"
+    }
   }
 }
