@@ -1,4 +1,4 @@
 *
-!requirements.txt
 !toolchain.lock.json
-!tools/fetch_toolchain.py
+!toolchain/
+!tools/install_tools.py
