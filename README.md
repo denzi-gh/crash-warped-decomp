@@ -1,0 +1,27 @@
+# Crash Bandicoot: Warped Decompilation (PS1)
+
+A byte-exact matching decompilation of **Crash Bandicoot: Warped** for the
+PlayStation, made for preservation. The goal is readable C that compiles to the
+exact bytes of the retail game.
+
+## Target
+
+US retail release, SCUS-94244.
+
+| File | Size (bytes) | SHA-1 |
+| --- | ---: | --- |
+| `SCUS_942.44` | 333,824 | `ffa9252384eb16ce5ae14061bb87c86701ab4893` |
+| `S0/WARPSCUS.BIN` | 14,336 | `9b1e33ea420eeb1ecef29ceb01502fb17cb34708` |
+
+## Rules
+
+- A function counts only when its bytes match and its source reads like code a
+  person would write.
+- No inline assembly and no tricks that exist only to steer the compiler.
+- Functions that were written in assembly originally stay in assembly and are
+  counted separately.
+
+## Legal
+
+This repository contains no game assets, no game code and no copyrighted
+binaries. You need your own copy of the game.
