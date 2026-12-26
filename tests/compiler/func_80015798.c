@@ -146,8 +146,8 @@ extern Camera D_80065C90;
 extern s32 D_8006087C;                      /* paused */
 extern DirectionButtons D_8005BF00[16];
 extern u8 D_800608EC[6];                    /* which motor each byte of the motor data belongs to */
-static Demo *D_80060A88;                    /* the demo that is running */
-static DemoInput *D_80060A60;               /* its next input */
+Demo *D_80060A88;                    /* the demo that is running */
+DemoInput *D_80060A60;               /* its next input */
 
 s32 func_80048F00(s32 port);                                 /* PadGetState */
 s32 func_80048FC0(s32 port, s32 term, s32 offset);           /* PadInfoMode */

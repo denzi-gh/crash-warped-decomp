@@ -9,9 +9,9 @@ typedef struct {
     /* 0x12 */ s16 right;
 } VoiceVolume;
 
-static s16 D_80060AFC;
-static s16 D_80060B08;
-static s16 D_80060B1E;
+s16 D_80060AFC;
+s16 D_80060B08;
+s16 D_80060B1E;
 
 void func_80056DAC(s16 channel, s16 voice, s16 left, s16 right);
 

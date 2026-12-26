@@ -21,7 +21,7 @@ typedef struct {
     /* 0xE4 */ s32 mono;
 } Game;
 
-static StereoVolume D_80060AEC;
+StereoVolume D_80060AEC;
 extern Game D_80068E98;
 
 int func_80048110(const char *format, ...);
