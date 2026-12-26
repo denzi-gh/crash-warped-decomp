@@ -8,8 +8,7 @@ A function without a reason is not listed. That does not prove that it was C.
 import re
 from pathlib import Path
 
-PROGRAMS = ("asm/us/main/text.s", "asm/us/warpscus/text.s")
-LIBRARY_START = 0x80045750  # Sony's libraries follow, they are not part of the search
+FOLDERS = ("asm/us/main/game", "asm/us/main/assembly", "asm/us/warpscus")
 
 SAVED = {f"$s{i}" for i in range(8)} | {"$fp"}
 ARGUMENTS = {"$a0", "$a1", "$a2", "$a3"}
@@ -19,14 +18,15 @@ COPROCESSOR = re.compile(r"(lwc2|swc2|mtc2|mfc2|ctc2|cfc2|cop2|rtp[st]|nclip|mvm
 
 
 def functions(path):
-    name, code = None, []
-    for line in Path(path).read_text().splitlines():
-        if match := re.match(r"\s*glabel (func_\w+)", line):
-            name, code = match[1], []
-        elif match := re.search(r"\*/\s+(\S+)\s*([^/]*)", line):
-            code.append((match[1], match[2].strip()))
+    name, address, code = None, None, []
+    for line in path.read_text().splitlines():
+        if match := re.match(r"\s*glabel (\w+)", line):
+            name, address, code = match[1], None, []
+        elif match := re.search(r"/\* \w+ (\w{8}) \w+ \*/\s+(\S+)\s*([^/]*)", line):
+            address = address or int(match[1], 16)
+            code.append((match[2], match[3].strip()))
         elif line.startswith("endlabel") and name:
-            yield name, code
+            yield name, address, code
             name = None
 
 
@@ -90,11 +90,8 @@ def reasons(address, code):
 
 
 def main():
-    for path in PROGRAMS:
-        for name, code in functions(path):
-            address = int(name[5:13], 16)
-            if "warpscus" not in path and address >= LIBRARY_START:
-                break
+    for path in (path for folder in FOLDERS for path in sorted(Path(folder).glob("*.s"))):
+        for name, address, code in functions(path):
             while code[-1][0] == "nop" and code[-2][0] not in ("j", "jr"):  # alignment
                 code.pop()
             if found := list(dict.fromkeys(reasons(address, code))):

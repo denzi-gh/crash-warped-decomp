@@ -6,10 +6,10 @@ reason for each one: they read registers that nothing has set, overwrite `$s0` t
 
 | Part of `SCUS_942.44` | Functions | Listed |
 | --- | ---: | ---: |
-| 0x8001101C to 0x80038B40, C | 409 | 2 |
-| 0x80038B40 to 0x80045750, assembly | 92 | 90 |
+| 0x80011628 to 0x80038B40, C | 402 | 2 |
+| 0x80038B40 to 0x80045750, assembly | 96 | 94 |
 
-Sony's libraries follow at 0x80045750 and were not searched. In `WARPSCUS.BIN` nothing is listed.
+Sony's libraries were not searched. In `WARPSCUS.BIN` nothing is listed.
 
 ## Open
 
