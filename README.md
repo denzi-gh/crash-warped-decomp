@@ -13,6 +13,19 @@ US retail release, SCUS-94244.
 | `SCUS_942.44` | 333,824 | `ffa9252384eb16ce5ae14061bb87c86701ab4893` |
 | `S0/WARPSCUS.BIN` | 14,336 | `9b1e33ea420eeb1ecef29ceb01502fb17cb34708` |
 
+## Building
+
+You need Python 3.11 or newer, Docker and your own disc image.
+
+```
+python tools/extract_disc.py "path/to/Crash Bandicoot - Warped (USA).cue"
+python tools/container.py python configure.py
+python tools/container.py ninja
+```
+
+`configure.py` splits both files with splat; `ninja` rebuilds them and stops if a
+single byte differs from the original.
+
 ## Rules
 
 - A function counts only when its bytes match and its source reads like code a
