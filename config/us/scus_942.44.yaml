@@ -32,8 +32,31 @@ segments:
     vram: 0x80010000
     bss_size: 0xDA78
     subsegments:
-      - [0x800, rodata]
-      - [0x181C, asm, text]
+      - [0x800, rodata, game/80011F68]
+      - [0x868, rodata, game/8001235C]
+      - [0xA30, rodata, game/8001549C]
+      - [0xB6C, rodata, game/8001B0BC]
+      - [0xBE0, rodata, game/8001D16C]
+      - [0xBF8, rodata, game/80020F04]
+      - [0xC48, rodata, game/80028D8C]
+      - [0xD2C, rodata, game/80032FC8]
+      - [0xE60, rodata, game/80035410]
+      - [0x1080, rodata, psyq/libraries]
+      - [0x181C, asm, psyq/malloc]
+      - [0x1E28, asm, game/80011628]
+      - [0x2768, asm, game/80011F68]
+      - [0x2B5C, asm, game/8001235C]
+      - [0x5C9C, asm, game/8001549C]
+      - [0xB8BC, asm, game/8001B0BC]
+      - [0xD96C, asm, game/8001D16C]
+      - [0x11704, asm, game/80020F04]
+      - [0x1958C, asm, game/80028D8C]
+      - [0x237C8, asm, game/80032FC8]
+      - [0x25C10, asm, game/80035410]
+      - [0x29340, asm, assembly/80038B40]
+      - {start: 0x2B68C, type: data, name: assembly/counter, linker_section_order: .text}
+      - [0x2B690, asm, assembly/8003AE90]
+      - [0x35F50, asm, psyq/libraries]
       - [0x4C3D8, data]
       - {type: bss, vram: 0x80061000, name: bss}
   - [0x51800]

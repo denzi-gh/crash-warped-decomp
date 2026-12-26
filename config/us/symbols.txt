@@ -1,1 +1,5 @@
-// Named symbols: name = address; // type:func size:0x...
+// Addresses stored by game code
+func_80041648 = 0x80041648; // type:func
+func_80041768 = 0x80041768; // type:func
+func_800418CC = 0x800418CC; // type:func
+func_80041A3C = 0x80041A3C; // type:func
