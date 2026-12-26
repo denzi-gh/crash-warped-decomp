@@ -7,48 +7,47 @@
 #define PAGE_LOADED 20
 #define PAGE_LOADED_2 21
 
-/* A page of memory that a part of the level file is loaded to. */
 typedef struct {
-    /* 0x00 */ s32 unk_00;
-    /* 0x04 */ s16 state;
-    /* 0x06 */ s16 kind;
-    /* 0x08 */ u8 unk_08[7];
-    /* 0x0F */ s8 users;
-    /* 0x10 */ u8 unk_10[0x1C];
+    s32 unk_00;
+    s16 state;
+    s16 kind;
+    u8 unk_08[7];
+    s8 users;
+    u8 unk_10[0x1C];
 } Page;
 
 typedef struct {
-    /* 0x0 */ s32 magic;
-    /* 0x4 */ s32 name;
-    /* 0x8 */ s32 kind;
+    s32 magic;
+    s32 name;
+    s32 kind;
 } Entry;
 
-/* Where an entry is: its address once it is loaded, otherwise an odd page number. */
+/* Odd until loaded: page number */
 typedef struct {
-    /* 0x0 */ Entry *entry;
-    /* 0x4 */ s32 name;
+    Entry *entry;
+    s32 name;
 } EntryPlace;
 
 typedef struct {
-    /* 0x000 */ u8 unk_000[0x404];
-    /* 0x404 */ s32 entry_count;
-    /* 0x408 */ u8 unk_408[0x118];
-    /* 0x520 */ EntryPlace entries[1];
+    u8 unk_000[0x404];
+    s32 entry_count;
+    u8 unk_408[0x118];
+    EntryPlace entries[1];
 } LevelFile;
 
 typedef struct {
-    /* 0x000 */ u8 unk_000[0x18];
-    /* 0x018 */ LevelFile *file;
-    /* 0x01C */ u8 unk_01C[0xC];
-    /* 0x028 */ s32 page_count;
-    /* 0x02C */ Page pages[21];
-    /* 0x3C8 */ s32 fixed_page_count;
-    /* 0x3CC */ Page fixed_pages[1];
+    u8 unk_000[0x18];
+    LevelFile *file;
+    u8 unk_01C[0xC];
+    s32 page_count;
+    Page pages[21];
+    s32 fixed_page_count;
+    Page fixed_pages[1];
 } Level;
 
 typedef struct {
-    /* 0x00 */ u8 unk_00[0x14];
-    /* 0x14 */ Page **pages;
+    u8 unk_00[0x14];
+    Page **pages;
 } PageTables;
 
 extern Page D_80060BB8[10];

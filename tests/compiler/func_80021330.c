@@ -1,29 +1,29 @@
 #include "common.h"
 
 typedef struct Entry {
-    /* 0x00 */ s32 unk_00;
-    /* 0x04 */ struct Zone *zone;
-    /* 0x08 */ struct Entry *owner;
+    s32 unk_00;
+    struct Zone *zone;
+    struct Entry *owner;
 } Entry;
 
 typedef struct {
-    /* 0x000 */ u8 unk_000[0x184];
-    /* 0x184 */ s32 first_camera;
-    /* 0x188 */ s32 camera_entries;
-    /* 0x18C */ s32 entity_count;
+    u8 unk_000[0x184];
+    s32 first_camera;
+    s32 camera_entries;
+    s32 entity_count;
 } ZoneHeader;
 
 typedef struct Zone {
-    /* 0x00 */ u8 unk_00[0x10];
-    /* 0x10 */ union {
+    u8 unk_00[0x10];
+    union {
         ZoneHeader *header;
         Entry *entries[1];
     } u;
 } Zone;
 
 typedef struct {
-    /* 0x00 */ u8 unk_00[0xCC];
-    /* 0xCC */ Zone *zone;
+    u8 unk_00[0xCC];
+    Zone *zone;
 } Camera;
 
 #define ENTRIES_PER_CAMERA 3
@@ -33,7 +33,7 @@ extern Camera D_80065C90;
 s32 func_800214B8(Zone *zone, Zone *other);
 void func_80021530(Zone *zone);
 
-/* Links the entries of a zone that has just been loaded. */
+/* Links a loaded zone */
 s32 func_80021330(Zone *zone) {
     s32 camera_count = zone->u.header->camera_entries / ENTRIES_PER_CAMERA;
     s32 i;

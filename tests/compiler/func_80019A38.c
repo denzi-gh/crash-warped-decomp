@@ -1,6 +1,6 @@
 #include "common.h"
 
-/* Calls a function on each of the eight object lists. */
+/* Visits all object lists */
 void func_80019A38(void (*visit)(ObjectList *list, s32 arg1, s32 arg2), s32 arg1, s32 arg2) {
     s32 i;
 

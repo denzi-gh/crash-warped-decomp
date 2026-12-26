@@ -1,6 +1,6 @@
 #include "common.h"
 
-/* Visits the children of an object, then the object itself. */
+/* Visits children first */
 s32 func_800197B0(Object *object, ObjectVisitor visit, s32 argument) {
     Object *child;
     Object *next;

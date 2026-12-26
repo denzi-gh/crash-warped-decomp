@@ -1,6 +1,6 @@
 #include "common.h"
 
-/* Turns a length and two angles into a vector. */
+/* Vector from length and angles */
 void func_80030A34(Vector *out, s32 length, s32 pitch, s32 yaw) {
     s32 horizontal;
 

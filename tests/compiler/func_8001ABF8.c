@@ -1,6 +1,6 @@
 #include "common.h"
 
-/* Searches the object lists 3 and 4. */
+/* Searches lists 3 and 4 */
 s32 func_8001ABF8(s32 argument) {
     s32 result;
     s32 i = 3;

@@ -5,20 +5,20 @@
 #define VOLUME_MAX 0x3FFF
 
 typedef struct {
-    /* 0x0 */ s16 left;
-    /* 0x2 */ s16 right;
+    s16 left;
+    s16 right;
 } StereoVolume;
 
 typedef struct {
-    /* 0x0 */ u32 unk_0 : 9;
-    /* 0x1 */ u32 range : 4;
+    u32 unk_0 : 9;
+    u32 range : 4;
     u32 unk_1 : 1;
     u32 debug : 1;
 } Sound;
 
 typedef struct {
-    /* 0x00 */ u8 unk_00[0xE4];
-    /* 0xE4 */ s32 mono;
+    u8 unk_00[0xE4];
+    s32 mono;
 } Game;
 
 StereoVolume D_80060AEC;
@@ -26,7 +26,7 @@ extern Game D_80068E98;
 
 int func_80048110(const char *format, ...);
 
-/* The volume of a sound for both speakers, from its position relative to the camera. */
+/* Speaker volumes from the position */
 StereoVolume *func_8003328C(Sound *sound, Vector *position, s32 volume) {
     s32 range;
     s32 x;

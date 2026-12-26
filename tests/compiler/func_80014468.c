@@ -1,6 +1,6 @@
 #include "pages.h"
 
-/* Frees all pages. */
+/* Frees all pages */
 void func_80014468(void) {
     Page *page;
     s32 i;

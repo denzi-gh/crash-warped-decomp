@@ -1,6 +1,6 @@
 #include "common.h"
 
-/* Visits an object, then its children, and destroys the object if the visitor asks for it. */
+/* Visits parents first */
 s32 func_8001970C(Object *object, ObjectVisitor visit, s32 argument) {
     Object *child;
     Object *next;

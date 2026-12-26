@@ -6,18 +6,18 @@
 #define RANGE_FAR 6
 
 typedef struct {
-    /* 0x0 */ u8 unk_0[8];
-    /* 0x8 */ s32 number;
+    u8 unk_0[8];
+    s32 number;
 } LevelInfo;
 
 typedef struct {
-    /* 0x00 */ u8 unk_00[0x14];
-    /* 0x14 */ LevelInfo *info;
+    u8 unk_00[0x14];
+    LevelInfo *info;
 } Level;
 
 extern Level D_80061030;
 
-/* How far sounds are heard, depending on the level. */
+/* Hearing distance of the level */
 s32 func_80033000(void) {
     switch (D_80061030.info->number) {
     case 5:
@@ -42,7 +42,7 @@ s32 func_80033000(void) {
     }
 }
 
-/* Resets the settings of the next sound. */
+/* Resets the next sound */
 void func_80033050(void) {
     D_8006CF78.unk_08 = 1;
     D_8006CF78.unk_18b = 1;

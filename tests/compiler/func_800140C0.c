@@ -1,6 +1,6 @@
 #include "pages.h"
 
-/* Closes a page as often as asked, or completely with a negative count. */
+/* Negative counts close completely */
 s32 func_800140C0(s32 name, s32 count) {
     Page *page = D_80061A58.pages[name >> 1];
     s32 i;

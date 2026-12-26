@@ -3,17 +3,17 @@
 #define TO_VRAM 1
 
 typedef struct {
-    /* 0x0 */ s16 x;
-    /* 0x2 */ s16 y;
-    /* 0x4 */ s16 w;
-    /* 0x6 */ s16 h;
+    s16 x;
+    s16 y;
+    s16 w;
+    s16 h;
 } Rect;
 
 s32 func_8004C600(s32 mode);               /* DrawSync */
 s32 func_8004C8AC(Rect *rect, u8 *pixels); /* LoadImage */
 s32 func_8004C90C(Rect *rect, u8 *pixels); /* StoreImage */
 
-/* Copies pixels to or from video memory. Data that is not aligned goes through a buffer. */
+/* Unaligned pixels need a buffer */
 void func_800186D8(s32 direction, Rect *rect, u8 *buffer, u8 *pixels, s32 no_wait) {
     u8 *from;
     u8 *to;

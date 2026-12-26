@@ -2,7 +2,7 @@
 
 #define WAIT_UNTIL_LOADED 1
 
-/* Opens a page and returns how often it is in use. */
+/* Opens a page */
 s32 func_80014024(s32 name, s32 flags, s32 kind, s32 priority) {
     Page *page = func_80013FA8(name, priority, flags, kind);
 
