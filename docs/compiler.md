@@ -6,8 +6,13 @@ The settings are in `tools/compile_c.py`. They do not change to make a function 
 
 ## Evidence
 
+| GCC | Matching files, of 31 |
+| --- | ---: |
+| 2.8.1 | 31 |
+| 2.8.0 | 30 |
+| 13 others | 0 to 5 |
+
 - The 32 functions in `tests/compiler` are compared with the game word by word, addresses included.
-- GCC 2.8.1 matches all 31 test files, 2.8.0 matches 30, the 13 other versions at most 5.
 - Ten of the functions were written after the settings were fixed, and all ten match.
 - Other `-O` and `-G` values match fewer files.
 - ASPSX 2.56 to 2.79 match all files, older and newer versions do not.
