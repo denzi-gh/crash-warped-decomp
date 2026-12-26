@@ -4,6 +4,7 @@ FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefee
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         binutils-mipsel-linux-gnu=2.44-3cross1+nmu1+b1 \
+        cpp=4:14.2.0-1 \
         ninja-build=1.12.1-1 \
     && rm -rf /var/lib/apt/lists/*
 
