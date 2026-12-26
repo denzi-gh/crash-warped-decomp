@@ -1,5 +1,357 @@
+// Used by __SN_ENTRY_POINT
+main = 0x80011628; // type:func
+_stacksize = 0x80060880;
+_ramsize = 0x80060884;
+
 // Addresses stored by game code
 func_80041648 = 0x80041648; // type:func
 func_80041768 = 0x80041768; // type:func
 func_800418CC = 0x800418CC; // type:func
 func_80041A3C = 0x80041A3C; // type:func
+
+// MALLOC
+_ExpAllocArea = 0x8001101C; // type:func
+_expand = 0x80011110; // type:func
+InitHeap = 0x800112B8; // type:func
+malloc = 0x800112F8; // type:func
+free = 0x8001152C; // type:func
+realloc = 0x80011540; // type:func
+calloc = 0x800115D0; // type:func
+
+// LIBCD
+CdInit = 0x80045750; // type:func
+def_cbsync = 0x800457E8; // type:func
+def_cbready = 0x80045810; // type:func
+def_cbread = 0x80045838; // type:func
+CdStatus = 0x80045860; // type:func
+CdMode = 0x80045870; // type:func
+CdLastCom = 0x80045880; // type:func
+CdLastPos = 0x80045890; // type:func
+CdReset = 0x800458A0; // type:func
+CdFlush = 0x8004590C; // type:func
+CdSetDebug = 0x8004592C; // type:func
+CdComstr = 0x80045944; // type:func
+CdIntstr = 0x80045978; // type:func
+CdSync = 0x800459AC; // type:func
+CdReady = 0x800459CC; // type:func
+CdSyncCallback = 0x800459EC; // type:func
+CdReadyCallback = 0x80045A04; // type:func
+CdControl = 0x80045A1C; // type:func
+CdControlF = 0x80045B54; // type:func
+CdControlB = 0x80045C80; // type:func
+CdMix = 0x80045DC4; // type:func
+CdGetSector = 0x80045DE4; // type:func
+CdGetSector2 = 0x80045E04; // type:func
+CdDataCallback = 0x80045E24; // type:func
+CdDataSync = 0x80045E48; // type:func
+CdIntToPos = 0x80045E68; // type:func
+CdPosToInt = 0x80045F6C; // type:func
+getintr = 0x80045FEC; // type:func
+CD_sync = 0x80046574; // type:func
+CD_ready = 0x800467F4; // type:func
+CD_cw = 0x80046AC0; // type:func
+CD_vol = 0x80046EDC; // type:func
+CD_flush = 0x80046F64; // type:func
+CD_initvol = 0x80047044; // type:func
+CD_initintr = 0x80047138; // type:func
+CD_init = 0x80047188; // type:func
+CD_datasync = 0x80047374; // type:func
+CD_getsector = 0x800474E0; // type:func
+CD_getsector2 = 0x800475E0; // type:func
+CD_set_test_parmnum = 0x800476D0; // type:func
+callback = 0x800476E0; // type:func
+cb_read = 0x800477C4; // type:func
+cb_data = 0x80047A94; // type:func
+cd_read_retry = 0x80047B90; // type:func
+CdReadBreak = 0x80047DA4; // type:func
+CdRead = 0x80047E40; // type:func
+CdReadSync = 0x80047F44; // type:func
+CdReadCallback = 0x80048010; // type:func
+CdReadMode = 0x80048028; // type:func
+
+// LIBC
+exit = 0x80048040; // type:func
+puts = 0x80048058; // type:func
+atoi = 0x80048070; // type:func
+strcat = 0x80048080; // type:func
+strcmp = 0x80048090; // type:func
+strncmp = 0x800480A0; // type:func
+strcpy = 0x800480B0; // type:func
+strlen = 0x800480C0; // type:func
+bcopy = 0x800480D0; // type:func
+bzero = 0x800480E0; // type:func
+memcpy = 0x800480F0; // type:func
+memset = 0x80048100; // type:func
+printf = 0x80048110; // type:func
+sprintf = 0x80048120; // type:func
+memchr = 0x8004897C; // type:func
+memmove = 0x8004898C; // type:func
+
+// LIBSN
+__SN_ENTRY_POINT = 0x800489F8; // type:func
+__main = 0x80048AA0; // type:func
+__do_global_dtors = 0x80048B10; // type:func
+
+// LIBAPI
+FlushCache = 0x80048B78; // type:func
+LoadExec = 0x80048B88; // type:func
+_bu_init = 0x80048B98; // type:func
+_96_init = 0x80048BA8; // type:func
+_96_remove = 0x80048BC0; // type:func
+DeliverEvent = 0x80048BD8; // type:func
+OpenEvent = 0x80048BE8; // type:func
+CloseEvent = 0x80048BF8; // type:func
+TestEvent = 0x80048C08; // type:func
+EnableEvent = 0x80048C18; // type:func
+DisableEvent = 0x80048C28; // type:func
+EnterCriticalSection = 0x80048C38; // type:func
+ExitCriticalSection = 0x80048C48; // type:func
+open = 0x80048C58; // type:func
+read = 0x80048C68; // type:func
+write = 0x80048C78; // type:func
+close = 0x80048C88; // type:func
+format = 0x80048C98; // type:func
+nextfile = 0x80048CB8; // type:func
+SetRCnt = 0x80048CD8; // type:func
+GetRCnt = 0x80048D74; // type:func
+StartRCnt = 0x80048DAC; // type:func
+StopRCnt = 0x80048DDC; // type:func
+ResetRCnt = 0x80048E10; // type:func
+
+// LIBPAD
+PadInfoMode = 0x80048FC0; // type:func
+PadInfoAct = 0x800490B8; // type:func
+PadInfoComb = 0x8004918C; // type:func
+PadEnableCom = 0x80049308; // type:func
+PadStartCom = 0x80049664; // type:func
+PadStopCom = 0x80049730; // type:func
+
+// LIBAPI
+SysEnqIntRP = 0x80049C18; // type:func
+SysDeqIntRP = 0x80049C28; // type:func
+ChangeClearRCnt = 0x80049C38; // type:func
+
+// LIBETC
+VSync = 0x8004B2A8; // type:func
+v_wait = 0x8004B3F0; // type:func
+
+// LIBAPI
+ChangeClearPAD = 0x8004B48C; // type:func
+
+// LIBETC
+ResetCallback = 0x8004B49C; // type:func
+InterruptCallback = 0x8004B4CC; // type:func
+DMACallback = 0x8004B4FC; // type:func
+VSyncCallback = 0x8004B52C; // type:func
+VSyncCallbacks = 0x8004B560; // type:func
+StopCallback = 0x8004B590; // type:func
+RestartCallback = 0x8004B5C0; // type:func
+CheckCallback = 0x8004B5F0; // type:func
+GetIntrMask = 0x8004B600; // type:func
+SetIntrMask = 0x8004B618; // type:func
+startIntr = 0x8004B634; // type:func
+trapIntr = 0x8004B710; // type:func
+setIntr = 0x8004B8F8; // type:func
+stopIntr = 0x8004BA4C; // type:func
+restartIntr = 0x8004BAF8; // type:func
+
+// LIBC
+setjmp = 0x8004BBAC; // type:func
+
+// LIBAPI
+ReturnFromException = 0x8004BBBC; // type:func
+ResetEntryInt = 0x8004BBCC; // type:func
+HookEntryInt = 0x8004BBDC; // type:func
+
+// LIBETC
+startIntrVSync = 0x8004BBEC; // type:func
+trapIntrVSync = 0x8004BC44; // type:func
+setIntrVSync = 0x8004BCBC; // type:func
+startIntrDMA = 0x8004BD14; // type:func
+trapIntrDMA = 0x8004BD64; // type:func
+setIntrDMA = 0x8004BEE8; // type:func
+SetVideoMode = 0x8004BFBC; // type:func
+GetVideoMode = 0x8004BFD4; // type:func
+
+// LIBGPU
+LoadTPage = 0x8004BFE4; // type:func
+LoadClut = 0x8004C0CC; // type:func
+LoadClut2 = 0x8004C130; // type:func
+SetDefDrawEnv = 0x8004C194; // type:func
+SetDefDispEnv = 0x8004C248; // type:func
+SetPriority = 0x8004D3C0; // type:func
+SetDrawStp = 0x8004D3E8; // type:func
+
+// LIBAPI
+GPU_cw = 0x8004F1D4; // type:func
+
+// LIBGPU
+GetTPage = 0x8004F1E4; // type:func
+AddPrim = 0x8004F244; // type:func
+SetSemiTrans = 0x8004F2A4; // type:func
+SetDrawMove = 0x8004F314; // type:func
+
+// LIBGTE
+InitGeom = 0x8004F37C; // type:func
+MulMatrix = 0x8004F404; // type:func
+ScaleMatrix = 0x8004F544; // type:func
+SetRotMatrix = 0x8004F674; // type:func
+RotTransPers = 0x8004F734; // type:func
+RotTrans = 0x8004F764; // type:func
+ratan2 = 0x8004F794; // type:func
+_patch_gte = 0x8004F914; // type:func
+
+// LIBSPU
+SpuInitMalloc = 0x8004F9B4; // type:func
+_spu_init = 0x8004FA14; // type:func
+_spu_FiDMA = 0x8004FE54; // type:func
+_spu_Fr_ = 0x8004FF10; // type:func
+_spu_t = 0x8004FFB8; // type:func
+_spu_Fw = 0x80050238; // type:func
+_spu_Fr = 0x800502BC; // type:func
+_spu_FsetRXX = 0x80050320; // type:func
+_spu_FsetRXXa = 0x80050364; // type:func
+_spu_FgetRXXa = 0x80050408; // type:func
+_spu_FsetPCR = 0x80050444; // type:func
+_spu_Fw1ts = 0x800504EC; // type:func
+SpuSetReverb = 0x80050554; // type:func
+_SpuInit = 0x80050624; // type:func
+SpuStart = 0x8005070C; // type:func
+_SpuIsInAllocateArea = 0x800507B4; // type:func
+_SpuIsInAllocateArea_ = 0x80050834; // type:func
+SpuSetReverbModeParam = 0x800508C4; // type:func
+_spu_setReverbAttr = 0x80050DA4; // type:func
+_SpuSetAnyVoice = 0x800512A4; // type:func
+SpuClearReverbWorkArea = 0x80051564; // type:func
+
+// LIBAPI
+WaitEvent = 0x80051704; // type:func
+
+// LIBSPU
+SpuSetKey = 0x80051714; // type:func
+SpuSetTransferStartAddr = 0x80051934; // type:func
+SpuSetTransferMode = 0x80051994; // type:func
+SpuIsTransferCompleted = 0x800519C4; // type:func
+SpuSetCommonAttr = 0x80051A74; // type:func
+SpuRGetAllKeysStatus = 0x80051DF4; // type:func
+SpuGetAllKeysStatus = 0x80051EC8; // type:func
+SpuSetVoiceAttr = 0x80051F54; // type:func
+_spu_2pitch = 0x80052554; // type:func
+_spu_note2pitch = 0x800525E0; // type:func
+_spu_pitch2note = 0x80052718; // type:func
+SpuGetVoiceAttr = 0x80052844; // type:func
+
+// LIBSND
+_SsClose = 0x80052C34; // type:func
+SsSeqClose = 0x80052DB0; // type:func
+SsSepClose = 0x80052DD4; // type:func
+_SsSndSetVolData = 0x80052F94; // type:func
+SsEnd = 0x8005321C; // type:func
+_SsInit = 0x800532E0; // type:func
+SsSepOpen = 0x80053418; // type:func
+_SsContBankChange = 0x80053794; // type:func
+_SsContDataEntry = 0x8005380C; // type:func
+_SsContMainVol = 0x80053C34; // type:func
+_SsContPanpot = 0x80053D04; // type:func
+_SsContExpression = 0x80053DCC; // type:func
+_SsContDamper = 0x80053EB4; // type:func
+_SsContExternal = 0x80053F5C; // type:func
+_SsContNrpn1 = 0x80053FE4; // type:func
+_SsContNrpn2 = 0x80054114; // type:func
+_SsContRpn1 = 0x80054248; // type:func
+_SsContRpn2 = 0x800542B8; // type:func
+_SsContResetAll = 0x80054328; // type:func
+_SsSetPitchBend = 0x800543E4; // type:func
+_SsSetControlChange = 0x80054494; // type:func
+_SsGetMetaEvent = 0x800546CC; // type:func
+_SsSetProgramChange = 0x80054970; // type:func
+_SsReadDeltaValue = 0x800549E0; // type:func
+_SsInitSoundSep = 0x80054A90; // type:func
+_SsSndSetPauseMode = 0x80054E78; // type:func
+SsSeqPause = 0x80054F48; // type:func
+SsSepPause = 0x80054F70; // type:func
+SsSeqPlay = 0x80054F9C; // type:func
+SsSepPlay = 0x80054FD4; // type:func
+_SsSndSetReplayMode = 0x8005500C; // type:func
+SsSeqReplay = 0x800550A8; // type:func
+SsSepReplay = 0x800550D0; // type:func
+_SsStart = 0x80055218; // type:func
+SsStart = 0x80055480; // type:func
+SsStart2 = 0x800554A0; // type:func
+_SsTrapIntrVSync = 0x800554C0; // type:func
+_SsSeqCalledTbyT_1per2 = 0x80055500; // type:func
+SsSeqCalledTbyT = 0x80055550; // type:func
+_SsSndPause = 0x80055E90; // type:func
+_SsSndNextSep = 0x80056648; // type:func
+_SsSndReplay = 0x80056744; // type:func
+SsSetTableSize = 0x8005697C; // type:func
+SsSetTickMode = 0x80056B54; // type:func
+SsSeqGetVol = 0x80056E38; // type:func
+_SsSndTempo = 0x80056E6C; // type:func
+SsUtGetProgAtr = 0x8005708C; // type:func
+SsUtGetVagAtr = 0x80057194; // type:func
+SsUtSetReverbDepth = 0x800573D0; // type:func
+SsUtSetVagAtr = 0x80057488; // type:func
+
+// LIBSPU
+_spu_setInTransfer = 0x80057E20; // type:func
+_spu_getInTransfer = 0x80057E48; // type:func
+
+// LIBSND
+note2pitch = 0x80058AF4; // type:func
+note2pitch2 = 0x80058BB8; // type:func
+
+// LIBSPU
+SpuSetNoiseClock = 0x80059190; // type:func
+
+// LIBSND
+_SsVmSelectToneAndVag = 0x8005A320; // type:func
+_SsVmVSetUp = 0x8005A950; // type:func
+SsSetReservedVoice = 0x8005AA38; // type:func
+SsVabClose = 0x8005AA68; // type:func
+
+// LIBSPU
+SpuFree = 0x8005AAEC; // type:func
+_spu_gcSPU = 0x8005AB6C; // type:func
+
+// LIBSND
+SsVabFakeBody = 0x8005AE6C; // type:func
+SsVabOpenHead = 0x8005AEDC; // type:func
+SsVabOpenHeadSticky = 0x8005AF0C; // type:func
+SsVabFakeHead = 0x8005AF3C; // type:func
+SsVabOpenHeadWithMode = 0x8005AF6C; // type:func
+
+// LIBSPU
+SpuMalloc = 0x8005B348; // type:func
+
+// LIBCARD
+_card_info = 0x8005B618; // type:func
+_card_load = 0x8005B628; // type:func
+_card_write = 0x8005B638; // type:func
+_card_read = 0x8005B648; // type:func
+_new_card = 0x8005B658; // type:func
+_card_clear = 0x8005B668; // type:func
+InitCARD = 0x8005B6A0; // type:func
+StartCARD = 0x8005B6F8; // type:func
+StopCARD = 0x8005B730; // type:func
+
+// LIBAPI
+SetInitPadFlag = 0x8005B758; // type:func
+ReadInitPadFlag = 0x8005B764; // type:func
+PAD_init = 0x8005B774; // type:func
+InitPAD = 0x8005B804; // type:func
+StartPAD = 0x8005B894; // type:func
+StopPAD = 0x8005B8C4; // type:func
+InitPAD2 = 0x8005BA58; // type:func
+StartPAD2 = 0x8005BA68; // type:func
+StopPAD2 = 0x8005BA78; // type:func
+PAD_init2 = 0x8005BA88; // type:func
+EnablePAD = 0x8005BA98; // type:func
+DisablePAD = 0x8005BAAC; // type:func
+_patch_pad = 0x8005BAC0; // type:func
+_remove_ChgclrPAD = 0x8005BB38; // type:func
+
+// LIBCARD
+InitCARD2 = 0x8005BBA8; // type:func
+StartCARD2 = 0x8005BBB8; // type:func
+StopCARD2 = 0x8005BBC8; // type:func
