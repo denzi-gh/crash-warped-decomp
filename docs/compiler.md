@@ -3,44 +3,72 @@
 The game code was compiled with **GCC 2.8.1** and **ASPSX 2.79** (PsyQ 4.4), with **`-O2 -G8`**.
 This holds for the C code of `SCUS_942.44` (0x80011628 to 0x80038B40) and for `WARPSCUS.BIN`.
 The settings are in `tools/compile_c.py`. They do not change to make a function match.
-GCC is rebuilt from its source ([old-gcc](https://github.com/decompals/old-gcc)), ASPSX is replaced by [maspsx](https://github.com/mkst/maspsx).
+
+## How a file is built
+
+Every step of the compiler is the original program, nothing is rebuilt. Only the last link is not Sony's.
+
+```mermaid
+flowchart LR
+    C[C file] --> P[CPPPSX] --> G[CC1PSX] --> A[ASPSX] --> O[psyq_object.py] --> E[ELF object] --> L[GNU ld]
+```
+
+| Program | From | Why |
+| --- | --- | --- |
+| CPPPSX, CC1PSX, ASPSX | PsyQ 4.4 | the original preprocessor, compiler and assembler |
+| wibo | [decompals](https://github.com/decompals/wibo) | runs Sony's Windows programs on Linux |
+| `psyq_object.py` | this repository | changes only the file format, ASPSX does not write ELF |
+| GNU ld | Debian | links C and assembly, PSYLINK cannot read ELF |
+
+`toolchain.lock.json` has the version, address and SHA-256 of everything that is downloaded.
 
 ## Evidence
 
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
 xychart-beta
-    title "Matching files by GCC version, of 31"
-    x-axis ["2.5.7", "2.6", "2.7", "2.7.2-cdk", "2.8.0", "2.8.1", "2.91", "2.95"]
+    title "Matching files by PsyQ release, of 31"
+    x-axis ["4.0 (2.7.2)", "4.1 (2.7.2)", "4.3 (2.8.0)", "4.4 (2.8.1)", "4.5 (2.91)", "4.6 (2.95)"]
     y-axis 0 --> 31
-    bar [2, 0, 1, 3, 30, 31, 3, 5]
+    bar [1, 3, 30, 31, 3, 5]
 ```
 
 | Setting | Matches all 31 files | Matches fewer |
 | --- | --- | --- |
-| GCC | 2.8.1 | 2.8.0 (30), 13 others (0 to 5) |
-| ASPSX | 2.56, 2.67, 2.77, 2.79 | 2.08 (7), 2.21 (7), 2.34 (8), 2.81 (30), 2.86 (30) |
-| Optimization | `-O2` | none (0), `-O1` (0), `-O3` (30) |
-| Small data | `-G8` | `-G0` (24), `-G4` (29), `-G16` (30) |
+| GCC | 2.8.1 | 2.8.0 (30), 2.95.2 (5), 2.7.2 cygnus (3), 2.91.66 (3), 2.7.2 (1) |
+| ASPSX | 2.77, 2.79 | 2.67 (30), 2.81 (30), 2.86 (30), 2.56 (14, stops with an error in the other 17) |
+| Optimization | `-O2` | `-O3` (30), `-O1` (0), none (0) |
+| Small data | `-G8` | `-G16` (30), `-G4` (29), `-G0` (24) |
 
 | Check | Result |
 | --- | ---: |
 | Functions that match word by word, addresses included | 32 of 32 |
 | Of these, written after the settings were fixed | 10 of 10 |
 | Functions in the game that free their stack frame the way GCC 2.8 does | 277 of 277 |
-| Test files that match with Sony's own GCC 2.8.1 and ASPSX 2.79 | 31 of 31 |
-| Test files that match with Sony's own GCC 2.8.0 and ASPSX 2.77 | 30 of 31 |
-| Generated files for which Sony's compiler and ours write the same assembly | 1000 of 1000 |
-| Generated files that Sony's assembler and ours turn into the same code | 998 of 1000 |
+| Test files with the same object as Sony's driver CCPSX | 31 of 31 |
+| Test program of two files, linked by GNU ld and by Sony's PSYLINK | same bytes, same addresses |
 
 ## What is not certain
 
-- **2.8.0 or 2.8.1.** Both write the same code almost everywhere. The only known difference is one instruction in
-  `func_80015798`: 2.8.0 turns `x ? 255 : 0` for a `u8` into -1, 2.8.1 and the game have 255. With an extra `s32`
-  variable 2.8.0 would match too.
-- **ASPSX 2.56 to 2.79** cannot be told apart by the game code. 2.79 is the one that belongs to GCC 2.8.1.
-- maspsx leaves out a `nop` when the upper half of an address comes from the stack. The game has no such place.
+- **2.8.0 or 2.8.1.** They differ in one instruction of `func_80015798`: 2.8.0 turns `x ? 255 : 0` for a `u8` into -1,
+  2.8.1 and the game have 255. With an extra `s32` variable 2.8.0 would match too.
+- **ASPSX 2.77 or 2.79.** They write the same code. 2.79 is the one that belongs to GCC 2.8.1. 2.67 only fails in
+  `func_8003328C` and matches too if the variable of that function is `static`.
+- **`-G8` or `-G16`.** `-G16` only fails in `func_80011FD0`, because `D_80060B70` is declared with 16 bytes. Its real size
+  is not known, with 17 bytes `-G16` matches too.
+- The test functions come from seven of the ten files in [files.md](files.md) and one from `WARPSCUS.BIN`. For the files that
+  start at 0x80011628, 0x8001B0BC and 0x8001D16C only the stack frames were compared.
 - `-g`, `-funsigned-char`, `-fno-builtin`, `-fomit-frame-pointer` and `-ffast-math` change nothing in the tests.
+- PsyQ 3.7, 4.2 and 4.7 were not tested. 3.6 and older are DOS programs and were not run.
+- GCC 2.7.2 frees the stack before the jump in 28 of 29 test functions, the game never does. Older ones are assumed to do the same.
+
+## Uninitialized variables
+
+| Fact | Consequence |
+| --- | --- |
+| ASPSX leaves the place of `int a;` open, only PSYLINK decides it | the object file keeps it open too, the linker script has to give the address |
+| PSYLINK orders them by a hash of their names | the order in the game says nothing about the order in the source |
+| ASPSX orders the `static` variables of a file | the linker script only has to place the block of each file |
 
 ## Exceptions
 
@@ -50,7 +78,7 @@ One file may only get other settings when two of its functions prove it independ
 
 ```
 python tools/container.py python tools/probe_compiler.py
-python tools/container.py python tools/probe_compiler.py --vary flags
-python tools/container.py python tools/probe_compiler.py --diff func_80015798 --gcc 2.8.0-psx
+python tools/container.py python tools/probe_compiler.py --vary aspsx
+python tools/container.py python tools/probe_compiler.py --diff func_80015798 --gcc 4.3
 python tools/container.py python -m unittest discover tests
 ```
