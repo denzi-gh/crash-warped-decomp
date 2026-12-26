@@ -30,8 +30,8 @@ xychart-beta
 | Functions in the game that free their stack frame the way GCC 2.8 does | 280 of 280 |
 | Test files that match with Sony's own GCC 2.8.1 and ASPSX 2.79 | 31 of 31 |
 | Test files that match with Sony's own GCC 2.8.0 and ASPSX 2.77 | 30 of 31 |
-| Generated files for which Sony's compiler and ours write the same assembly | 1000 of 1000 |
-| Generated files that Sony's assembler and ours turn into the same code | 998 of 1000 |
+| Generated files for which Sony's compiler and ours write the same assembly, line by line | 1500 of 1500 |
+| Generated files that Sony's assembler and ours turn into the same code and data | 1498 of 1500 |
 
 ## What is not certain
 
