@@ -12,6 +12,7 @@ sys.path.insert(0, "tools")
 import check_files
 from check_files import (Constant, Function, MissingEvidence, SBSS, SDATA, Trace, alternatives, constant_traces,
                          fewest_starts, possible_starts, read_constants, read_functions, read_split, variable_traces)
+from needs_game import needs_game
 
 A, B, C, D = 0x80011628, 0x80012000, 0x80013000, 0x80014000
 
@@ -192,6 +193,16 @@ class Starts(unittest.TestCase):
         self.assertEqual(alternatives(D, [B, C, D], possible, []), ([C + 4, D], False))
 
 
+class WrongSplit(unittest.TestCase):
+    def test_gap_in_the_split(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder, "split.yaml")
+            config.write_text(CONFIG.replace("- [0x2800", "- [0x2400, asm, other]\n      - [0x2800"))
+            with mock.patch.object(check_files, "CONFIG", config), self.assertRaisesRegex(SystemExit, "do not follow"):
+                check_files.main()
+
+
+@needs_game
 class Game(unittest.TestCase):
     result = """\
 80011F68  8001166C to 800122E4, assumed
@@ -229,13 +240,6 @@ class Game(unittest.TestCase):
         wrong = [Trace(0x80012288, 0x8001242C, True, "one file")]
         with mock.patch.object(check_files, "constant_traces", return_value=wrong):
             with self.assertRaisesRegex(SystemExit, "80012288 and 8001242C: one file"):
-                check_files.main()
-
-    def test_gap_in_the_split(self):
-        with tempfile.TemporaryDirectory() as folder:
-            config = Path(folder, "split.yaml")
-            config.write_text(CONFIG.replace("- [0x2800", "- [0x2400, asm, other]\n      - [0x2800"))
-            with mock.patch.object(check_files, "CONFIG", config), self.assertRaisesRegex(SystemExit, "do not follow"):
                 check_files.main()
 
     def test_missing_evidence(self):

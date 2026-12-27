@@ -5,6 +5,7 @@ from unittest import mock
 sys.path[:0] = [".", "tools"]
 import original
 from check_variables import Access, accesses_in, all_accesses, problems
+from needs_game import needs_game
 from test_comparison import SOURCES
 from test_place_c import GAME, SPLITS, START, as_if_original, compiled_text, functions_of, place, split_of
 
@@ -88,11 +89,13 @@ class SeveralFiles(unittest.TestCase):
                 self.assertEqual(len(problems_of(f"{texts[0]} {FIRST}", f"{texts[1]} {SECOND}")), expected)
 
 
+@needs_game
 class Split(unittest.TestCase):
     def test_every_file_counts(self):
         self.assertEqual(all_accesses(), ACCESSES)
 
 
+@needs_game
 class Sizes(unittest.TestCase):
     def test_extern_variables_without_a_size(self):
         user = "extern int D_80061A80[]; int func_80033000(int i) { return D_80061A80[i]; }"
@@ -115,6 +118,7 @@ class Sizes(unittest.TestCase):
                 self.assertEqual(problems_of(text, accesses=ACCESSES), expected)
 
 
+@needs_game
 class StaticVariables(unittest.TestCase):
     """Without a name, but at an address of the game."""
 

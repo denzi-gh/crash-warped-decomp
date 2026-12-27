@@ -12,6 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, "tools")
 import probe_compiler
+from needs_game import needs_game
 from probe_compiler import (SOURCES, compare, difference, function_sizes, original_code, original_words, source_of,
                             variants)
 
@@ -108,6 +109,26 @@ def original(name):
     return original_code(source_of(name), SIZES)
 
 
+class Arguments(unittest.TestCase):
+    def test_columns_do_what_they_say(self):
+        for title, changes in variants("small-data", {"gcc": "4.3"}).items():
+            self.assertEqual(changes, {"gcc": "4.3", "small_data": int(title.removeprefix("-G"))})
+
+    def test_function_without_a_file(self):
+        output = io.StringIO()
+        with contextlib.redirect_stderr(output), mock.patch.object(sys, "argv", ["probe_compiler.py", "func_8"]):
+            with self.assertRaises(SystemExit):
+                probe_compiler.main()
+        self.assertIn("no file in tests/compiler for func_8", output.getvalue())
+
+    def test_options_without_effect_are_refused(self):
+        for arguments in ("--flags=-O2 -G4",), ("--flags=-G4",), ("--diff", "--vary", "small-data"):
+            with self.subTest(arguments), contextlib.redirect_stderr(io.StringIO()) as output:
+                self.assertRaises(SystemExit, printed, *arguments)
+                self.assertIn("--vary", output.getvalue().splitlines()[-1])
+
+
+@needs_game
 class Comparison(unittest.TestCase):
     def test_known_functions_match(self):
         names = [file.stem for file in SOURCES.rglob("func_*.c")]
@@ -132,10 +153,6 @@ class Comparison(unittest.TestCase):
             for program, counts in zip(("SCUS_942.44", "WARPSCUS.BIN"), zip(*expected.values())):
                 matching = next(line for line in lines if line.startswith(program))
                 self.assertEqual(tuple(int(count) for count in matching.split("|")[1].split()), counts)
-
-    def test_columns_do_what_they_say(self):
-        for title, changes in variants("small-data", {"gcc": "4.3"}).items():
-            self.assertEqual(changes, {"gcc": "4.3", "small_data": int(title.removeprefix("-G"))})
 
     def test_only_one_program_has_small_variables(self):
         for folder, expected in {"main/game": (296, 31), "warpscus": (0, 0)}.items():
@@ -199,19 +216,6 @@ class Comparison(unittest.TestCase):
                     lines = printed(name, "--vary", setting, f"--{option}={value}")
                     position = re.split(r" {2,}", lines[0].split("| ")[1].strip()).index(titles[setting])
                     self.assertNotEqual(lines[1].split("|")[1].split()[position], "0")
-
-    def test_options_without_effect_are_refused(self):
-        for arguments in ("--flags=-O2 -G4",), ("--flags=-G4",), ("--diff", "--vary", "small-data"):
-            with self.subTest(arguments), contextlib.redirect_stderr(io.StringIO()) as output:
-                self.assertRaises(SystemExit, printed, *arguments)
-                self.assertIn("--vary", output.getvalue().splitlines()[-1])
-
-    def test_function_without_a_file(self):
-        output = io.StringIO()
-        with contextlib.redirect_stderr(output), mock.patch.object(sys, "argv", ["probe_compiler.py", "func_8"]):
-            with self.assertRaises(SystemExit):
-                probe_compiler.main()
-        self.assertIn("no file in tests/compiler for func_8", output.getvalue())
 
     def test_every_changed_word_counts(self):
         words = original("func_80014468")

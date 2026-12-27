@@ -12,6 +12,7 @@ from unittest import mock
 sys.path.insert(0, "tools")
 import configure
 import progress
+from needs_game import needs_game
 
 ROOT = Path.cwd()
 SOURCES = ROOT / "tests/compiler"
@@ -29,6 +30,7 @@ CHECKSUMS = [line.split()[0] for line in Path("config/us/checksums.sha1").read_t
 FUNCTION = re.compile(r"^glabel (\w+)\n(.*?)^endlabel", re.M | re.S)
 
 
+@needs_game
 class Project(unittest.TestCase):
     """A copy with C files."""
 
