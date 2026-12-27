@@ -36,27 +36,29 @@ MISTAKES = [
      "func_8001152C(D_80060AA8);\n    func_8001152C(D_80060AB8);", 2),
     ("a statement too many", "func_8002A9DC", "return RESULT_OK;", "func_8001152C(0); return RESULT_OK;", None),
     ("a statement missing", "func_8002A9DC", "func_8001152C(D_80060AA8);", "", None),
+    ("another variable of WARPSCUS.BIN", "func_80071564", "D_80068E98", "D_80068E9C", 1),
+    ("another operation in WARPSCUS.BIN", "func_80071564", "|= flags", "^= flags", 1),
 ]
 
 # As in docs/compiler.md: SCUS_942.44, WARPSCUS.BIN
 MATCHING = {
     "gcc": {
-        "2.7.2": (1, 0), "2.7.2 cygnus": (3, 1), "2.8.0": (29, 2), "2.8.1": (30, 2), "2.91.66": (3, 0),
+        "2.7.2": (1, 0), "2.7.2 cygnus": (3, 2), "2.8.0": (29, 3), "2.8.1": (30, 3), "2.91.66": (3, 0),
         "2.95.2": (5, 1),
     },
     "aspsx": {
-        "2.56": (14, 0), "2.67": (29, 2), "2.77": (30, 2), "2.79": (30, 2), "2.81": (29, 2), "2.86": (29, 2),
+        "2.56": (14, 0), "2.67": (29, 3), "2.77": (30, 3), "2.79": (30, 3), "2.81": (29, 3), "2.86": (29, 3),
     },
     "small-data": {
-        "-G0": (23, 2), "-G1": (23, 2), "-G2": (23, 2), "-G3": (23, 2), "-G4": (28, 1), "-G5": (29, 1), "-G6": (30, 1),
+        "-G0": (23, 3), "-G1": (23, 3), "-G2": (23, 3), "-G3": (23, 3), "-G4": (28, 1), "-G5": (29, 1), "-G6": (30, 1),
         "-G8": (30, 1), "-G9": (30, 1), "-G15": (30, 1), "-G16": (29, 1),
     },
     "flags": {
-        "none": (0, 0), "-O1": (0, 0), "-O2": (30, 2), "-O3": (29, 2), "-O2 -g": (30, 2),
-        "-O2 -funsigned-char": (30, 2), "-O2 -fno-builtin": (30, 2), "-O2 -mno-split-addresses": (15, 0),
-        "-O2 -fno-schedule-insns": (8, 1), "-O2 -fno-schedule-insns2": (1, 0), "-O2 -fno-strength-reduce": (25, 1),
-        "-O2 -fno-delayed-branch": (0, 0), "-O2 -fomit-frame-pointer": (30, 2), "-O2 -ffast-math": (30, 2),
-        "-O2 -mcpu=r3900": (29, 2),
+        "none": (0, 0), "-O1": (0, 0), "-O2": (30, 3), "-O3": (29, 3), "-O2 -g": (30, 3),
+        "-O2 -funsigned-char": (30, 3), "-O2 -fno-builtin": (30, 3), "-O2 -mno-split-addresses": (15, 0),
+        "-O2 -fno-schedule-insns": (8, 2), "-O2 -fno-schedule-insns2": (1, 1), "-O2 -fno-strength-reduce": (25, 2),
+        "-O2 -fno-delayed-branch": (0, 0), "-O2 -fomit-frame-pointer": (30, 3), "-O2 -ffast-math": (30, 3),
+        "-O2 -mcpu=r3900": (29, 3),
     },
 }  # fmt: skip
 FOLDERS = "main/game", "warpscus"
@@ -162,6 +164,7 @@ class Comparison(unittest.TestCase):
     def test_differences_are_shown(self):
         for arguments, differs in {
             ("func_80015798",): False,
+            ("func_80071564",): False,
             ("func_80015798", "--gcc", "4.3"): True,
             ("func_8003328C", "--aspsx", "4.1"): True,
             ("func_80015798", "--flags=-O1"): True,

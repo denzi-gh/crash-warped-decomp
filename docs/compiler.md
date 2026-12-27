@@ -32,23 +32,23 @@ flowchart LR
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
 xychart-beta
-    title "Matching files by PsyQ release, of 32"
+    title "Matching files by PsyQ release, of 33"
     x-axis ["4.0 (2.7.2)", "4.1 (2.7.2)", "4.3 (2.8.0)", "4.4 (2.8.1)", "4.5 (2.91)", "4.6 (2.95)"]
-    y-axis 0 --> 32
-    bar [1, 4, 31, 32, 3, 6]
+    y-axis 0 --> 33
+    bar [1, 5, 32, 33, 3, 6]
 ```
 
-| Setting | Matches all files | `SCUS_942.44`, of 30 | `WARPSCUS.BIN`, of 2 |
+| Setting | Matches all files | `SCUS_942.44`, of 30 | `WARPSCUS.BIN`, of 3 |
 | --- | --- | --- | --- |
-| GCC | 2.8.1 | 2.8.0 (29), 2.95.2 (5), 2.7.2 cygnus (3), 2.91.66 (3), 2.7.2 (1) | 2.8.0 (2), 2.7.2 cygnus (1), 2.95.2 (1), 2.7.2 (0), 2.91.66 (0) |
+| GCC | 2.8.1 | 2.8.0 (29), 2.95.2 (5), 2.7.2 cygnus (3), 2.91.66 (3), 2.7.2 (1) | 2.8.0 (3), 2.7.2 cygnus (2), 2.95.2 (1), 2.7.2 (0), 2.91.66 (0) |
 | ASPSX | 2.77, 2.79 | 2.67 (29), 2.81 (29), 2.86 (29), 2.56 (14, stops with an error in the other 16) | all but 2.56 (0, stops with an error) |
-| Optimization | `-O2` | `-O3` (29), `-O1` (0), none (0) | `-O3` (2), `-O1` (0), none (0) |
+| Optimization | `-O2` | `-O3` (29), `-O1` (0), none (0) | `-O3` (3), `-O1` (0), none (0) |
 
 | Check | Result |
 | --- | ---: |
-| Functions that match word by word, addresses included | 33 of 33 |
+| Functions that match word by word, addresses included | 35 of 35 |
 | Functions in the game that free their stack frame the way GCC 2.8 does | 334 of 334 |
-| Test files with the same object as Sony's driver CCPSX | 32 of 32 |
+| Test files with the same object as Sony's driver CCPSX | 33 of 33 |
 | Test program of two files, linked by GNU ld and by Sony's PSYLINK | same bytes, same addresses |
 
 ### Small data
@@ -58,7 +58,7 @@ Up to the size in `-G`, a variable or string counts as small. The two programs d
 | Matching files | `-G0`, `-G1` | `-G2`, `-G3` | `-G4` | `-G5` | `-G6` to `-G15` | `-G16` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `SCUS_942.44`, of 30 | 23 | 23 | 28 | 29 | **30** | 29 |
-| `WARPSCUS.BIN`, of 2 | **2** | **2** | 1 | 1 | 1 | 1 |
+| `WARPSCUS.BIN`, of 3 | **3** | **3** | 1 | 1 | 1 | 1 |
 
 The rest of the game code agrees. `tests/test_proofs.py` shows with Sony's programs what each trace means.
 
