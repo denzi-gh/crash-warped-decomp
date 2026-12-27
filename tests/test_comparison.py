@@ -1,5 +1,6 @@
 import contextlib
 import io
+import re
 import shutil
 import sys
 import tempfile
@@ -120,6 +121,23 @@ class Comparison(unittest.TestCase):
                 self.assertEqual([line for line in lines if line[0] == "*"], expected)
                 self.assertEqual(len(lines), len(code) + 6)
                 self.assertEqual(compare(name, code), 1)
+
+    def test_every_option_counts(self):
+        titles = {"gcc": "2.8.1", "aspsx": "2.79", "small-data": "-G8", "flags": "-O2"}
+        for name, option, value in (
+            ("func_80015798", "gcc", "4.3"), ("func_8003328C", "aspsx", "4.1"), ("func_80015798", "flags", "-O1"),
+        ):  # fmt: skip
+            for setting in titles.keys() - {option}:
+                with self.subTest(option, vary=setting):
+                    lines = printed(name, "--vary", setting, f"--{option}={value}")
+                    position = re.split(r" {2,}", lines[0].split("| ")[1].strip()).index(titles[setting])
+                    self.assertNotEqual(lines[1].split("|")[1].split()[position], "0")
+
+    def test_options_without_effect_are_refused(self):
+        for arguments in ("--flags=-O2 -G4",), ("--flags=-G4",), ("--diff", "--vary", "small-data"):
+            with self.subTest(arguments), contextlib.redirect_stderr(io.StringIO()) as output:
+                self.assertRaises(SystemExit, printed, *arguments)
+                self.assertIn("--vary", output.getvalue().splitlines()[-1])
 
     def test_function_without_a_file(self):
         output = io.StringIO()

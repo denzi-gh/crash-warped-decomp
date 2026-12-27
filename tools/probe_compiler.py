@@ -189,12 +189,15 @@ def variants(kind, compiler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("functions", nargs="*")
-    parser.add_argument("--vary", choices=("gcc", "aspsx", "small-data", "flags"), default="gcc")
-    parser.add_argument("--diff", action="store_true")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--vary", choices=("gcc", "aspsx", "small-data", "flags"), default="gcc")
+    output.add_argument("--diff", action="store_true")
     parser.add_argument("--gcc", default=ORIGINAL.gcc, choices=GCC_VERSIONS)
     parser.add_argument("--aspsx", default=ORIGINAL.aspsx, choices=ASPSX_VERSIONS)
     parser.add_argument("--flags", default=" ".join(ORIGINAL.flags))
     args = parser.parse_args()
+    if "-G" in args.flags:
+        parser.error("--vary small-data tries other sizes")
 
     known = sorted(p.stem for p in SOURCES.glob("func_*.c"))
     if unknown := [name for name in args.functions if name not in known]:
