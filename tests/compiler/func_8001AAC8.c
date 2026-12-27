@@ -18,8 +18,8 @@ typedef struct {
 
 extern Camera D_80065C90;
 
-s32 func_8001440C(s32 *name, s32 page_type);
-Zone *func_800142B4(s32 *name, s32 page_type, s32 flags);
+s32 func_8001440C(s32 *name, s32 count);
+Zone *func_800142B4(s32 *name, s32 flags, s32 count);
 void func_8001AA98(Zone *zone);
 
 /* Removes objects of neighboring zones */

@@ -60,6 +60,6 @@ void func_80012CBC(s32 page);
 void func_80013E64(Page *page);
 void func_80013ECC(Page *page);
 void func_80013EFC(Page *page);
-Page *func_80013FA8(s32 page, s32 priority, s32 flags, s32 kind);
+Page *func_80013FA8(s32 page, s32 name, s32 flags, s32 count);
 
 #endif
