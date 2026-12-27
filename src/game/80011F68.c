@@ -1,4 +1,4 @@
-#include "common.h"
+#include "pages.h"
 
 #define NAME_LENGTH 5
 #define DIGIT_COUNT 64
@@ -31,29 +31,6 @@ enum {
     KIND_SDIO,
     KIND_VIDO
 };
-
-typedef struct {
-    s32 unk00;
-    s32 unk04;
-    s32 kind;
-} Entry;
-
-typedef struct {
-    Entry *entry; /* pointer only if aligned */
-    u32 name;
-} EntryPlace;
-
-typedef struct {
-    u8 unk000[0x404];
-    s32 entryCount;
-    u8 unk408[0x118];
-    EntryPlace entries[1];
-} LevelFile;
-
-typedef struct {
-    u8 unk00[0x18];
-    LevelFile *file;
-} Level;
 
 typedef struct {
     u8 unk00[0x18];
@@ -238,7 +215,7 @@ s32 func_800122A0(EntryPlace *place) {
 
 s32 func_800122E4(Level *level, s32 kind) {
     LevelFile *file = level->file;
-    EntryPlace *place = file->entries;
+    EntryPlace *place = file->places;
     s32 count = 0;
     s32 i;
 
