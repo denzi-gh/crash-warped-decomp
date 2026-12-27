@@ -48,14 +48,34 @@ xychart-beta
 | Test files with the same object as Sony's driver CCPSX | 31 of 31 |
 | Test program of two files, linked by GNU ld and by Sony's PSYLINK | same bytes, same addresses |
 
+### Small data
+
+Up to the size in `-G`, a variable or string counts as small. The two programs differ, `tests/test_proofs.py` shows
+with Sony's programs what each trace means.
+
+| Trace in the game code | `SCUS_942.44` | `WARPSCUS.BIN` | Size |
+| --- | ---: | ---: | --- |
+| Reads or writes through `$gp` | 296 | 0 | small variables of the same file |
+| Writes to a variable of another file through `$at` | 31 | 0 | 4 or more |
+| Functions that keep the address of a variable between 0x80060878 and 0x80060B60 in an own register to read or write it | 0 | 30 | 3 or less |
+| `"fwc %d\n"`, 8 bytes, at 0x800608F8 | small | | 8 or more |
+| `"%d p l%c\n"`, 10 bytes, at 0x800100A8 | not small | | 9 or less |
+| `"*"`, 2 bytes, at 0x8006EB04 | | not small | 1 or less |
+
 ## What is not certain
 
 - **2.8.0 or 2.8.1.** They differ in one instruction of `func_80015798`: 2.8.0 turns `x ? 255 : 0` for a `u8` into -1,
   2.8.1 and the game have 255. With an extra `s32` variable 2.8.0 would match too.
 - **ASPSX 2.77 or 2.79.** They write the same code. 2.79 is the one that belongs to GCC 2.8.1. 2.67 only fails in
   `func_8003328C` and matches too if the variable of that function is `static`.
-- **`-G8` or `-G16`.** `-G16` only fails in `func_80011FD0`, because `D_80060B70` is declared with 16 bytes. Its real size
-  is not known, with 17 bytes `-G16` matches too.
+- **`-G8` for `WARPSCUS.BIN`.** The table speaks for `-G0` or `-G1`.
+- **`-G8` or `-G9` for `SCUS_942.44`.** Both agree with the table.
+- **Other sizes for `SCUS_942.44`.** Only one string excludes `-G7` and only one `-G10`. `-G16` fails in `func_80011FD0`
+  because `D_80060B70` is declared with 16 bytes. Its real size is not known, with 17 bytes it matches too.
+- With `-G8` two things get an own register as well: a small variable of another file that is declared without its size
+  (`extern int x[];`), and the start values of a local array (`func_8002F678`, `func_80030940`, `func_800322D0`).
+- `WARPSCUS.BIN` is taken for one file. Its code begins at 0x8006EB2C, the 30 functions with an own register lie between
+  0x8006F64C and 0x80072094.
 - The test functions come from seven of the ten files in [files.md](files.md) and one from `WARPSCUS.BIN`. For the files that
   start at 0x80011628, 0x8001B0BC and 0x8001D16C only the stack frames were compared.
 - `-g`, `-funsigned-char`, `-fno-builtin`, `-fomit-frame-pointer` and `-ffast-math` change nothing in the tests.

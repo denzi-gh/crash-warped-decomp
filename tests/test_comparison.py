@@ -48,6 +48,8 @@ MATCHING = {
         "-O2 -ffast-math": 31, "-O2 -mcpu=r3900": 30,
     },
 }
+FOLDERS = "main/game", "warpscus"
+SMALL_VARIABLES = range(0x80060878, 0x80060B60)
 
 
 def compare_with_mistake(name, correct, mistake):
@@ -70,6 +72,22 @@ def printed(*arguments):
     with contextlib.redirect_stdout(output), mock.patch.object(sys, "argv", ["probe_compiler.py", *arguments]):
         probe_compiler.main()
     return output.getvalue().splitlines()
+
+
+def functions_of_the_game(folder):
+    """Name and instructions."""
+    code = "".join(path.read_text() for path in Path("asm/us", folder).glob("*.s"))
+    found = re.findall(r"^glabel (\w+)\n(.*?)^endlabel", code, re.M | re.S)
+    lines = {name: re.findall(r"/\* \w+ \w{8} \w{8} \*/(.*)", body) for name, body in found}
+    return {name: [" ".join(line.split()) for line in body] for name, body in lines.items()}
+
+
+def has_own_register(instruction):
+    """Address of a small variable."""
+    access = re.fullmatch(r"([ls])\w+ (\$\w+), %lo\(D_(\w{8})\)\((\$\w+)\)", instruction)
+    if not access or int(access[3], 16) not in SMALL_VARIABLES or access[4] == "$at":
+        return False
+    return access[1] == "s" or access[2] != access[4]
 
 
 def original(name):
@@ -98,6 +116,28 @@ class Comparison(unittest.TestCase):
             titles = lines[0].split("|")[1]
             self.assertEqual("".join(titles.split()), "".join(expected).replace(" ", ""))
             self.assertEqual([int(count) for count in matching.split("|")[1].split()], list(expected.values()))
+
+    def test_only_one_program_has_small_variables(self):
+        for folder, expected in {"main/game": (296, 31), "warpscus": (0, 0)}.items():
+            code = "".join(path.read_text() for path in Path("asm/us", folder).glob("*.s"))
+            self.assertEqual((code.count("%gp_rel("), len(re.findall(r"%lo\(\w+\)\(\$at\)", code))), expected)
+
+    def test_small_variables_with_their_own_register(self):
+        for folder, expected in zip(FOLDERS, (("", "", 0), ("func_8006F64C", "func_80072094", 30))):
+            functions = functions_of_the_game(folder).items()
+            names = sorted(name for name, function in functions if any(map(has_own_register, function)))
+            self.assertEqual((min(names, default=""), max(names, default=""), len(names)), expected)
+
+    def test_strings_at_the_limit(self):
+        for text, address, begin, end in (
+            ("fwc %d\n", 0x800608F8, 0x80060878, 0x80060A38),  # .sdata
+            ("%d p l%c\n", 0x800100A8, 0x80010000, 0x8001101C),  # .rodata
+            ("*", 0x8006EB04, 0x8006EA78, 0x8006EB2C),  # .rodata of WARPSCUS.BIN
+        ):
+            expected = text.encode() + b"\0"
+            found = b"".join(word.to_bytes(4, "little") for word in original_words(address, len(expected) // 4 + 1))
+            self.assertEqual(found[: len(expected)], expected)
+            self.assertIn(address, range(begin, end))
 
     def test_differences_are_shown(self):
         for arguments, differs in {
