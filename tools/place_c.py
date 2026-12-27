@@ -333,6 +333,12 @@ class CompiledFile:
         return None
 
 
+def constants_behind(split):
+    program, *names = split.relative_to(original.SPLIT).with_suffix("").parts
+    path = original.SPLIT.joinpath(program, "data", *names).with_suffix(".rodata.s")
+    return original.constants_of(path) if path.exists() else (0, b"")
+
+
 def read_unit(unit):
     """A C file of the build, such as game/80011F68."""
     split = next(original.SPLIT.glob(f"*/{unit}.s"))
@@ -347,16 +353,14 @@ def main():
     parser.add_argument("object", type=Path, help="from Sony's assembler")
     parser.add_argument("output", type=Path)
     args = parser.parse_args()
-    text = (original.SPLIT / f"{args.unit}.s").read_text()
+    split = original.SPLIT / f"{args.unit}.s"
+    text = split.read_text()
     compiled = CompiledFile(named_object.load(args.object), original.read_functions(text), original.matching())
-    program, _, name = args.unit.partition("/")
-    split = original.SPLIT / program / f"data/{name}.rodata.s"
-    constants = original.constants_of(split) if split.exists() else (0, b"")
     try:
         if args.use == "compare":
             args.output.write_bytes(compiled.object_for_comparison())
         else:
-            args.output.write_text(compiled.put_into(text, constants))
+            args.output.write_text(compiled.put_into(text, constants_behind(split)))
     except Mismatch as error:
         sys.exit(f"{args.unit}: {error}")
 

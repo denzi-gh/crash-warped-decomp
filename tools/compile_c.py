@@ -101,10 +101,10 @@ def extern_lines(source, compiler):
     return b"".join(lines)
 
 
-def compile_with_names(source):
+def compile_with_names(source, compiler=None):
     """Object file and assembly, warnings."""
-    obj, warnings = compile_to_object(source)
-    compiler, assembly = compiler_for(source), []
+    compiler, assembly = compiler or compiler_for(source), []
+    obj, warnings = compile_to_object(source, compiler)
 
     def change(text):
         assembly.append(text)
