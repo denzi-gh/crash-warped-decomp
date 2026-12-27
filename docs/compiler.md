@@ -11,19 +11,20 @@ The settings are in `tools/compile_c.py`. They do not change to make a function 
 
 ## How a file is built
 
-Every step of the compiler is the original program, nothing is rebuilt. Only the last link is not Sony's.
+Every step of the compiler is the original program, nothing is rebuilt. Only what follows is not Sony's, see
+[comparison.md](comparison.md).
 
 ```mermaid
 flowchart LR
-    C[C file] --> P[CPPPSX] --> G[CC1PSX] --> A[ASPSX] --> O[psyq_object.py] --> E[ELF object] --> L[GNU ld]
+    C[C file] --> P[CPPPSX] --> G[CC1PSX] --> A[ASPSX] --> O[object file] --> T[place_c.py] --> L[GNU as, GNU ld]
 ```
 
 | Program | From | Why |
 | --- | --- | --- |
 | CPPPSX, CC1PSX, ASPSX | PsyQ 4.4 | the original preprocessor, compiler and assembler |
 | wibo | [decompals](https://github.com/decompals/wibo) | runs Sony's Windows programs on Linux |
-| `psyq_object.py` | this repository | changes only the file format, ASPSX does not write ELF |
-| GNU ld | Debian | links C and assembly, PSYLINK cannot read ELF |
+| `place_c.py` | this repository | puts compiled functions between the assembly of the others |
+| GNU as, GNU ld | Debian | build the assembly, Sony's ASPSX and PSYLINK cannot read the split |
 
 `toolchain.lock.json` has the version, address and SHA-256 of everything that is downloaded.
 
@@ -97,10 +98,10 @@ The rest of the game code agrees. `tests/test_proofs.py` shows with Sony's progr
 
 | Fact | Consequence |
 | --- | --- |
-| ASPSX leaves the place of `int a;` open, only PSYLINK decides it | the object file keeps it open too, the linker script has to give the address |
+| ASPSX leaves the place of `int a;` open, only PSYLINK decides it | `place_c.py` gives it the address that belongs to its name |
 | PSYLINK orders them by a hash of their names | the order in the game says nothing about the order in the source |
 | PSYLINK puts them at multiples of 1, 2, 4 or 8, the largest number that is not above their size | at another address the variable has another size or is `static` |
-| ASPSX orders the `static` variables of a file | the linker script only has to place the block of each file |
+| ASPSX orders the `static` variables of a file | all functions of a file match: their distances have to be those of the game |
 
 ## Exceptions
 
