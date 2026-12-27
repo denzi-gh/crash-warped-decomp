@@ -95,6 +95,20 @@ class Comparison(unittest.TestCase):
             self.assertEqual("".join(titles.split()), "".join(expected).replace(" ", ""))
             self.assertEqual([int(count) for count in matching.split("|")[1].split()], list(expected.values()))
 
+    def test_differences_are_shown(self):
+        for arguments, differs in {
+            ("func_80015798",): False,
+            ("func_80015798", "--gcc", "4.3"): True,
+            ("func_8003328C", "--aspsx", "4.1"): True,
+            ("func_80015798", "--flags=-O1"): True,
+        }.items():
+            output = io.StringIO()
+            command = ["probe_compiler.py", "--diff", *arguments]
+            with contextlib.redirect_stdout(output), mock.patch.object(sys, "argv", command):
+                probe_compiler.main()
+            with self.subTest(arguments):
+                self.assertEqual("\n* " in output.getvalue(), differs)
+
     def test_function_without_a_file(self):
         output = io.StringIO()
         with contextlib.redirect_stderr(output), mock.patch.object(sys, "argv", ["probe_compiler.py", "func_8"]):
