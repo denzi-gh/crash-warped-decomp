@@ -9,6 +9,7 @@ from pathlib import Path
 SPLIT = Path("asm/us")
 SYMBOLS = Path("config/us/symbols.txt")
 MATCHING = Path("config/us/matching.txt")
+EXPLAINED = Path("config/us/explained.txt")
 IMAGES = {  # without uninitialized variables
     Path("orig/us/SCUS_942.44"): range(0x8000F800, 0x80060A38),
     Path("orig/us/WARPSCUS.BIN"): range(0x8006EA78, 0x80072278),
