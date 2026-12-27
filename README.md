@@ -29,7 +29,7 @@ python tools/container.py ninja
 | `configure.py` | splits both files with splat, repeat it after adding or removing a C file |
 | `ninja` | rebuilds them and stops if a single byte differs from the original |
 
-No function is decompiled yet, both files are built from assembly. The compiler for the C code is proven, see
+Everything without matching C is built from assembly. The compiler for the C code is proven, see
 [docs/compiler.md](docs/compiler.md).
 
 ## Comparing
