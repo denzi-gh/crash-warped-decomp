@@ -1,6 +1,8 @@
 #include "common.h"
 
-s32 D_80060A08; /* song is open */
+/* .sdata at 0x80060A08 */
+
+s32 D_80060A08 = 0; /* song is open */
 s16 D_80060B1E; /* song number */
 
 void func_8003529C(s32 song, s32 time);

@@ -6,10 +6,12 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, "tools")
 import psyq_object
-from compile_c import ORIGINAL, TOOLCHAIN, WARPSCUS, CompileError, Compiler, compile_to_object, compiler_for, psyq
+from compile_c import (ORIGINAL, TOOLCHAIN, WARPSCUS, CompileError, Compiler, compile_to_object, compile_with_names,
+                       compiler_for, psyq)
 
 SOURCES = sorted(Path("tests/compiler").rglob("func_*.c"))
 
@@ -58,6 +60,10 @@ def compile_text(text, compiler=ORIGINAL):
         source = Path(folder, "test.c")
         source.write_text(text)
         return compile_to_object(source, compiler)
+
+
+def convert(data):
+    return psyq_object.write(*psyq_object.read(data))
 
 
 def compile_with_driver(source):
@@ -109,7 +115,7 @@ class OriginalPrograms(unittest.TestCase):
     def test_same_code_as_the_driver(self):
         def same(source):
             ours, _ = compile_to_object(source)
-            return psyq_object.convert(compile_with_driver(source)) == psyq_object.convert(ours)
+            return convert(compile_with_driver(source)) == convert(ours)
 
         with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(4) as pool:
             macros = Path(folder, "macros.c")
@@ -130,7 +136,7 @@ class OriginalPrograms(unittest.TestCase):
             for name, text in (("a", FIRST), ("b", SECOND)):
                 obj, _ = compile_text(text, compiler)
                 (folder / f"{name}.obj").write_bytes(obj)
-                (folder / f"{name}.o").write_bytes(psyq_object.convert(obj))
+                (folder / f"{name}.o").write_bytes(convert(obj))
                 commons[name] = [s for s in psyq_object.read(obj)[1] if s.common_size is not None]
             sony, addresses = link_with_sony(folder)
             gnu, ours = link_with_gnu(folder, commons, addresses)
@@ -141,7 +147,7 @@ class OriginalPrograms(unittest.TestCase):
     def test_symbols(self):
         obj, _ = compile_text(FIRST)
         with tempfile.NamedTemporaryFile() as file:
-            Path(file.name).write_bytes(psyq_object.convert(obj))
+            Path(file.name).write_bytes(convert(obj))
             command = ["mipsel-linux-gnu-objdump", "-t", file.name]
             listing = subprocess.run(command, check=True, capture_output=True, text=True).stdout
         lines = [line for line in listing.splitlines()[4:] if line]
@@ -158,7 +164,7 @@ class OriginalPrograms(unittest.TestCase):
         text = "static int first, second; int third; int f(void) { first = second; return third; }\n"
         older, newer = (compile_text(text, ORIGINAL.but(aspsx=release))[0] for release in ("4.1", "4.4"))
         self.assertNotEqual(older, newer)
-        self.assertEqual(psyq_object.convert(older), psyq_object.convert(newer))
+        self.assertEqual(convert(older), convert(newer))
 
     def test_debug_information_changes_nothing(self):
         def code(source, release, *flags):
@@ -217,6 +223,46 @@ class Settings(unittest.TestCase):
         self.assertEqual(sorted(outputs.values()), [["-G7"], ["-G9"], ["-O2", "-G8"]])
 
 
+class Names(unittest.TestCase):
+    TEXT = """
+        extern int shared; int printf(const char *format, ...);
+        typedef struct { int unk_00[9]; } Large; static int alone; static double wide = 1.5; static Large *to, all[2];
+        int choose(int x) {
+            static int count = 1, list[3] = {1, 2, 3}, empty;
+            static const char names[2][4] = {"ab", "c"};
+            switch (x) {
+            case 1: return 5; case 2: return 7; case 3: return 1; case 4: return count++; case 5: return list[x];
+            }
+            printf("a long text"); printf("text");
+            return empty++ + names[x][1] + alone++ + shared + wide + to->unk_00[x] + all[x].unk_00[1];
+        }
+    """
+
+    def compiled(self, folder):
+        source = Path(folder, "test.c")
+        source.write_text(self.TEXT)
+        return compile_with_names(source)[0]
+
+    def test_everything_has_a_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sections, symbols = psyq_object.read(self.compiled(folder))
+        found = {re.sub(r"\d+$", "", s.name): s.section for s in symbols if s.section}
+        places = {"count.": ".sdata", "list.": ".data", "names.": ".sdata", "empty.": ".sbss",
+                  "alone": ".sbss", "wide": ".sdata", "to": ".sbss", "all": ".bss"}
+        self.assertEqual({name: found.get(name) for name in places}, places)
+        texts = [sections[s.section].content[s.offset :] for s in symbols if s.name.startswith("$LC")]
+        self.assertEqual({bytes(text).partition(b"\0")[0] for text in texts}, {b"a long text", b"text"})
+        self.assertEqual(len([s for s in symbols if s.name.startswith("$L") and s.section == ".rdata"]), 2)
+
+    def test_names_must_not_change_the_code(self):
+        def other(assembly):
+            return assembly.replace(b"\tlw\t", b"\tnop\r\n\tlw\t", 1)
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch("compile_c.export_names", other):
+            with self.assertRaisesRegex(CompileError, "the names change the code"):
+                self.compiled(folder)
+
+
 class Errors(unittest.TestCase):
     def test_mistakes_in_c(self):
         for text in "int f(void) { return 1 }", "#include <missing.h>", "#error stop", "int a = unknown;":
@@ -226,10 +272,13 @@ class Errors(unittest.TestCase):
     def test_mistake_stops_the_build(self):
         with tempfile.TemporaryDirectory() as folder:
             source, output = Path(folder, "in.c"), Path(folder, "out.o")
-            for text, code in (("int a = ;\n", 1), ("int a = 1;\n", 0)):
+            unknown_section = 'int a __attribute__((section(".other"))) = 1;\n'
+            for text, code in (("int a = ;\n", 1), (unknown_section, 1), ("int a = 1;\n", 0)):
                 source.write_text(text)
-                done = subprocess.run([sys.executable, "tools/compile_c.py", source, output], capture_output=True)
+                command = [sys.executable, "tools/compile_c.py", source, output]
+                done = subprocess.run(command, capture_output=True, text=True)
                 self.assertEqual((done.returncode, output.exists()), (code, not code))
+                self.assertNotIn("Traceback", done.stderr)
 
     def test_warnings_are_returned(self):
         self.assertIn("warning", compile_text("char *f(void) { return 1; }\n")[1])
@@ -244,12 +293,12 @@ class Errors(unittest.TestCase):
         too_long, unknown_record = obj + b"\x00", obj[:-1] + b"\x63\x00"
         for broken in (b"ELF" + obj[3:], too_long, unknown_record, unknown_kind, unknown_operation, *cut_off):
             with self.assertRaises(psyq_object.FormatError):
-                psyq_object.convert(broken)
+                convert(broken)
 
     def test_unknown_section(self):
         obj, _ = compile_text('int value __attribute__((section(".other"))) = 5;\n')
         with self.assertRaisesRegex(psyq_object.FormatError, "unknown sections: .other"):
-            psyq_object.convert(obj)
+            convert(obj)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compile a C file with Sony's programs."""
 import argparse
+import re
 import subprocess
 import sys
 import tempfile
@@ -51,26 +52,61 @@ def psyq(folder, release, program, *arguments):
     return run(["wibo", str(TOOLCHAIN / f"psyq-{release}" / f"{program}.EXE"), *arguments], folder)
 
 
-def compile_to_object(source, compiler=None):
+def preprocessor_options():
+    return ["-undef", "-lang-c", *DEFINES, f"-I{Path('include').resolve()}"]
+
+
+def used_files(source):
+    with tempfile.TemporaryDirectory() as folder:
+        psyq(folder, ORIGINAL.gcc, "CPPPSX", "-M", *preprocessor_options(), str(source.resolve()), "out.d")
+        return Path(folder, "out.d").read_text().replace("\\\n", "").replace("\\", "/").split()[1:]
+
+
+def compile_to_object(source, compiler=None, change=lambda assembly: assembly):
     """Object file in Sony's format, warnings."""
     compiler = compiler or compiler_for(source)
     small_data = f"-G{compiler.small_data}"
     with tempfile.TemporaryDirectory() as folder:  # CC1PSX writes temporary files here
-        options = ["-undef", "-lang-c", *DEFINES, f"-I{Path('include').resolve()}"]
-        warnings = psyq(folder, ORIGINAL.gcc, "CPPPSX", *options, str(source.resolve()), "out.i")
+        warnings = psyq(folder, ORIGINAL.gcc, "CPPPSX", *preprocessor_options(), str(source.resolve()), "out.i")
         warnings += psyq(folder, compiler.gcc, "CC1PSX", "-quiet", *compiler.flags, small_data, "out.i", "-o", "out.s")
+        assembly = Path(folder, "out.s")
+        assembly.write_bytes(change(assembly.read_bytes()))
         warnings += psyq(folder, compiler.aspsx, "ASPSX", "-q", small_data, "out.s", "-o", "out.obj")
         return Path(folder, "out.obj").read_bytes(), warnings
+
+
+def export_names(assembly):
+    """The assembler hides strings and static variables."""
+    more, in_code = [], True
+    for line in assembly.decode("latin-1").splitlines():
+        if section := re.fullmatch(r"\t\.(text|r?data|sdata)", line):
+            in_code = section[1] == "text"
+        elif (label := re.match(r"([\w$.]+):", line)) and not in_code:
+            more.append(f"\t.globl\t{label[1]}")
+        elif size := re.fullmatch(r"\t\.def\t\w+;\t\.val\t(\w+\.\d+);(\t\.scl\t3;.*)", line):
+            more.append(f"\t.def\t{size[1]};\t.val\t{size[1]};{size[2]}")
+    return assembly + "".join(f"{line}\r\n" for line in more).encode("latin-1")
+
+
+def compile_with_names(source):
+    """Like without names, or an error."""
+    obj, warnings = compile_to_object(source)
+    compiler = compiler_for(source)
+    named = compile_to_object(source, compiler.but(flags=(*compiler.flags, "-g")), export_names)[0]
+    if psyq_object.read(obj)[0] != psyq_object.read(named)[0]:
+        raise CompileError("the names change the code")
+    return named, warnings
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    parser.add_argument("output", type=Path, help="object file in ELF")
+    parser.add_argument("output", type=Path, help="object file in Sony's format")
     args = parser.parse_args()
     try:
-        obj, warnings = compile_to_object(args.source)
-        args.output.write_bytes(psyq_object.convert(obj))
+        obj, warnings = compile_with_names(args.source)
+        Path(f"{args.output}.d").write_text(f"{args.output}: {' '.join(used_files(args.source))}\n")
+        args.output.write_bytes(obj)
     except (CompileError, psyq_object.FormatError) as error:
         sys.exit(f"{args.source}: {error}")
     print(warnings, end="")

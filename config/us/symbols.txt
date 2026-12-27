@@ -9,6 +9,9 @@ func_80041768 = 0x80041768; // type:func
 func_800418CC = 0x800418CC; // type:func
 func_80041A3C = 0x80041A3C; // type:func
 
+// No address: 0x1F800000 - 1
+D_1F7FFFFF = 0x1F7FFFFF; // ignore:True
+
 // MALLOC
 _ExpAllocArea = 0x8001101C; // type:func
 _expand = 0x80011110; // type:func
