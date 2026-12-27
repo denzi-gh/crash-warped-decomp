@@ -18,10 +18,10 @@ def functions(path):
     for line in path.read_text().splitlines():
         if match := re.match(r"\s*glabel (\w+)", line):
             name, address, code = match[1], None, []
-        elif match := re.search(r"/\* \w+ (\w{8}) \w+ \*/\s+(\S+)\s*([^/]*)", line):
+        elif name and (match := re.search(r"/\* \w+ (\w{8}) \w+ \*/\s+(\S+)\s*([^/]*)", line)):
             address = address or int(match[1], 16)
             code.append((match[2], match[3].strip()))
-        elif line.startswith("endlabel") and name:
+        elif line.startswith(("endlabel", "enddlabel")) and name:
             yield name, address, code
             name = None
 

@@ -67,8 +67,12 @@ def download_objdiff():
         sys.exit(str(error))
 
 
+def tag_of_image():
+    return f"crash-warped:{sha256(b''.join((ROOT / name).read_bytes() for name in INPUTS))[:12]}"
+
+
 def find_or_build_image():
-    tag = f"crash-warped:{sha256(b''.join((ROOT / name).read_bytes() for name in INPUTS))[:12]}"
+    tag = tag_of_image()
     if not subprocess.run(["docker", "images", "-q", tag], stdout=subprocess.PIPE, check=True).stdout:
         lock = json.loads(LOCK_FILE.read_text())
         entries = {name: entry for group in ("programs", "debian", "python") for name, entry in lock[group].items()}
