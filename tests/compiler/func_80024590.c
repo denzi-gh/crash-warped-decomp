@@ -23,7 +23,7 @@ typedef struct {
 extern Camera D_80065C90;
 extern Game D_80068E98;
 
-void *func_80032710(s32 path, s32 property, s32 progress, s32 row, s32 a4, s32 a5, void *a6, s32 a7, s32 a8);
+void *func_80032710(s32 path, s32 property, s32 progress, s32 row, s32 unk_4, s32 unk_5, void *out, s32 unk_7, s32 unk_8);
 
 /* Moves camera towards its target */
 void func_80024590(Vector *target) {
