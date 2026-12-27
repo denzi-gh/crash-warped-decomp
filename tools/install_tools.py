@@ -35,9 +35,10 @@ def install_program(name, file):
             archive.extractall(TARGET, filter="data")
             folder = archive.getnames()[0].split("/")[0]
         (TARGET / folder).rename(TARGET / name)
-    elif file.suffix == ".zip":
+    elif file.suffix in (".zip", ".whl"):
         with zipfile.ZipFile(file) as archive:
-            archive.extract(name, PROGRAMS)
+            member = next(member for member in archive.namelist() if Path(member).name == name)
+            (PROGRAMS / name).write_bytes(archive.read(member))
     else:
         shutil.copy(file, PROGRAMS / name)
     if (PROGRAMS / name).exists():
