@@ -40,6 +40,33 @@
       "version": "1.12.1",
       "url": "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-linux.zip",
       "sha256": "6f98805688d19672bd699fbbfa2c2cf0fc054ac3df1f0e6a47664d963d530255"
+    },
+    "objdiff-cli": {
+      "version": "3.8.3",
+      "url": "https://github.com/encounter/objdiff/releases/download/v3.8.3/objdiff-cli-linux-x86_64",
+      "sha256": "e823ae932a56c68dcd86b68d12f2268c953e0c027402162c8a6dfa6a00d65008"
+    }
+  },
+  "desktop": {
+    "windows": {
+      "version": "3.8.3",
+      "url": "https://github.com/encounter/objdiff/releases/download/v3.8.3/objdiff-windows-x86_64.exe",
+      "sha256": "2c1e8115685024b256caa5d6c2179a30a8850a5a9d99ee11843b5869b516874c"
+    },
+    "linux-x86_64": {
+      "version": "3.8.3",
+      "url": "https://github.com/encounter/objdiff/releases/download/v3.8.3/objdiff-linux-x86_64",
+      "sha256": "7427ef44b6ffd8f6fe38d857cdd3dd78848f45bc0ee2031c85a0048ec75f3f1c"
+    },
+    "darwin-x86_64": {
+      "version": "3.8.3",
+      "url": "https://github.com/encounter/objdiff/releases/download/v3.8.3/objdiff-macos-x86_64",
+      "sha256": "4538302341d4e0b337d68d32f4be91650e9f5ac0b451f09f1be8d34394ffff57"
+    },
+    "darwin-arm64": {
+      "version": "3.8.3",
+      "url": "https://github.com/encounter/objdiff/releases/download/v3.8.3/objdiff-macos-arm64",
+      "sha256": "f636207617a951f36b1dea3c9a677fbe30e86ddf875c8bc29403983703f2fef9"
     }
   },
   "debian": {

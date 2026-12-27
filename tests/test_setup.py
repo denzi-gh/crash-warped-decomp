@@ -1,6 +1,7 @@
 import hashlib
 import http.client
 import io
+import os
 import struct
 import subprocess
 import sys
@@ -37,13 +38,14 @@ class Download(Folder):
         self.url = (self.folder / "server/tool.zip").as_uri()
         self.entry = {"version": "1", "url": self.url, "sha256": setup.sha256(b"the tool")}
         self.enterContext(mock.patch.object(setup, "DOWNLOADS", self.folder / "downloads"))
-        setup.DOWNLOADS.mkdir()
 
     def test_new_file(self):
         setup.download("tool", self.entry)
         self.assertEqual(self.stored("downloads"), {"tool.zip": b"the tool"})
+        self.assertTrue(os.access(setup.DOWNLOADS / "tool.zip", os.X_OK))
 
     def test_half_written_file_is_replaced(self):
+        setup.DOWNLOADS.mkdir()
         (setup.DOWNLOADS / "tool.zip").write_bytes(b"the")
         setup.download("tool", self.entry)
         self.assertEqual(self.stored("downloads"), {"tool.zip": b"the tool"})
@@ -73,6 +75,36 @@ class Download(Folder):
         with mock.patch.object(Path, "replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
             setup.download("tool", self.entry)
         self.assertNotIn("tool.zip", self.stored("downloads"))
+
+
+class Objdiff(unittest.TestCase):
+    def file_for(self, system, machine="x86_64"):
+        with mock.patch("platform.system", return_value=system), mock.patch("platform.machine", return_value=machine):
+            with mock.patch.object(setup, "download", side_effect=lambda name, entry: entry["version"]):
+                return setup.download_objdiff().replace("\\", "/").rpartition("toolchain/")[2]
+
+    def test_every_system_gets_its_own(self):
+        self.assertEqual(self.file_for("Windows", "AMD64"), "objdiff-windows-x86_64.exe")
+        self.assertEqual(self.file_for("Linux"), "objdiff-linux-x86_64")
+        self.assertEqual(self.file_for("Darwin"), "objdiff-macos-x86_64")
+        self.assertEqual(self.file_for("Darwin", "arm64"), "objdiff-macos-arm64")
+        self.assertEqual(self.file_for("Linux", "aarch64"), "objdiff: no download for linux-aarch64")
+
+    def test_same_version_everywhere(self):
+        lock = setup.json.loads(setup.LOCK_FILE.read_text())
+        entries = [lock["programs"]["objdiff-cli"], *lock["desktop"].values()]
+        self.assertEqual(len({entry["version"] for entry in entries}), 1)
+
+    def test_setup_downloads_it(self):
+        with mock.patch.object(sys, "argv", ["setup.py"]), mock.patch("sys.stdout", io.StringIO()):
+            with mock.patch.object(setup, "image"), mock.patch.object(setup, "download_objdiff") as download:
+                setup.main()
+        download.assert_called_once()
+
+    def test_failed_download_stops_with_a_message(self):
+        with mock.patch.object(setup, "download", side_effect=ValueError("wrong file")):
+            with self.assertRaisesRegex(SystemExit, "wrong file"):
+                setup.download_objdiff()
 
 
 class Image(unittest.TestCase):
