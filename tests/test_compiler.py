@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, "tools")
 import psyq_object
-from compile_c import ORIGINAL, TOOLCHAIN, CompileError, compile_to_object
+from compile_c import ORIGINAL, TOOLCHAIN, CompileError, compile_to_object, psyq
 
 SOURCES = sorted(Path("tests/compiler").glob("func_*.c"))
 
@@ -164,6 +164,19 @@ class OriginalPrograms(unittest.TestCase):
             plain = pool.map(lambda job: code(*job), jobs)
             debug = pool.map(lambda job: code(*job, "-g"), jobs)
             self.assertEqual(list(plain), list(debug))
+
+
+class Settings(unittest.TestCase):
+    STRINGS = 'char *f(void) { return "1234567"; } char *g(void) { return "12345678"; }\n'
+
+    def test_size_without_the_option(self):
+        with tempfile.TemporaryDirectory() as folder:
+            Path(folder, "in.i").write_text(self.STRINGS)
+            outputs = {}
+            for option in "-O2", "-G7", "-G8", "-G9":
+                psyq(folder, "4.4", "CC1PSX", "-quiet", "-O2", option, "in.i", "-o", "out.s")
+                outputs.setdefault(Path(folder, "out.s").read_text(), []).append(option)
+        self.assertEqual(sorted(outputs.values()), [["-G7"], ["-G9"], ["-O2", "-G8"]])
 
 
 class Errors(unittest.TestCase):
