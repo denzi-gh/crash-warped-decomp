@@ -101,6 +101,13 @@ class Project(unittest.TestCase):
         self.assertIn("Sony's libraries 409 - - - - 92196 -", lines)
         self.assertEqual(lines[-1], f"partial: {PARTIAL} 100.0%")
 
+    def test_progress_for_the_readme(self):
+        self.run_in_project(sys.executable, "tools/draw_progress.py", "objdiff/progress.svg", "main")
+        texts = re.findall(r">([^<>\n]+)</text>", (self.folder / "objdiff/progress.svg").read_text())
+        total = texts.index("Total")
+        self.assertEqual(texts[total + 1 : total + 4], ["5", "1", "499"])
+        self.assertIn("Not included: 70 functions of original assembly, 409 of Sony's libraries", texts)
+
     def test_new_version_next_to_the_other_files(self):
         self.run_in_project("ninja")
         source = "src/game/80028D8C.c"

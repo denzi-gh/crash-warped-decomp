@@ -76,7 +76,8 @@ def table(functions, titles):
         yield title, len(part), *counts, size, share(part)
 
 
-def main():
+def measure():
+    """Every function, and the titles of the parts."""
     try:
         subprocess.run(["ninja", "--quiet"], check=True)
         subprocess.run(["objdiff-cli", "report", "generate", "-o", str(REPORT)], check=True, stderr=subprocess.PIPE)
@@ -84,7 +85,12 @@ def main():
         functions = read_report(report, original.matching(), proven_assembly())
     except (subprocess.CalledProcessError, ValueError) as error:
         sys.exit(str(error))
-    for part, *numbers in table(functions, {category["id"]: category["name"] for category in report["categories"]}):
+    return functions, {category["id"]: category["name"] for category in report["categories"]}
+
+
+def main():
+    functions, titles = measure()
+    for part, *numbers in table(functions, titles):
         print(f"{part:18}", *(f"{number:>9}" for number in numbers))
     for function in functions:
         if function.state == "partial":
