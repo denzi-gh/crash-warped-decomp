@@ -44,6 +44,8 @@ python tools/container.py python tools/progress.py
 
 The second command prints the progress. [docs/comparison.md](docs/comparison.md) explains both.
 
+`ninja` also searches the C code for tricks that only steer the compiler. [docs/source.md](docs/source.md) lists them.
+
 ## Rules
 
 - A function counts only when its bytes match and its source reads like code a
