@@ -6,7 +6,7 @@ import re
 import sys
 from bisect import bisect_right
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import pairwise, product
 from pathlib import Path
 
@@ -289,6 +289,49 @@ class CompiledFile:
             return "has no C"
         return "" if self.is_identical(function) else self.wrong.get(function, "differs from the game")
 
+    # Comparison in objdiff
+
+    def object_for_comparison(self):
+        """ELF with the names of the split."""
+        others, patches = {}, []  # objdiff accepts equal offsets otherwise
+        code = self.sections[".text"].content[:]
+        for function, place in self.functions.items():
+            references = self.original[function].references if function in self.original else {}
+            spelling = self.spelling(references)
+            content, _ = self.content(place, self.found)
+            same_code = self.has_same_code(function)
+            for patch in self.patches_of(place):
+                offset = patch.offset - place.start
+                target, distance = self.target(patch)
+                if target != place and offset not in references and self.is_identical(function):
+                    code[patch.offset : patch.offset + 4] = content[offset : offset + 4]  # number in the split
+                    continue
+                address = self.found[target] + distance if target in self.found else None
+                if address is None and not same_code:
+                    address = self.guess(target, distance, spelling)
+                name, distance = spelling.get(address, (self.shown(target), distance))
+                if name != function:
+                    patch = replace(patch, symbol=others.setdefault(name, Symbol(name)), addend=distance)
+                patches.append(patch)
+        sections = {**self.sections, ".text": psyq_object.Section(code, patches)}
+        return psyq_object.write(sections, [*self.symbols, *others.values()])
+
+    def spelling(self, references):
+        """Names of the split by address."""
+        if unknown := {name for name, _ in references.values() if original.address_of(name) is None}:
+            raise Mismatch(f"{', '.join(sorted(unknown))}: old name, run configure.py again")
+        return {original.address_of(name) + more: (name, more) for name, more in references.values()}
+
+    def guess(self, place, distance, addresses):
+        """Equal content, as long as the code differs."""
+        for address in addresses if place.section in CONSTANTS else ():
+            try:
+                self.compare(place, address - distance)
+                return address
+            except Mismatch:
+                continue
+        return None
+
 
 def read_unit(unit):
     """A C file of the build, such as game/80011F68."""
@@ -299,6 +342,7 @@ def read_unit(unit):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("use", choices=("compare", "build"))
     parser.add_argument("unit", help="file of the split, such as main/game/80011F68")
     parser.add_argument("object", type=Path, help="from Sony's assembler")
     parser.add_argument("output", type=Path)
@@ -309,7 +353,10 @@ def main():
     split = original.SPLIT / program / f"data/{name}.rodata.s"
     constants = original.constants_of(split) if split.exists() else (0, b"")
     try:
-        args.output.write_text(compiled.put_into(text, constants))
+        if args.use == "compare":
+            args.output.write_bytes(compiled.object_for_comparison())
+        else:
+            args.output.write_text(compiled.put_into(text, constants))
     except Mismatch as error:
         sys.exit(f"{args.unit}: {error}")
 

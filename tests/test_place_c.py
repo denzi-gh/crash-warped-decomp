@@ -11,6 +11,7 @@ from unittest import mock
 sys.path.insert(0, "tools")
 import named_object
 import original
+import place_c
 from compile_c import compile_with_names
 from place_c import CompiledFile, Mismatch, is_equal, number, read_unit
 from test_comparison import MISTAKES, SOURCES, folder_with_mistake, source_of
@@ -605,6 +606,25 @@ class WholeFile(unittest.TestCase):
         text = "int func_80032154(void) { static int unused[3] = {5, 6, 7}; return 5; }"
         with self.assertRaisesRegex(Mismatch, ".data has no clear place"):
             compiled_text(text, as_if_original(text), ["func_80032154"]).check_whole_file((0, b""))
+
+    def test_constants_come_from_the_split(self):
+        ends = self.table, self.table + len(self.constants) - 4
+        name, listed = "game/part", mock.patch("original.matching", lambda: [self.NAME])
+        with tempfile.TemporaryDirectory() as folder, mock.patch("original.SPLIT", Path(folder)), listed:
+            obj, output = Path(folder, "part.obj"), Path(folder, "output.s")
+            named_object.save(obj, compile_with_names(SOURCES / f"{self.NAME}.c")[0])
+            for path, content in (f"main/{name}.s", self.text), (f"main/data/{name}.rodata.s", ""):
+                Path(folder, path).parent.mkdir(parents=True)
+                Path(folder, path).write_text(content)
+            for last, expected in {ends[1]: True, ends[1] - 4: False, None: False}.items():
+                lines = [f"    /* 0 {address:08X} 00000000 */ .word 0x0\n" for address in (ends[0], last or 0)]
+                constants = Path(folder, f"main/data/{name}.rodata.s")
+                constants.write_text("".join(lines)) if last else constants.unlink()
+                refused = self.assertRaisesRegex(SystemExit, "main/game/part: .* the constants do not")
+                arguments = mock.patch("sys.argv", ["", "build", f"main/{name}", str(obj), str(output)])
+                with self.subTest(last), arguments, contextlib.nullcontext() if expected else refused:
+                    place_c.main()
+            self.assertIn(".word", output.read_text())
 
     def test_missing_variable_between_two_others(self):
         text = self.only("func_80032144")
