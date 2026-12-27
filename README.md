@@ -4,6 +4,10 @@ A byte-exact matching decompilation of **Crash Bandicoot: Warped** for the
 PlayStation, made for preservation. The goal is readable C that compiles to the
 exact bytes of the retail game.
 
+## Progress
+
+![Progress of main](https://github.com/denzi-gh/crash-warped-decomp/raw/progress/progress.svg)
+
 ## Target
 
 US retail release, SCUS-94244.
@@ -58,9 +62,10 @@ except in `build`. [docs/comparison.md](docs/comparison.md) explains all three.
 ```
 python tools/container.py python tools/check_source.py
 python tools/container.py python -m unittest discover -s tests
+python -m unittest discover -s tests -p test_publish_progress.py
 ```
 
-GitHub runs both for every pull request, but without the game. Half of the tests are left out and nothing is built, so
+GitHub runs all three for every pull request, but without the game. Half of the tests are left out and nothing is built, so
 only `ninja` on your computer finds a function that is wrong.
 
 ## Rules
