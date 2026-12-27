@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import http.client
 import io
@@ -157,9 +158,9 @@ class Image(unittest.TestCase):
 
 
 class Container(unittest.TestCase):
-    def run_in(self, folder, code):
+    def run_in(self, folder, code, *arguments):
         with mock.patch.object(container, "image", return_value="image"), mock.patch.object(container, "ROOT", folder):
-            with mock.patch.object(sys, "argv", ["container.py", "ninja"]):
+            with mock.patch.object(sys, "argv", ["container.py", "ninja", *arguments]):
                 with mock.patch.object(subprocess, "run", return_value=mock.Mock(returncode=code)) as run:
                     with self.assertRaises(SystemExit) as stopped:
                         container.main()
@@ -169,6 +170,19 @@ class Container(unittest.TestCase):
     def test_exit_code_and_options(self):
         for code in 0, 3:
             self.assertRegex(self.run_in(Path("/copy"), code), r"-i --network none .*-v /copy:/work .* image ninja$")
+
+    def test_files_of_the_project(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            file = root / "src/a.c"
+            file.parent.mkdir()
+            file.touch()
+            (file.parent / "game/more").mkdir(parents=True)
+            others = "", "game", str(root / "src/b.c"), str(Path(sys.executable).resolve()), "-v", "int a;\n" * 1000
+            with contextlib.chdir(file.parent):
+                command = self.run_in(root, 0, str(file), "a.c", "../src/a.c", "game/more", ".", "..", *others)
+        expected = "src/a.c", "src/a.c", "src/a.c", "src/game/more", "src", ".", *others
+        self.assertEqual(command.partition(" ninja ")[2], " ".join(expected))
 
     def test_terminal(self):
         for is_input, is_output in (True, True), (True, False), (False, True):
