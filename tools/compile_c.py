@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compile a C file with Sony's programs."""
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -60,12 +61,16 @@ def preprocessor_options():
 
 def used_files(source):
     with tempfile.TemporaryDirectory() as folder:
-        psyq(folder, ORIGINAL.gcc, "CPPPSX", "-M", *preprocessor_options(), str(source.resolve()), "out.d")
-        return Path(folder, "out.d").read_text().replace("\\\n", "").replace("\\", "/").split()[1:]
+        psyq(folder, ORIGINAL.gcc, "CPPPSX", *preprocessor_options(), str(source.resolve()), "out.i")
+        headers = re.findall(r'^# 1 "(.*)" 1$', Path(folder, "out.i").read_text("latin-1"), re.M)
+    names = (re.sub(r"\\+", "/", name) for name in dict.fromkeys(headers))
+    return [str(source.resolve()), *filter(os.path.isfile, names)]
 
 
 def compile_to_object(source, compiler=None, change=lambda assembly: assembly):
     """Object file in Sony's format, warnings."""
+    if not str(source).isascii():
+        raise CompileError(f"{source}: only ASCII letters in files and folders")
     compiler = compiler or compiler_for(source)
     small_data = f"-G{compiler.small_data}"
     with tempfile.TemporaryDirectory() as folder:  # CC1PSX writes temporary files here
