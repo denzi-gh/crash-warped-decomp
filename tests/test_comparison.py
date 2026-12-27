@@ -38,27 +38,28 @@ MISTAKES = [
     ("a statement missing", "func_8002A9DC", "func_8001152C(D_80060AA8);", "", None),
     ("another variable of WARPSCUS.BIN", "func_80071564", "D_80068E98", "D_80068E9C", 1),
     ("another operation in WARPSCUS.BIN", "func_80071564", "|= flags", "^= flags", 1),
+    ("another string in WARPSCUS.BIN", "func_80071194", '"*"', '"?"', 1),
 ]
 
 # As in docs/compiler.md: SCUS_942.44, WARPSCUS.BIN
 MATCHING = {
     "gcc": {
-        "2.7.2": (1, 1), "2.7.2 cygnus": (3, 3), "2.8.0": (29, 6), "2.8.1": (30, 6), "2.91.66": (3, 0),
+        "2.7.2": (1, 1), "2.7.2 cygnus": (3, 3), "2.8.0": (29, 7), "2.8.1": (30, 7), "2.91.66": (3, 0),
         "2.95.2": (5, 1),
     },
     "aspsx": {
-        "2.56": (14, 0), "2.67": (29, 6), "2.77": (30, 6), "2.79": (30, 6), "2.81": (29, 6), "2.86": (29, 6),
+        "2.56": (14, 0), "2.67": (29, 7), "2.77": (30, 7), "2.79": (30, 7), "2.81": (29, 7), "2.86": (29, 7),
     },
     "small-data": {
-        "-G0": (23, 6), "-G1": (23, 6), "-G2": (23, 6), "-G3": (23, 6), "-G4": (28, 2), "-G5": (29, 2), "-G6": (30, 2),
+        "-G0": (23, 7), "-G1": (23, 7), "-G2": (23, 6), "-G3": (23, 6), "-G4": (28, 2), "-G5": (29, 2), "-G6": (30, 2),
         "-G8": (30, 2), "-G9": (30, 2), "-G15": (30, 2), "-G16": (29, 2),
     },
     "flags": {
-        "none": (0, 0), "-O1": (0, 1), "-O2": (30, 6), "-O3": (29, 5), "-O2 -g": (30, 6),
-        "-O2 -funsigned-char": (30, 6), "-O2 -fno-builtin": (30, 6), "-O2 -mno-split-addresses": (15, 1),
-        "-O2 -fno-schedule-insns": (8, 5), "-O2 -fno-schedule-insns2": (1, 2), "-O2 -fno-strength-reduce": (25, 5),
-        "-O2 -fno-delayed-branch": (0, 1), "-O2 -fomit-frame-pointer": (30, 6), "-O2 -ffast-math": (30, 6),
-        "-O2 -mcpu=r3900": (29, 6),
+        "none": (0, 0), "-O1": (0, 1), "-O2": (30, 7), "-O3": (29, 6), "-O2 -g": (30, 7),
+        "-O2 -funsigned-char": (30, 7), "-O2 -fno-builtin": (30, 7), "-O2 -mno-split-addresses": (15, 1),
+        "-O2 -fno-schedule-insns": (8, 5), "-O2 -fno-schedule-insns2": (1, 2), "-O2 -fno-strength-reduce": (25, 6),
+        "-O2 -fno-delayed-branch": (0, 1), "-O2 -fomit-frame-pointer": (30, 7), "-O2 -ffast-math": (30, 7),
+        "-O2 -mcpu=r3900": (29, 7),
     },
 }  # fmt: skip
 FOLDERS = "main/game", "warpscus"
