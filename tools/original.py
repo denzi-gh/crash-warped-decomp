@@ -64,6 +64,21 @@ def read_functions(text):
     return functions
 
 
+@cache
+def files_by_function():
+    """File of the split for every function."""
+    found = {}
+    for path in SPLIT.rglob("*.s"):
+        if "data" not in path.relative_to(SPLIT).parts:
+            found |= dict.fromkeys(re.findall(r"^glabel (\w+)", path.read_text(), re.M), path)
+    return found
+
+
+@cache
+def functions_of(path):
+    return read_functions(path.read_text())
+
+
 def replace_code(text, name, code):
     before, function, after = re.split(rf"(^glabel {name}\n.*?^endlabel {name}$)", text, maxsplit=1, flags=re.M | re.S)
     words = iter(struct.unpack(f"<{len(code) // 4}I", code))

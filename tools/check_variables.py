@@ -4,6 +4,7 @@ import argparse
 import re
 import sys
 from dataclasses import dataclass
+from functools import cache
 from itertools import groupby, pairwise, product
 from pathlib import Path
 
@@ -123,6 +124,11 @@ def accesses_in(text):
             high.discard(register)
 
 
+@cache
+def all_accesses():
+    return set(accesses_in("".join(path.read_text() for path in original.SPLIT.rglob("*.s"))))
+
+
 def problems(files, accesses):
     """Compiled files by unit."""
     variables = [variable for unit, compiled in files.items() for variable in variables_of(unit, compiled)]
@@ -139,9 +145,8 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("units", nargs="*", help="C files, such as game/80011F68")
     args = parser.parse_args()
-    text = "".join(path.read_text() for path in original.SPLIT.rglob("*.s"))
     files = {unit: read_unit(unit) for unit in args.units}
-    if found := list(problems(files, set(accesses_in(text)))):
+    if found := list(problems(files, all_accesses())):
         sys.exit("\n".join(found))
     args.output.touch()
 

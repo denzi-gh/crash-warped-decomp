@@ -99,6 +99,14 @@ class Project(unittest.TestCase):
         self.assertIn("Sony's libraries 409 - - - - 92196 -", lines)
         self.assertEqual(lines[-1], f"partial: {PARTIAL} 100.0%")
 
+    def test_new_version_next_to_the_other_files(self):
+        self.run_in_project("ninja")
+        source = "src/game/80028D8C.c"
+        self.run_in_project(sys.executable, "tools/try_code.py", source)
+        self.change(source, "#include", "char D_80060B74[12];\n#include")
+        output = self.run_in_project(sys.executable, "tools/try_code.py", source, code=1)
+        self.assertIn("\nD_80060B74 in 80028D8C.c and D_80060B70 in 80011F68.c overlap\n", output)
+
     def test_percentages_are_rounded_down(self):
         self.assertEqual([progress.rounded_down(percent) for percent in (100, 99.999, 0.019)], [100, 99.99, 0.01])
         sizes = {"matching": 99999, "open": 1}

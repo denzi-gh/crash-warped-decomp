@@ -13,7 +13,7 @@ import named_object
 import place_c
 import psyq_object
 from compile_c import (ORIGINAL, TOOLCHAIN, WARPSCUS, CompileError, Compiler, compile_to_object, compile_with_names,
-                       compiler_for, psyq)
+                       compiler_for, psyq, used_files)
 
 SOURCES = sorted(Path("tests/compiler").rglob("func_*.c"))
 
@@ -314,6 +314,25 @@ class Errors(unittest.TestCase):
         obj, _ = compile_text('int value __attribute__((section(".other"))) = 5;\n')
         with self.assertRaisesRegex(psyq_object.FormatError, "unknown sections: .other"):
             convert(obj)
+
+
+class UsedFiles(unittest.TestCase):
+    def test_any_name(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = Path(temporary, "a b $1")
+            Path(folder, "more").mkdir(parents=True)
+            source, *headers = (folder / name for name in ("c d.c", "more/d e.h", "empty.h", "f.h"))
+            lines = ['#include "more\\d e.h"', *['#include "empty.h"'] * 2, '#line 1 "g.c"', '# 1 "h.h" 1', "int one;"]
+            source.write_text("\n".join(lines) + "\n")
+            for header, text in zip(headers, ('#include "../f.h"\n', "", "#define ONE 1\n")):
+                header.write_text(text)
+            files = [Path(name).resolve() for name in used_files(source)]
+            self.assertEqual(files, [source, headers[0], headers[2], headers[1]])
+
+    def test_other_letters(self):
+        for file in "src/ü.c", "ü/a.c":
+            with self.assertRaisesRegex(CompileError, f"^{file}: only ASCII letters in files and folders$"):
+                compile_to_object(Path(file))
 
 
 if __name__ == "__main__":
