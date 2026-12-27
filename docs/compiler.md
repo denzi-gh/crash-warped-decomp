@@ -43,7 +43,6 @@ xychart-beta
 | GCC | 2.8.1 | 2.8.0 (29), 2.95.2 (5), 2.7.2 cygnus (3), 2.91.66 (3), 2.7.2 (1) | 2.8.0 (1), 2.7.2 cygnus (0), 2.7.2 (0), 2.95.2 (0), 2.91.66 (0) |
 | ASPSX | 2.77, 2.79 | 2.67 (29), 2.81 (29), 2.86 (29), 2.56 (14, stops with an error in the other 16) | all but 2.56 (0, stops with an error) |
 | Optimization | `-O2` | `-O3` (29), `-O1` (0), none (0) | `-O3` (1), `-O1` (0), none (0) |
-| Small data | | `-G8` (30), `-G16` (29), `-G4` (28), `-G0` (23) | `-G0` (1), `-G4` (1), `-G8` (1), `-G16` (1) |
 
 | Check | Result |
 | --- | ---: |
@@ -55,8 +54,14 @@ xychart-beta
 
 ### Small data
 
-Up to the size in `-G`, a variable or string counts as small. The two programs differ, `tests/test_proofs.py` shows
-with Sony's programs what each trace means.
+Up to the size in `-G`, a variable or string counts as small. The two programs differ:
+
+| Matching files | `-G0`, `-G1` | `-G2`, `-G3` | `-G4` | `-G5` | `-G6` to `-G15` | `-G16` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `SCUS_942.44`, of 30 | 23 | 23 | 28 | 29 | **30** | 29 |
+| `WARPSCUS.BIN`, of 1 | **1** | **1** | **1** | **1** | **1** | **1** |
+
+The rest of the game code agrees. `tests/test_proofs.py` shows with Sony's programs what each trace means.
 
 | Trace in the game code | `SCUS_942.44` | `WARPSCUS.BIN` | Size |
 | --- | ---: | ---: | --- |
@@ -75,7 +80,8 @@ with Sony's programs what each trace means.
   `func_8003328C` and matches too if the variable of that function is `static`.
 - **The versions for `WARPSCUS.BIN`.** Its files match with GCC 2.8.0 and 2.8.1 and with ASPSX 2.67 to 2.86. The versions
   of `SCUS_942.44` are assumed.
-- **`-G8` or `-G9`, `-G0` or `-G1`.** Both agree with the table.
+- **`-G8` or `-G9`, `-G0` or `-G1`.** Both match. 8 is the default of the compiler and 0 turns small data off, so they are
+  assumed. `-G1` would put the strings of a file before its jump tables, `WARPSCUS.BIN` begins with a jump table.
 - **Other sizes for `SCUS_942.44`.** Only one string excludes `-G7` and only one `-G10`. `-G16` fails in `func_80011FD0`
   because `D_80060B70` is declared with 16 bytes. Its real size is not known, with 17 bytes it matches too.
 - With `-G8` two things get an own register as well: a small variable of another file that is declared without its size
@@ -83,7 +89,7 @@ with Sony's programs what each trace means.
 - `WARPSCUS.BIN` is taken for one file. Its code begins at 0x8006EB2C, the 30 functions with an own register lie between
   0x8006F64C and 0x80072094.
 - The test functions come from seven of the ten files in [files.md](files.md) and from `WARPSCUS.BIN`. For the files that
-  start at 0x80011628, 0x8001B0BC and 0x8001D16C only the stack frames were compared.
+  start at 0x80011628, 0x8001B0BC and 0x8001D16C only the small variables and stack frames were compared.
 - `-g`, `-funsigned-char`, `-fno-builtin`, `-fomit-frame-pointer` and `-ffast-math` change nothing in the tests.
 - PsyQ 3.7, 4.2 and 4.7 were not tested. 3.6 and older are DOS programs and were not run.
 - GCC 2.7.2 frees the stack before the jump in 28 of 29 test functions, the game never does. Older ones are assumed to do the same.
@@ -104,7 +110,7 @@ One file may only get other settings when two of its functions prove it independ
 
 ```
 python tools/container.py python tools/probe_compiler.py
-python tools/container.py python tools/probe_compiler.py --vary aspsx
+python tools/container.py python tools/probe_compiler.py --vary small-data
 python tools/container.py python tools/probe_compiler.py --diff func_80015798 --gcc 4.3
 python tools/container.py python -m unittest discover tests
 ```

@@ -189,7 +189,7 @@ def variants(kind, changes):
     if kind == "aspsx":
         return {version: {**changes, "aspsx": release} for release, version in ASPSX_VERSIONS.items()}
     if kind == "small-data":
-        return {f"-G{size}": {**changes, "small_data": size} for size in (0, 4, 8, 16)}
+        return {f"-G{size}": {**changes, "small_data": size} for size in (0, 1, 2, 3, 4, 5, 6, 8, 9, 15, 16)}
     return {" ".join(flags) or "none": {**changes, "flags": flags} for flags in FLAGS}
 
 
