@@ -1,0 +1,113 @@
+# Comparing C with the original
+
+```mermaid
+flowchart LR
+    S[original file] --> P[splat] --> A[assembly]
+    C[C file] --> K[Sony's compiler] --> O[object file]
+    A --> D[objdiff]
+    O --> D
+    A --> B[both game files]
+    O -- only matching functions --> B
+    B --> H[compared with the disc]
+```
+
+| State | Meaning | Comes into the game from |
+| --- | --- | --- |
+| open | no C yet | assembly |
+| partial | C exists, but is not finished | assembly |
+| matching | listed in `config/us/matching.txt` | C |
+| assembly | proven to be assembly, see [assembly.md](assembly.md) | assembly |
+
+A C file belongs to the file of the split with the same name: `src/game/80011F68.c` to `asm/us/main/game/80011F68.s`.
+
+## Addresses
+
+Sony's assembler leaves the address of every variable, string and table open, and hides the names of strings and `static`
+variables.
+
+```mermaid
+flowchart LR
+    C[C file] --> A["CC1PSX -O2"] --> B[ASPSX] --> O[object file]
+    C --> D["CC1PSX -O2 -g"] --> E[assembly with names] --> F[ASPSX] --> N[object file with names]
+    O --> S{same bytes?}
+    N --> S
+    S -- no --> X[build stops]
+    S -- yes --> P[place_c.py]
+    E -- "named_object.py: sizes, which variable is meant" --> P
+```
+
+| In C | Address comes from |
+| --- | --- |
+| function, variable of a file | its name: `D_80060AA8` or an entry in `config/us/symbols.txt` |
+| `static` variable of a function, called `D_80060AA8` | its name |
+| string, jump table, other `static` variable of a function | the instructions of the game |
+
+`place_c.py` fills the addresses in and compares:
+
+| Rule | Finds |
+| --- | --- |
+| one in C is one in the game | one variable for two |
+| one in the game is one in C | two variables for one, variables that overlap |
+| a name with an address is used at this address | exchanged variables and members |
+| an address of the game has a name in C | `*(int *)0x80061A84`, `int *list = (int *)0x8005C488;` |
+| the content is the same | another string, table, number or pointer |
+| it lies in the same section of the same program | `const` too much or missing, the wrong program |
+| it is aligned like Sony's programs do it | a wrong index into a `static` array of small numbers, a variable that is too large |
+| only functions that see a `static` variable use it | a variable of several functions or files that is `static` in one |
+
+## What stops the build
+
+| Mistake | Found by |
+| --- | --- |
+| a function in `matching.txt` has another instruction, address, string or table | `place_c.py` |
+| a function in `matching.txt` has no C or is listed twice | `place_c.py`, `check_list.py` |
+| a C file has a function that the file of the game does not have | `place_c.py` |
+| functions or variables are in another order than in the game | `place_c.py` |
+| a variable breaks a rule from above | `place_c.py` |
+| all functions of a file match, but its constants or data are not one piece of the game, or nothing shows where they are | `place_c.py` |
+| two files define the same variable, or their variables are not in the order of the files | `check_variables.py` |
+| a file has another variable where a variable of another file lies | `check_variables.py` |
+| a `static` variable is used by a function or file that cannot see it | `check_variables.py` |
+| a variable is smaller than an instruction of the game needs | `check_variables.py` |
+| a single byte of the game files differs | `ninja` |
+
+| Not noticed | Until |
+| --- | --- |
+| a string or `static` variable that no function uses | all functions of its file match |
+| strings in another order, because an open function uses one first | all functions of its file match |
+| a `static` variable of a function that is not finished | the function matches |
+| another function uses a `static` variable, but only with an index or its address | the function has C |
+| another index into a `static` array, if the functions use only one place of it | all functions of its file match and use another variable of the same section, otherwise never |
+| a variable that begins in the middle of a table of the game | the table has C |
+| up to three zeros too few or too many at the end of a variable, up to seven in front of a variable of eight bytes | one instruction uses bytes on both sides of the end, otherwise never |
+| the size of a variable without a value, if no instruction shows it | never |
+| one table or struct for several variables that lie side by side | never, the bytes are the same |
+| `const` for a small variable of `SCUS_942.44` | never, the bytes are the same |
+| `static` too much | another file uses the variable |
+| `static` missing | never, the bytes are the same |
+| a variable inside an `extern` table without a size, behind the next address that the game uses | the table gets its size |
+| `extern` instead of the variable itself | never, the bytes are the same |
+| another name for the same address, if the file does not define the variable | never, the bytes are the same |
+
+Right C can be refused too:
+
+| Message | Reason | Solution |
+| --- | --- | --- |
+| "longer in the game" | nothing uses the next variable, or zeros fill the space in front of the next file or of a variable of eight bytes | name for the end in `config/us/symbols.txt` |
+| "is two in C, but one in the game", "overlap" | an `extern` table without a size reaches up to the next address that the game uses | its size |
+| "has a number for an address" | a number or half of a `double` looks like an address, such as 0x80030201, not seen yet | none |
+
+## Why objdiff gets prepared files
+
+`objdiff-cli report` ignores addresses, a call of the wrong function would count as 100%. `configure.py` turns on
+`name_address`, and `place_c.py` gives everything the name that the split uses:
+
+| Case | In objdiff without it |
+| --- | --- |
+| strings, tables and `static` variables have no name | differs although it is right |
+| another string at the same place in the file | same although it is wrong, now the text is shown |
+| `list[5]` is a name of its own in the split | differs although it is right |
+| the split shows a number instead of an address | differs although it is right |
+
+`progress.py` compares every function a second time without objdiff and stops if the two do not agree. Both use the
+addresses of `place_c.py`.

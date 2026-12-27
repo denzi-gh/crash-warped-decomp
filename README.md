@@ -26,11 +26,23 @@ python tools/container.py ninja
 | Step | What it does |
 | --- | --- |
 | `setup.py` | downloads the exact versions in `toolchain.lock.json`, checks them, extracts the two files from your disc |
-| `configure.py` | splits both files with splat |
+| `configure.py` | splits both files with splat, repeat it after adding or removing a C file |
 | `ninja` | rebuilds them and stops if a single byte differs from the original |
 
 No function is decompiled yet, both files are built from assembly. The compiler for the C code is proven, see
 [docs/compiler.md](docs/compiler.md).
+
+## Comparing
+
+`setup.py` also downloads [objdiff](https://github.com/encounter/objdiff). It shows a C function next to the original and
+builds again whenever you save.
+
+```
+toolchain/objdiff-windows-x86_64.exe -p .
+python tools/container.py python tools/progress.py
+```
+
+The second command prints the progress. [docs/comparison.md](docs/comparison.md) explains both.
 
 ## Rules
 
