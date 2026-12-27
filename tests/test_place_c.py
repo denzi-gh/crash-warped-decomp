@@ -13,6 +13,7 @@ import named_object
 import original
 import place_c
 from compile_c import compile_with_names
+from needs_game import needs_game
 from place_c import CompiledFile, Mismatch, is_equal, number, read_unit
 from test_comparison import MISTAKES, SOURCES, folder_with_mistake, source_of
 
@@ -50,6 +51,7 @@ def as_if_original(text):
     return {name: original.Function(place.address, file.content(place, file.found)[0], {}) for name, place in places}
 
 
+@needs_game
 class KnownFunctions(unittest.TestCase):
     def test_they_match(self):
         for name in (file.stem for file in SOURCES.rglob("func_*.c")):
@@ -132,6 +134,51 @@ char *func_80011FD0(unsigned int id) {
 """
 
 
+class WithoutTheGame(unittest.TestCase):
+    def test_order(self):
+        for text in "int D_800609D8 = 1, D_800609D4 = 1;", "void func_80032154(void) {} void func_80032144(void) {}":
+            with self.subTest(text), self.assertRaisesRegex(Mismatch, "comes before"):
+                compiled_text(text, {}).check_order()
+
+    def test_sizes(self):
+        text = """
+            char text[5] = "abcd"; int number = 1; static char more[2];
+            char *get(void) { static short x; x++; return more; }
+        """
+        sizes = {place.name.split(".")[0]: place.size for place in compiled_text(text, {}).variables}
+        self.assertEqual(sizes, {"text": 5, "number": 4, "more": 2, "x": 2})
+
+    def test_unknown_name(self):
+        text = "extern int D_80060B70[4]; int *func_80026018(void) { return D_80060B70; }"
+        file = compiled_text(text.replace("D_80060B70", "unknown"), as_if_original(text))
+        self.assertFalse(file.is_identical("func_80026018"))
+        self.assertEqual(file.wrong, {"func_80026018": "unknown is not in config/us/symbols.txt"})
+
+    def test_nameless_variable_for_two(self):
+        text = "{} void func_8003079C(void) {{ {} {} = 1; func_8003079C(); {} = 2; }}"
+        functions = as_if_original(text.format("int D_80060AD8, D_80060ADC;", "", "D_80060AD8", "D_80060ADC"))
+        one = [False], ["one is one in C, but two in the game"]
+        for names, expected in {("one", "two"): ([True], []), ("one",): one}.items():
+            with self.subTest(names):
+                file = compiled_text(text.format("", f"static int {', '.join(names)};", names[0], names[-1]), functions)
+                self.assertEqual(([file.is_identical("func_8003079C")], list(file.wrong.values())), expected)
+
+    def test_loops_use_what_lies_next_to_a_table(self):
+        text = """
+            {0} int D_80060B70[4]; {0} int D_80060BC0[4];
+            void func_80026018(void) {{ int *p = D_80060B70 + 4; while (p != D_80060B70) *--p = 1; }}
+            int func_80026058(int i) {{ return D_80060BC0[i - 1]; }}
+            int func_80026068(int i) {{ return D_80060BC0[i]; }}
+        """
+        functions = as_if_original(text.format("extern"))
+        for names, expected in {("D_80060B70", "D_80060BC0"): True, ("D_80060B70", "D_80060BD0"): False}.items():
+            static = text.format("static").replace("D_80060BC0", names[1])
+            with self.subTest(names):
+                file = compiled_text(static, functions)
+                self.assertEqual([file.is_identical(name) for name in functions], [True, expected, expected])
+
+
+@needs_game
 class OneAddress(unittest.TestCase):
     """A place in C is one place in the game."""
 
@@ -144,15 +191,6 @@ class OneAddress(unittest.TestCase):
         one = SEEDS.format("static int D_800609D4 = 1;", "", "D_800609D4", "", "", "D_800609D4", "", "", "D_800609D4")
         reasons = ["D_800609D4 is at another address in the game"]
         self.assertEqual(self.identical(one), ([True, True, False], reasons))
-
-    def test_nameless_variable_for_two(self):
-        text = "{} void func_8003079C(void) {{ {} {} = 1; func_8003079C(); {} = 2; }}"
-        functions = as_if_original(text.format("int D_80060AD8, D_80060ADC;", "", "D_80060AD8", "D_80060ADC"))
-        one = [False], ["one is one in C, but two in the game"]
-        for names, expected in {("one", "two"): ([True], []), ("one",): one}.items():
-            with self.subTest(names):
-                one = text.format("", f"static int {', '.join(names)};", names[0], names[-1])
-                self.assertEqual(self.identical(one, functions), expected)
 
     def test_two_variables(self):
         two = SEEDS.format("static int D_800609D4 = 1; static int D_800609D8 = 1;", "", "D_800609D4", "", "",
@@ -310,14 +348,6 @@ class OneAddress(unittest.TestCase):
         file = compiled_text(text, functions_of("func_80032144"))
         self.assertEqual(file.wrong, {"func_80032144": "seed is not in .sbss of the game"})
 
-    def test_sizes(self):
-        text = """
-            char text[5] = "abcd"; int number = 1; static char more[2];
-            char *get(void) { static short x; x++; return more; }
-        """
-        sizes = {place.name.split(".")[0]: place.size for place in compiled_text(text, {}).variables}
-        self.assertEqual(sizes, {"text": 5, "number": 4, "more": 2, "x": 2})
-
     def test_struct_of_a_function(self):
         for names, expected in {"*start, *middle": True, "*middle, *start": False, "*start, *end": False}.items():
             text = COPY.format("int *D_80060ADC;" if "middle" not in names else "int *D_80060AE0;")
@@ -334,20 +364,6 @@ class OneAddress(unittest.TestCase):
             text = source.read_text().replace("StereoVolume D_80060AEC;\n", "").replace("D_80060AEC", "result")
             source.write_text(text)
             self.assertTrue(place("func_8003328C", folder).is_identical("func_8003328C"))
-
-    def test_loops_use_what_lies_next_to_a_table(self):
-        text = """
-            {0} int D_80060B70[4]; {0} int D_80060BC0[4];
-            void func_80026018(void) {{ int *p = D_80060B70 + 4; while (p != D_80060B70) *--p = 1; }}
-            int func_80026058(int i) {{ return D_80060BC0[i - 1]; }}
-            int func_80026068(int i) {{ return D_80060BC0[i]; }}
-        """
-        functions = as_if_original(text.format("extern"))
-        for names, expected in {("D_80060B70", "D_80060BC0"): True, ("D_80060B70", "D_80060BD0"): False}.items():
-            static = text.format("static").replace("D_80060BC0", names[1])
-            with self.subTest(names):
-                file = compiled_text(static, functions)
-                self.assertEqual([file.is_identical(name) for name in functions], [True, expected, expected])
 
     def test_listed_functions_come_first(self):
         text = SEEDS.format("", "static int seed = 1; ", "seed", "", "static int seed = 1; ", "seed", "", "", "")
@@ -367,12 +383,6 @@ class OneAddress(unittest.TestCase):
             named_object.save(source.with_suffix(".obj"), compile_with_names(source)[0])
             with mock.patch("original.matching", lambda: [listed]):
                 self.assertEqual(list(read_unit("game/80028D8C").wrong), [other])
-
-    def test_unknown_name(self):
-        text = "extern int D_80060B70[4]; int *func_80026018(void) { return D_80060B70; }"
-        file = compiled_text(text.replace("D_80060B70", "unknown"), as_if_original(text))
-        self.assertFalse(file.is_identical("func_80026018"))
-        self.assertEqual(file.wrong, {"func_80026018": "unknown is not in config/us/symbols.txt"})
 
     def test_text(self):
         self.assertEqual(self.identical(NAME), ([True], []))
@@ -418,6 +428,7 @@ class OneAddress(unittest.TestCase):
                     file.check_variables()
 
 
+@needs_game
 class Variables(unittest.TestCase):
     def problem(self, text):
         try:
@@ -475,11 +486,6 @@ class Variables(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(self.problem(text), message)
 
-    def test_order(self):
-        for text in "int D_800609D8 = 1, D_800609D4 = 1;", "void func_80032154(void) {} void func_80032144(void) {}":
-            with self.subTest(text), self.assertRaisesRegex(Mismatch, "comes before"):
-                compiled_text(text, {}).check_order()
-
     def test_alignment(self):
         """Sony's linker puts them there."""
         for text, is_aligned in {
@@ -522,6 +528,7 @@ class Variables(unittest.TestCase):
         file.check_order()
 
 
+@needs_game
 class WholeFile(unittest.TestCase):
     """As if one function was all."""
 

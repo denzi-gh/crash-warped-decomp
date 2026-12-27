@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, "tools")
+from needs_game import needs_game
 from test_comparison import SOURCES, folder_with_mistake
 from test_place_c import SEEDS
 import original
@@ -40,6 +41,7 @@ class Results(unittest.TestCase):
         self.assertIn("99.99%, 1 of 556", str(try_code.Result("one", 99.999, 556, rows, False, "")))
 
 
+@needs_game
 class Differences(unittest.TestCase):
     def test_proven_functions(self):
         with ThreadPoolExecutor() as pool:
@@ -62,6 +64,7 @@ class Differences(unittest.TestCase):
         self.assertIn(try_code.Row("0x60", "bnez $a0, 0x3c", "bnez $a0, 0x3c"), result.rows)
 
 
+@needs_game
 class Files(unittest.TestCase):
     ONE = "int D_800609D4 = {}; void func_80032144(void) {{ D_800609D4 = {}; }}"
     RIGHT = ONE.format(1, 12345)

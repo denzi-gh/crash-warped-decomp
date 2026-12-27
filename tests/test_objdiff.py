@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path[:0] = [".", "tools"]
 import configure
 import original
+from needs_game import needs_game
 from place_c import Mismatch
 from test_comparison import MISTAKES, SOURCES, folder_with_mistake
 from test_place_c import ELSEWHERE, as_if_original, compiled_text, functions_of, place, split_of
@@ -31,6 +32,7 @@ def objdiff_percent(name, compiled):
     return next(symbol["match_percent"] for symbol in symbols if symbol["name"] == name)
 
 
+@needs_game
 class Objdiff(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

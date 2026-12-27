@@ -6,6 +6,7 @@ from unittest import mock
 
 sys.path.insert(0, "tools")
 import original
+from needs_game import needs_game
 
 CODE = """
 glabel func_80012000
@@ -43,7 +44,7 @@ class Split(unittest.TestCase):
                 self.assertEqual(original.address_of(name), address)
 
 
-@unittest.skipUnless(Path("asm/us").exists(), "needs the game")
+@needs_game
 class Game(unittest.TestCase):
     def test_contents(self):
         self.assertEqual(original.content_at(0x80060A34, 100), bytes(4))

@@ -51,7 +51,17 @@ python tools/container.py python tools/try_code.py a.c b.c
 It prints the instructions that differ, the most similar file first. The files can lie anywhere in the project folder
 except in `build`. [docs/comparison.md](docs/comparison.md) explains all three.
 
+## Checking
+
 `ninja` also searches the C code for tricks that only steer the compiler. [docs/source.md](docs/source.md) lists them.
+
+```
+python tools/container.py python tools/check_source.py
+python tools/container.py python -m unittest discover -s tests
+```
+
+GitHub runs both for every pull request, but without the game. Half of the tests are left out and nothing is built, so
+only `ninja` on your computer finds a function that is wrong.
 
 ## Rules
 

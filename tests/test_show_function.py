@@ -4,6 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from needs_game import needs_game
+
 ROOT = Path.cwd()
 TEXT = """\
 func_80011FD0, 33 instructions, main/game/80011F68
@@ -14,6 +16,7 @@ uses: D_8005BC58 "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
 """
 
 
+@needs_game
 class Tool(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

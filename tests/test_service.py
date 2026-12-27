@@ -7,6 +7,8 @@ import time
 import unittest
 from pathlib import Path
 
+from needs_game import needs_game
+
 ROOT = Path.cwd()
 RIGHT = "int D_800609D4 = 1; void func_80032144(void) { D_800609D4 = 12345; }"
 WAIT = "echo $$ > started; exec sleep 300"
@@ -52,6 +54,7 @@ class Service(unittest.TestCase):
         self.send(json.dumps({"id": 1, "command": command, **more}))
         return self.answer()
 
+    @needs_game
     def test_same_answer_as_without(self):
         for text in RIGHT, RIGHT.replace("12345", "1234"), "int":
             with self.subTest(text):
@@ -116,6 +119,7 @@ class Service(unittest.TestCase):
         self.tool("show", "import sys; sys.stdout.buffer.write(bytes([255])); sys.exit(True)")
         self.assertEqual(self.ask("show.py"), {"id": 1, "code": 1, "output": "\ufffd"})
 
+    @needs_game
     def test_changed_symbols(self):
         wrong = RIGHT.replace("D_800609D4", "counter")
         before = self.ask("try_code.py", "a.c", files={"a.c": wrong})["output"]
@@ -124,6 +128,7 @@ class Service(unittest.TestCase):
             symbols.write("counter = 0x800609D4;\n")
         self.assertEqual(self.ask("try_code.py", "a.c", files={"a.c": wrong})["output"], "func_80032144: identical\n")
 
+    @needs_game
     def test_mistakes_do_not_end_it(self):
         self.tool("crash", "import os; os._exit(3)")
         self.tool("message", "import sys; sys.exit('a message')")

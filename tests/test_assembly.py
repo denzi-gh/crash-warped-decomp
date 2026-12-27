@@ -6,6 +6,7 @@ import rabbitizer
 sys.path.insert(0, "tools")
 import psyq_object
 from find_assembly import HINT, PROOF, reasons, survey
+from needs_game import needs_game
 from test_compiler import compile_text
 
 C_WITHOUT_PROOF = {
@@ -90,6 +91,7 @@ class Reasons(unittest.TestCase):
                 self.assertEqual(found(words), {reason: PROOF})
 
 
+@needs_game
 class Game(unittest.TestCase):
     def test_table_of_the_document(self):
         expected = {"game": (402, 0, 2), "assembly": (96, 70, 24)}
