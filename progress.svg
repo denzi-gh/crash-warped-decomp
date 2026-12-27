@@ -51,5 +51,5 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 <text x="450" y="150" class="bold" text-anchor="end">490</text>
 <text x="560" y="150" class="bold" text-anchor="end">0.47%</text>
 <text x="0" y="186" class="quiet" text-anchor="start">Not included: 70 functions of original assembly, 409 of Sony's libraries</text>
-<text x="0" y="206" class="quiet" text-anchor="start">main 0e83f16, 27 December 2026</text>
+<text x="0" y="206" class="quiet" text-anchor="start">main 46e6de2, 27 December 2026</text>
 </svg>
