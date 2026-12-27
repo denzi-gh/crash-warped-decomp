@@ -1,0 +1,4 @@
+src/game/80028D8C.c: func_80031CF0: rest: Vector delta
+    distance on the ground, height does not count
+src/game/80028D8C.c: func_80031D4C: rest: Vector delta
+    distance on the ground, height does not count
