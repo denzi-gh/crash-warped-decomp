@@ -7,6 +7,30 @@
 #define REQUEST_COUNT 37
 #define TEXTURE_PAGE_COUNT 16
 
+#define NOT_OPEN ((void *)-18)
+#define SUCCESS ((void *)-255)
+#define IS_ERROR(pointer) ((s32)(pointer) > (s32)SUCCESS)
+
+#define OPEN_AND_WAIT 1
+#define OPEN_TEMPORARILY 4
+
+enum {
+    PAGE_REQUEST,
+    PAGE_MEMORY,
+    PAGE_TEXTURE,
+    PAGE_SOUND_3,
+    PAGE_SOUND_4,
+    PAGE_SOUND_5
+};
+
+enum {
+    STATE_FREE = 1,
+    STATE_LOADED = 20,
+    STATE_LEFT_OVER = 21
+};
+
+#define IS_LOADED(page) ((page)->state == STATE_LOADED || (page)->state == STATE_LEFT_OVER)
+
 #define BUCKET_COUNT 256
 
 typedef struct {
