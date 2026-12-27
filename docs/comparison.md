@@ -111,3 +111,62 @@ Right C can be refused too:
 
 `progress.py` compares every function a second time without objdiff and stops if the two do not agree. Both use the
 addresses of `place_c.py`.
+
+## Trying a version
+
+`try_code.py` compiles C files, compares them like the build does and changes nothing. It treats every identical function
+as if it were listed in `matching.txt`.
+
+| Output | Meaning |
+| --- | --- |
+| `func_80011FD0: identical` | same bytes, and what it uses lies where the game has it |
+| lines behind the functions | what still stops the build: variables, order, constants, tricks |
+| nothing behind them, exit code 0 | the functions can go into the file in `src`, which keeps those of `matching.txt` |
+
+As soon as all functions are identical, it searches for tricks, see [source.md](source.md), as if the file were already in
+`src`: with its reasons in `explained.txt` and next to the other C files as `ninja` has built them last. Reasons without
+a finding are only named for the tried functions, not for variables and types.
+
+| Difference | Usual reason |
+| --- | --- |
+| register | other order of variables or calculations |
+| stack | other number or size of local variables |
+| type | other size or sign of a variable |
+| name | another function or variable |
+| number, jump, instruction | another value, condition or calculation |
+| only in C, only in the game | something is missing or too much |
+
+Two more tools help to choose and to understand a function:
+
+| Tool | Shows |
+| --- | --- |
+| `next_functions.py` | functions without C that are not proven to be assembly, short ones with few unknown names first |
+| `show_function.py func_80011FD0` | its assembly, who uses it, what it calls, other names with their text |
+
+`python tools/container.py python tools/service.py` keeps the container open for programs that try many versions. It reads
+one request per line and answers with one line, as soon as a tool has ended.
+
+```
+{"id": 1, "command": ["try_code.py", "a.c"], "files": {"a.c": "int a;"}, "seconds": 10}
+{"id": 1, "code": 1, "output": "no function\n"}
+```
+
+| Request | Meaning |
+| --- | --- |
+| `id` | comes back with the answer, the order can be another one |
+| `command` | a file of `tools/` and its arguments |
+| `files` | content of files that only exist for this request |
+| `seconds` | the tool is ended after this time, 60 without it, at most 3600 |
+
+| After a change of | The service |
+| --- | --- |
+| tools, names, split | loads them again |
+| `toolchain.lock.json`, `Containerfile` | answers that it has to be started again |
+
+| Measured on Windows with 38 files | Seconds |
+| --- | ---: |
+| container without service | 2.2 |
+| first request to the service | 3.1 to 3.8 |
+| version that differs | 0.1 to 0.5 |
+| identical, with the search for tricks | 0.4 to 1.0 |
+| `func_80015798`, identical, 394 lines | 4.8 to 5.4 |

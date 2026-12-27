@@ -42,7 +42,14 @@ toolchain/objdiff-windows-x86_64.exe -p .
 python tools/container.py python tools/progress.py
 ```
 
-The second command prints the progress. [docs/comparison.md](docs/comparison.md) explains both.
+The second command prints the progress. To try a version of a function without changing `src`:
+
+```
+python tools/container.py python tools/try_code.py a.c b.c
+```
+
+It prints the instructions that differ, the most similar file first. The files can lie anywhere in the project folder
+except in `build`. [docs/comparison.md](docs/comparison.md) explains all three.
 
 `ninja` also searches the C code for tricks that only steer the compiler. [docs/source.md](docs/source.md) lists them.
 
