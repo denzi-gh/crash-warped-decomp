@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
 from pathlib import Path
 from unittest import mock
 
@@ -151,6 +152,12 @@ class Comparison(unittest.TestCase):
             found = b"".join(word.to_bytes(4, "little") for word in original_words(address, len(expected) // 4 + 1))
             self.assertEqual(found[: len(expected)], expected)
             self.assertIn(address, range(begin, end))
+
+    def test_every_function_frees_its_stack_after_the_jump(self):
+        for folder, expected in zip(FOLDERS, (277, 57)):
+            pairs = [pair for function in functions_of_the_game(folder).values() for pair in pairwise(function)]
+            before = [first for first, second in pairs if second.startswith("addiu $sp, $sp, 0x")]
+            self.assertEqual(before, ["jr $ra"] * expected)
 
     def test_differences_are_shown(self):
         for arguments, differs in {
