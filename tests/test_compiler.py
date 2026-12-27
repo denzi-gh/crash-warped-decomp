@@ -9,6 +9,8 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, "tools")
+import named_object
+import place_c
 import psyq_object
 from compile_c import (ORIGINAL, TOOLCHAIN, WARPSCUS, CompileError, Compiler, compile_to_object, compile_with_names,
                        compiler_for, psyq)
@@ -144,6 +146,19 @@ class OriginalPrograms(unittest.TestCase):
         self.assertGreater(len(ours), 10)
         self.assertEqual({name: addresses.get(name) for name in ours}, ours)
 
+    def test_linker_aligns_variables_by_size(self):
+        names = {f"size_{size}_{number}": size for size in range(1, 21) for number in range(30)}
+        text = "".join(f"char {name}[{size}];\n" for name, size in names.items())
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in {"a": f"{text}void start(void) {{}}", "b": "void other(void) {}"}.items():
+                Path(folder, f"{name}.obj").write_bytes(compile_text(text)[0])
+            _, addresses = link_with_sony(Path(folder))
+        for size in range(1, 21):
+            places = [addresses[name] for name in names if names[name] == size]
+            found = max(alignment for alignment in (1, 2, 4, 8, 16) if not any(place % alignment for place in places))
+            with self.subTest(size):
+                self.assertEqual(found, place_c.alignment_of(size))
+
     def test_symbols(self):
         obj, _ = compile_text(FIRST)
         with tempfile.NamedTemporaryFile() as file:
@@ -245,11 +260,11 @@ class Names(unittest.TestCase):
 
     def test_everything_has_a_name(self):
         with tempfile.TemporaryDirectory() as folder:
-            sections, symbols = psyq_object.read(self.compiled(folder))
-        found = {re.sub(r"\d+$", "", s.name): s.section for s in symbols if s.section}
-        places = {"count.": ".sdata", "list.": ".data", "names.": ".sdata", "empty.": ".sbss",
-                  "alone": ".sbss", "wide": ".sdata", "to": ".sbss", "all": ".bss"}
-        self.assertEqual({name: found.get(name) for name in places}, places)
+            sections, symbols = named_object.read(*self.compiled(folder))
+        found = {re.sub(r"\d+$", "", s.name): (s.section, s.size) for s in symbols if s.section}
+        sizes = {"count.": (".sdata", 4), "list.": (".data", 12), "names.": (".sdata", 8), "empty.": (".sbss", 4),
+                 "alone": (".sbss", 4), "wide": (".sdata", 8), "to": (".sbss", 4), "all": (".bss", 72)}
+        self.assertEqual({name: found.get(name) for name in sizes}, sizes)
         texts = [sections[s.section].content[s.offset :] for s in symbols if s.name.startswith("$LC")]
         self.assertEqual({bytes(text).partition(b"\0")[0] for text in texts}, {b"a long text", b"text"})
         self.assertEqual(len([s for s in symbols if s.name.startswith("$L") and s.section == ".rdata"]), 2)

@@ -67,7 +67,8 @@ FOLDERS = "main/game", "warpscus"
 SMALL_VARIABLES = range(0x80060878, 0x80060B60)
 
 
-def compare_with_mistake(name, correct, mistake):
+@contextlib.contextmanager
+def folder_with_mistake(name, correct, mistake):
     with tempfile.TemporaryDirectory() as temporary:
         folder = shutil.copytree(SOURCES, Path(temporary, "sources"))
         found = 0
@@ -77,7 +78,7 @@ def compare_with_mistake(name, correct, mistake):
             file.write_text(text.replace(correct, mistake))
         if not found:
             raise ValueError(f"{name}: {correct!r} not found")
-        return compare(name, original(name), folder=folder)
+        yield folder
 
 
 def printed(*arguments):
@@ -117,7 +118,8 @@ class Comparison(unittest.TestCase):
     def test_mistakes_are_noticed(self):
         for title, name, correct, mistake, expected in MISTAKES:
             with self.subTest(title):
-                count = compare_with_mistake(name, correct, mistake)
+                with folder_with_mistake(name, correct, mistake) as folder:
+                    count = compare(name, original(name), folder=folder)
                 self.assertGreater(count, 0)
                 if expected is not None:
                     self.assertEqual(count, expected)

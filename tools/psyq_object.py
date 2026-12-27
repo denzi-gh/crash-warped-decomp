@@ -35,6 +35,8 @@ class Symbol:
     offset: int = 0
     is_global: bool = True
     common_size: int | None = None
+    size: int | None = None
+    alignment: int = 1
 
 
 @dataclass

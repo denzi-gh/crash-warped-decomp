@@ -8,9 +8,11 @@ import tempfile
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+import named_object
 import psyq_object
 
 TOOLCHAIN = Path("/opt/toolchain")
+EXTERN = re.compile(rb"^\t\.extern\t.*\n", re.M)
 DEFINES = (
     "-D__GNUC__=2 -D__OPTIMIZE__ -Dmips -D__mips__ -D__mips -Dpsx -D__psx__ -D__psx -D_PSYQ -D__EXTENSIONS__"
     " -D_MIPSEL -D__CHAR_UNSIGNED__ -D_LANGUAGE_C -DLANGUAGE_C"
@@ -88,14 +90,28 @@ def export_names(assembly):
     return assembly + "".join(f"{line}\r\n" for line in more).encode("latin-1")
 
 
+def extern_lines(source, compiler):
+    lines = []
+    compile_to_object(source, compiler.but(small_data=8), lambda text: lines.extend(EXTERN.findall(text)) or text)
+    return b"".join(lines)
+
+
 def compile_with_names(source):
-    """Like without names, or an error."""
+    """Object file and assembly, warnings."""
     obj, warnings = compile_to_object(source)
-    compiler = compiler_for(source)
-    named = compile_to_object(source, compiler.but(flags=(*compiler.flags, "-g")), export_names)[0]
+    compiler, assembly = compiler_for(source), []
+
+    def change(text):
+        assembly.append(text)
+        return export_names(text)
+
+    named = compile_to_object(source, compiler.but(flags=(*compiler.flags, "-g")), change)[0]
+    if not compiler.small_data:  # hides sizes of other files
+        assembly = [assembly[0] + extern_lines(source, compiler)]
     if psyq_object.read(obj)[0] != psyq_object.read(named)[0]:
         raise CompileError("the names change the code")
-    return named, warnings
+    named_object.read(named, *assembly)
+    return (named, *assembly), warnings
 
 
 def main():
@@ -104,9 +120,9 @@ def main():
     parser.add_argument("output", type=Path, help="object file in Sony's format")
     args = parser.parse_args()
     try:
-        obj, warnings = compile_with_names(args.source)
+        compiled, warnings = compile_with_names(args.source)
         Path(f"{args.output}.d").write_text(f"{args.output}: {' '.join(used_files(args.source))}\n")
-        args.output.write_bytes(obj)
+        named_object.save(args.output, compiled)
     except (CompileError, psyq_object.FormatError) as error:
         sys.exit(f"{args.source}: {error}")
     print(warnings, end="")

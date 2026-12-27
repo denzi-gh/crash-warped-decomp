@@ -99,6 +99,7 @@ The rest of the game code agrees. `tests/test_proofs.py` shows with Sony's progr
 | --- | --- |
 | ASPSX leaves the place of `int a;` open, only PSYLINK decides it | the object file keeps it open too, the linker script has to give the address |
 | PSYLINK orders them by a hash of their names | the order in the game says nothing about the order in the source |
+| PSYLINK puts them at multiples of 1, 2, 4 or 8, the largest number that is not above their size | at another address the variable has another size or is `static` |
 | ASPSX orders the `static` variables of a file | the linker script only has to place the block of each file |
 
 ## Exceptions
