@@ -218,7 +218,3 @@ def write(sections, symbols):
         "<HHIIIIIHHHHHH", 1, 8, 1, 0, 0, len(body), 0x1000, 52, 0, 0, 40, len(headers), len(headers) - 1
     )
     return bytes(body) + b"".join(headers)
-
-
-def convert(data):
-    return write(*read(data))
