@@ -12,9 +12,9 @@ def main():
     # Mounted Windows folders are slow
     build = f"crash-warped-build-{sha256(str(ROOT).encode())[:12]}"
     folders = ["-v", f"{ROOT}:/work", "-v", f"{build}:/work/build"]
-    command = ["docker", "run", "--rm", "--network", "none", "--platform", "linux/amd64", *folders]
+    command = ["docker", "run", "--rm", "-i", "--network", "none", "--platform", "linux/amd64", *folders]
     if sys.stdin.isatty() and sys.stdout.isatty():
-        command.append("-it")
+        command.append("-t")
     sys.exit(subprocess.run([*command, image(), *sys.argv[1:]]).returncode)
 
 

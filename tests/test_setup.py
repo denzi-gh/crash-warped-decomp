@@ -168,7 +168,13 @@ class Container(unittest.TestCase):
 
     def test_exit_code_and_options(self):
         for code in 0, 3:
-            self.assertRegex(self.run_in(Path("/copy"), code), r"--network none .*-v /copy:/work .* image ninja$")
+            self.assertRegex(self.run_in(Path("/copy"), code), r"-i --network none .*-v /copy:/work .* image ninja$")
+
+    def test_terminal(self):
+        for is_input, is_output in (True, True), (True, False), (False, True):
+            streams = mock.Mock(isatty=lambda: is_input), mock.Mock(isatty=lambda: is_output)
+            with mock.patch("sys.stdin", streams[0]), mock.patch("sys.stdout", streams[1]):
+                self.assertEqual(" -t " in self.run_in(Path("/copy"), 0), is_input and is_output)
 
     def test_every_copy_has_its_own_build_folder(self):
         commands = [self.run_in(Path(folder), 0) for folder in ("/one/copy", "/two/copy")]
