@@ -9,7 +9,7 @@ from functools import cache
 from pathlib import Path
 
 import psyq_object
-from compile_c import ORIGINAL, CompileError, compile_to_object, run
+from compile_c import ORIGINAL, WARPSCUS, CompileError, compile_to_object, compiler_for, run
 
 SOURCES = Path("tests/compiler")
 GP = 0x80060878
@@ -112,17 +112,20 @@ def link(obj, name, source_text):
         return built
 
 
-def build(name, compiler=ORIGINAL, folder=SOURCES):
-    source = folder / f"{name}.c"
-    text = source.read_text() + "".join(header.read_text() for header in folder.glob("*.h"))
-    return link(compile_to_object(source, compiler)[0], name, text)
+def source_of(name, folder=SOURCES):
+    return next(folder.rglob(f"{name}.c"))
+
+
+def build(name, compiler=None, folder=SOURCES):
+    source = source_of(name, folder)
+    return link(compile_to_object(source, compiler)[0], name, source.read_text())
 
 
 def difference(built, original):
     return sum(a != b for a, b in zip(built, original)) + abs(len(built) - len(original))
 
 
-def compare(name, code, compiler=ORIGINAL, folder=SOURCES):
+def compare(name, code, compiler=None, folder=SOURCES):
     """Differing words, constants included."""
     built = build(name, compiler, folder)
     wrong = difference(built.pop(int(name[-8:], 16)), code)
@@ -157,7 +160,8 @@ def table(names, columns, originals):
     def score(job):
         name, title = job
         try:
-            return compare(name, originals[name], columns[title])
+            compiler = compiler_for(source_of(name)).but(**columns[title])
+            return compare(name, originals[name], compiler)
         except (CompileError, psyq_object.FormatError, MissingAddress) as error:
             errors.append(f"{name}, {title}: {error}")
             return "error"
@@ -170,20 +174,23 @@ def table(names, columns, originals):
     print(f"{'function':13} {'words':>5} |", *(f"{title:>{width}}" for title in columns))
     for name in names:
         print(f"{name:13} {len(originals[name]):5} |", *(f"{scores[name, title]:>{width}}" for title in columns))
-    matching = [sum(scores[name, title] == 0 for name in names) for title in columns]
-    print(f"{'matching':13} {len(names):5} |", *(f"{count:>{width}}" for count in matching))
+    for title, compiler in ("SCUS_942.44", ORIGINAL), ("WARPSCUS.BIN", WARPSCUS):
+        if not (part := [name for name in names if compiler_for(source_of(name)) == compiler]):
+            continue
+        matching = [sum(scores[name, column] == 0 for name in part) for column in columns]
+        print(f"{title:13} {len(part):5} |", *(f"{count:>{width}}" for count in matching))
     for error in errors[:3]:
         print(error)
 
 
-def variants(kind, compiler):
+def variants(kind, changes):
     if kind == "gcc":
-        return {version: compiler.but(gcc=release) for release, version in GCC_VERSIONS.items()}
+        return {version: {**changes, "gcc": release} for release, version in GCC_VERSIONS.items()}
     if kind == "aspsx":
-        return {version: compiler.but(aspsx=release) for release, version in ASPSX_VERSIONS.items()}
+        return {version: {**changes, "aspsx": release} for release, version in ASPSX_VERSIONS.items()}
     if kind == "small-data":
-        return {f"-G{size}": compiler.but(small_data=size) for size in (0, 4, 8, 16)}
-    return {" ".join(flags) or "none": compiler.but(flags=flags) for flags in FLAGS}
+        return {f"-G{size}": {**changes, "small_data": size} for size in (0, 4, 8, 16)}
+    return {" ".join(flags) or "none": {**changes, "flags": flags} for flags in FLAGS}
 
 
 def main():
@@ -199,18 +206,18 @@ def main():
     if "-G" in args.flags:
         parser.error("--vary small-data tries other sizes")
 
-    known = sorted(p.stem for p in SOURCES.glob("func_*.c"))
+    known = sorted(p.stem for p in SOURCES.rglob("func_*.c"))
     if unknown := [name for name in args.functions if name not in known]:
         parser.error(f"no file in {SOURCES} for {', '.join(unknown)}")
     names = args.functions or known
     sizes = function_sizes()
-    originals = {name: original_code(SOURCES / f"{name}.c", sizes) for name in names}
-    compiler = ORIGINAL.but(gcc=args.gcc, aspsx=args.aspsx, flags=tuple(args.flags.split()))
+    originals = {name: original_code(source_of(name), sizes) for name in names}
+    changes = {"gcc": args.gcc, "aspsx": args.aspsx, "flags": tuple(args.flags.split())}
     if args.diff:
         for name in names:
-            print_diff(name, compiler, originals[name])
+            print_diff(name, compiler_for(source_of(name)).but(**changes), originals[name])
     else:
-        table(names, variants(args.vary, compiler), originals)
+        table(names, variants(args.vary, changes), originals)
 
 
 if __name__ == "__main__":

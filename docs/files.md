@@ -5,7 +5,8 @@ The C part of `SCUS_942.44` was compiled from **at least eight files**. The spli
 
 ## Proofs
 
-`tests/test_proofs.py` tries them out with Sony's own compiler, assembler and linker.
+`tests/test_proofs.py` tries them out with Sony's own compiler, assembler and linker, and with `-G8`. They
+say nothing about `WARPSCUS.BIN`: with `-G0` it has no small variables, and strings and tables keep the order of the code.
 
 | Trace | What it proves |
 | --- | --- |

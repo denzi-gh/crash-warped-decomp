@@ -9,9 +9,9 @@ from pathlib import Path
 
 sys.path.insert(0, "tools")
 import psyq_object
-from compile_c import ORIGINAL, TOOLCHAIN, CompileError, compile_to_object, psyq
+from compile_c import ORIGINAL, TOOLCHAIN, WARPSCUS, CompileError, Compiler, compile_to_object, compiler_for, psyq
 
-SOURCES = sorted(Path("tests/compiler").glob("func_*.c"))
+SOURCES = sorted(Path("tests/compiler").rglob("func_*.c"))
 
 MACROS = """\
 int defined_by_the_driver[] = {
@@ -63,7 +63,8 @@ def compile_text(text, compiler=ORIGINAL):
 def compile_with_driver(source):
     with tempfile.TemporaryDirectory() as folder:
         environment = {**os.environ, "SN_PATH": str(TOOLCHAIN / "psyq-4.4"), "TMPDIR": folder}
-        command = ["wibo", str(TOOLCHAIN / "psyq-4.4/CCPSX.EXE"), "-O2", "-G8", "-c", str(source.resolve())]
+        flags = ["-O2", f"-G{compiler_for(source).small_data}", "-c"]
+        command = ["wibo", str(TOOLCHAIN / "psyq-4.4/CCPSX.EXE"), *flags, str(source.resolve())]
         command += [f"-I{Path('include').resolve()}", "-o", "out.obj"]
         for _ in range(3):
             try:
@@ -92,7 +93,7 @@ def link_with_gnu(folder, commons, addresses):
         for file in "a", "b":
             ends = [addresses[c.name] + c.common_size for c in commons[file] if c.section == section]
             script += f". = ALIGN(8); {section}.{file} : SUBALIGN(4) {{ *{file}.o({section}) }}\n"
-            script += f". = MAX(., {max(ends)});\n"
+            script += f". = MAX(., {max(ends, default=0)});\n"
     (folder / "link.ld").write_text(script + "}")
 
     def run(*command):
@@ -118,11 +119,16 @@ class OriginalPrograms(unittest.TestCase):
         self.assertEqual([source.name for source, same in results.items() if not same], [])
 
     def test_same_program_as_sonys_linker(self):
+        for compiler in ORIGINAL, WARPSCUS:
+            with self.subTest(small_data=compiler.small_data):
+                self.compare_linkers(compiler)
+
+    def compare_linkers(self, compiler):
         commons = {}
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
             for name, text in (("a", FIRST), ("b", SECOND)):
-                obj, _ = compile_text(text)
+                obj, _ = compile_text(text, compiler)
                 (folder / f"{name}.obj").write_bytes(obj)
                 (folder / f"{name}.o").write_bytes(psyq_object.convert(obj))
                 commons[name] = [s for s in psyq_object.read(obj)[1] if s.common_size is not None]
@@ -156,7 +162,7 @@ class OriginalPrograms(unittest.TestCase):
 
     def test_debug_information_changes_nothing(self):
         def code(source, release, *flags):
-            obj, _ = compile_to_object(source, ORIGINAL.but(aspsx=release, flags=("-O2", *flags)))
+            obj, _ = compile_to_object(source, compiler_for(source).but(aspsx=release, flags=("-O2", *flags)))
             return {name: section.content for name, section in psyq_object.read(obj)[0].items() if section.content}
 
         jobs = [(source, release) for source in SOURCES for release in ("4.4", "4.5")]
@@ -167,7 +173,39 @@ class OriginalPrograms(unittest.TestCase):
 
 
 class Settings(unittest.TestCase):
+    TEXT = "char one, eight[8], nine[9]; int f(int i) { return one + eight[i] + nine[i]; }\n"
     STRINGS = 'char *f(void) { return "1234567"; } char *g(void) { return "12345678"; }\n'
+
+    def test_every_program_has_its_own(self):
+        for path, small in {
+            "src/game/80011628.c": {"one", "eight"},
+            "src/game/warpscus.c": {"one", "eight"},
+            "warpscus/src/game/80011628.c": {"one", "eight"},
+            "src/warpscus.c": set(),
+            "tests/compiler/warpscus/func_80070760.c": set(),
+        }.items():
+            with self.subTest(path), tempfile.TemporaryDirectory() as folder:
+                source = Path(folder, path)
+                source.parent.mkdir(parents=True)
+                source.write_text(self.TEXT)
+                symbols = psyq_object.read(compile_to_object(source)[0])[1]
+                self.assertEqual({symbol.name for symbol in symbols if symbol.section == ".sbss"}, small)
+
+    def test_only_the_size_differs(self):
+        self.assertEqual(ORIGINAL, Compiler("4.4", "4.4", ("-O2",), 8))
+        self.assertEqual(WARPSCUS, Compiler("4.4", "4.4", ("-O2",), 0))
+
+    def test_command_uses_the_settings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            sizes = []
+            for name in "anything.c", "whatever.c", "warpscus.c":
+                source, output = Path(folder, "src", name), Path(folder, "out.o")
+                source.parent.mkdir(exist_ok=True)
+                source.write_text(self.TEXT)
+                subprocess.run([sys.executable, "tools/compile_c.py", source, output], check=True)
+                sizes.append(output.stat().st_size)
+        self.assertEqual(sizes[0], sizes[1])
+        self.assertGreater(sizes[2], sizes[1])
 
     def test_size_without_the_option(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -32,6 +32,12 @@ class Compiler:
 
 
 ORIGINAL = Compiler()
+WARPSCUS = ORIGINAL.but(small_data=0)
+
+
+def compiler_for(source):
+    is_warpscus = source.parent.name == "warpscus" or source.parts[-2:] == ("src", "warpscus.c")
+    return WARPSCUS if is_warpscus else ORIGINAL
 
 
 def run(command, folder=None):
@@ -45,8 +51,9 @@ def psyq(folder, release, program, *arguments):
     return run(["wibo", str(TOOLCHAIN / f"psyq-{release}" / f"{program}.EXE"), *arguments], folder)
 
 
-def compile_to_object(source, compiler=ORIGINAL):
+def compile_to_object(source, compiler=None):
     """Object file in Sony's format, warnings."""
+    compiler = compiler or compiler_for(source)
     small_data = f"-G{compiler.small_data}"
     with tempfile.TemporaryDirectory() as folder:  # CC1PSX writes temporary files here
         options = ["-undef", "-lang-c", *DEFINES, f"-I{Path('include').resolve()}"]

@@ -1,4 +1,4 @@
-#include "common.h"
+#include "../common.h"
 
 /* Shift JIS */
 #define WIDE_SPACE 0x8140

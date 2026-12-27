@@ -1,7 +1,12 @@
 # Compiler
 
-The game code was compiled with **GCC 2.8.1** and **ASPSX 2.79** (PsyQ 4.4), with **`-O2 -G8`**.
-This holds for the C code of `SCUS_942.44` (0x80011628 to 0x80038B40) and for `WARPSCUS.BIN`.
+The game code was compiled with **GCC 2.8.1** and **ASPSX 2.79** (PsyQ 4.4).
+
+| Program | C code | Settings |
+| --- | --- | --- |
+| `SCUS_942.44` | 0x80011628 to 0x80038B40 | `-O2 -G8` |
+| `WARPSCUS.BIN` | 0x8006EB2C to 0x800721E8 | `-O2 -G0` |
+
 The settings are in `tools/compile_c.py`. They do not change to make a function match.
 
 ## How a file is built
@@ -33,12 +38,12 @@ xychart-beta
     bar [1, 3, 30, 31, 3, 5]
 ```
 
-| Setting | Matches all 31 files | Matches fewer |
-| --- | --- | --- |
-| GCC | 2.8.1 | 2.8.0 (30), 2.95.2 (5), 2.7.2 cygnus (3), 2.91.66 (3), 2.7.2 (1) |
-| ASPSX | 2.77, 2.79 | 2.67 (30), 2.81 (30), 2.86 (30), 2.56 (14, stops with an error in the other 17) |
-| Optimization | `-O2` | `-O3` (30), `-O1` (0), none (0) |
-| Small data | `-G8` | `-G16` (30), `-G4` (29), `-G0` (24) |
+| Setting | Matches all files | `SCUS_942.44`, of 30 | `WARPSCUS.BIN`, of 1 |
+| --- | --- | --- | --- |
+| GCC | 2.8.1 | 2.8.0 (29), 2.95.2 (5), 2.7.2 cygnus (3), 2.91.66 (3), 2.7.2 (1) | 2.8.0 (1), 2.7.2 cygnus (0), 2.7.2 (0), 2.95.2 (0), 2.91.66 (0) |
+| ASPSX | 2.77, 2.79 | 2.67 (29), 2.81 (29), 2.86 (29), 2.56 (14, stops with an error in the other 16) | all but 2.56 (0, stops with an error) |
+| Optimization | `-O2` | `-O3` (29), `-O1` (0), none (0) | `-O3` (1), `-O1` (0), none (0) |
+| Small data | | `-G8` (30), `-G16` (29), `-G4` (28), `-G0` (23) | `-G0` (1), `-G4` (1), `-G8` (1), `-G16` (1) |
 
 | Check | Result |
 | --- | ---: |
@@ -68,15 +73,16 @@ with Sony's programs what each trace means.
   2.8.1 and the game have 255. With an extra `s32` variable 2.8.0 would match too.
 - **ASPSX 2.77 or 2.79.** They write the same code. 2.79 is the one that belongs to GCC 2.8.1. 2.67 only fails in
   `func_8003328C` and matches too if the variable of that function is `static`.
-- **`-G8` for `WARPSCUS.BIN`.** The table speaks for `-G0` or `-G1`.
-- **`-G8` or `-G9` for `SCUS_942.44`.** Both agree with the table.
+- **The versions for `WARPSCUS.BIN`.** Its files match with GCC 2.8.0 and 2.8.1 and with ASPSX 2.67 to 2.86. The versions
+  of `SCUS_942.44` are assumed.
+- **`-G8` or `-G9`, `-G0` or `-G1`.** Both agree with the table.
 - **Other sizes for `SCUS_942.44`.** Only one string excludes `-G7` and only one `-G10`. `-G16` fails in `func_80011FD0`
   because `D_80060B70` is declared with 16 bytes. Its real size is not known, with 17 bytes it matches too.
 - With `-G8` two things get an own register as well: a small variable of another file that is declared without its size
   (`extern int x[];`), and the start values of a local array (`func_8002F678`, `func_80030940`, `func_800322D0`).
 - `WARPSCUS.BIN` is taken for one file. Its code begins at 0x8006EB2C, the 30 functions with an own register lie between
   0x8006F64C and 0x80072094.
-- The test functions come from seven of the ten files in [files.md](files.md) and one from `WARPSCUS.BIN`. For the files that
+- The test functions come from seven of the ten files in [files.md](files.md) and from `WARPSCUS.BIN`. For the files that
   start at 0x80011628, 0x8001B0BC and 0x8001D16C only the stack frames were compared.
 - `-g`, `-funsigned-char`, `-fno-builtin`, `-fomit-frame-pointer` and `-ffast-math` change nothing in the tests.
 - PsyQ 3.7, 4.2 and 4.7 were not tested. 3.6 and older are DOS programs and were not run.
