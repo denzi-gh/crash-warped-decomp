@@ -47,7 +47,6 @@ xychart-beta
 | Check | Result |
 | --- | ---: |
 | Functions that match word by word, addresses included | 32 of 32 |
-| Of these, written after the settings were fixed | 10 of 10 |
 | Functions in the game that free their stack frame the way GCC 2.8 does | 334 of 334 |
 | Test files with the same object as Sony's driver CCPSX | 31 of 31 |
 | Test program of two files, linked by GNU ld and by Sony's PSYLINK | same bytes, same addresses |
