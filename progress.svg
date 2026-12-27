@@ -20,9 +20,9 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 }
 </style>
 <rect width="560" height="216" class="page"/>
-<rect x="0.00" y="0" width="2.69" height="8" class="matching"/>
-<rect x="2.69" y="0" width="0.00" height="8" class="partial"/>
-<rect x="2.69" y="0" width="557.31" height="8" class="open"/>
+<rect x="0.00" y="0" width="4.62" height="8" class="matching"/>
+<rect x="4.62" y="0" width="0.00" height="8" class="partial"/>
+<rect x="4.62" y="0" width="555.38" height="8" class="open"/>
 <text x="300" y="36" class="quiet" text-anchor="end"><tspan class="matching">■</tspan> matching</text>
 <text x="380" y="36" class="quiet" text-anchor="end"><tspan class="partial">■</tspan> partial</text>
 <text x="450" y="36" class="quiet" text-anchor="end"><tspan class="open">■</tspan> open</text>
@@ -30,10 +30,10 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 <text x="560" y="36" class="quiet" text-anchor="end">matching bytes</text>
 <path d="M0 46.5H560" class="line"/>
 <text x="0" y="68" class="" text-anchor="start">Game code</text>
-<text x="300" y="68" class="" text-anchor="end">15</text>
+<text x="300" y="68" class="" text-anchor="end">22</text>
 <text x="380" y="68" class="" text-anchor="end">0</text>
-<text x="450" y="68" class="" text-anchor="end">387</text>
-<text x="560" y="68" class="" text-anchor="end">0.52%</text>
+<text x="450" y="68" class="" text-anchor="end">380</text>
+<text x="560" y="68" class="" text-anchor="end">0.90%</text>
 <text x="0" y="92" class="" text-anchor="start">WARPSCUS.BIN</text>
 <text x="300" y="92" class="" text-anchor="end">0</text>
 <text x="380" y="92" class="" text-anchor="end">0</text>
@@ -46,10 +46,10 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 <text x="560" y="116" class="" text-anchor="end">0.00%</text>
 <path d="M0 128.5H560" class="line"/>
 <text x="0" y="150" class="bold" text-anchor="start">Total</text>
-<text x="300" y="150" class="bold" text-anchor="end">15</text>
+<text x="300" y="150" class="bold" text-anchor="end">22</text>
 <text x="380" y="150" class="bold" text-anchor="end">0</text>
-<text x="450" y="150" class="bold" text-anchor="end">490</text>
-<text x="560" y="150" class="bold" text-anchor="end">0.47%</text>
+<text x="450" y="150" class="bold" text-anchor="end">483</text>
+<text x="560" y="150" class="bold" text-anchor="end">0.82%</text>
 <text x="0" y="186" class="quiet" text-anchor="start">Not included: 70 functions of original assembly, 409 of Sony's libraries</text>
-<text x="0" y="206" class="quiet" text-anchor="start">main 46e6de2, 27 December 2026</text>
+<text x="0" y="206" class="quiet" text-anchor="start">main 81af5ed, 27 December 2026</text>
 </svg>
