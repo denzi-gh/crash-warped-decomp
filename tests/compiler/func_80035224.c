@@ -10,7 +10,7 @@ typedef struct {
 } VoiceVolume;
 
 s16 D_80060AFC;
-s16 D_80060B08;
+s32 D_80060B08;
 s16 D_80060B1E;
 
 void func_80056DAC(s16 channel, s16 voice, s16 left, s16 right);
