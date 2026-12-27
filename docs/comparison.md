@@ -34,6 +34,7 @@ flowchart LR
     S -- no --> X[build stops]
     S -- yes --> P[place_c.py]
     E -- "named_object.py: sizes, which variable is meant" --> P
+    C -- only WARPSCUS.BIN --> G["CC1PSX -O2 -G8"] -- sizes of variables of other files --> P
 ```
 
 | In C | Address comes from |
@@ -84,7 +85,7 @@ flowchart LR
 | one table or struct for several variables that lie side by side | never, the bytes are the same |
 | `const` for a small variable of `SCUS_942.44` | never, the bytes are the same |
 | `static` too much | another file uses the variable |
-| `static` missing | never, the bytes are the same |
+| `static` missing | its alignment shows it, otherwise never, the bytes are the same |
 | a variable inside an `extern` table without a size, behind the next address that the game uses | the table gets its size |
 | `extern` instead of the variable itself | never, the bytes are the same |
 | another name for the same address, if the file does not define the variable | never, the bytes are the same |
