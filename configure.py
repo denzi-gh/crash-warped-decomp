@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, "tools")
-from original import MATCHING, SPLIT, SYMBOLS
+from original import EXPLAINED, MATCHING, SPLIT, SYMBOLS
 
 BUILD = Path("build/us")
 LOCK_FILE = Path("toolchain.lock.json")
@@ -51,6 +51,16 @@ rule list
 rule variables
   command = python tools/check_variables.py $out $units
   description = VARIABLES
+
+rule source
+  command = python tools/check_source.py --save $out $in
+  depfile = $out.d
+  deps = gcc
+  description = SOURCE $in
+
+rule explained
+  command = python tools/check_source.py $in && touch $out
+  description = SOURCE config/us/explained.txt
 
 rule ld
   command = mipsel-linux-gnu-ld -EL -nostdlib --no-check-sections -Map $out.map $scripts -o $out
@@ -97,6 +107,10 @@ class Unit:
         return BUILD / f"src/{self.name}.obj"
 
     @property
+    def checked(self):
+        return BUILD / f"src/{self.name}.json"
+
+    @property
     def target(self):
         return OBJDIFF / f"original/{self.name}.o"
 
@@ -118,6 +132,7 @@ class Unit:
         yield f"build {self.target}: as {' '.join(map(str, parts))}"
         if self.source.exists():
             yield f"build {self.compiled} | {self.compiled.with_suffix('.s')}: cc {self.source} | {tool('compile_c')}"
+            yield f"build {self.checked}: source {self.source} | {tool('check_source')}"
             inputs = f"{' '.join(map(str, parts))} {tool('place_c')} {SYMBOLS} {MATCHING}"
             for rule, output in ("compare", self.base), ("place", BUILD / self.split):
                 yield f"build {output}: {rule} {self.compiled} | {inputs}"
@@ -204,6 +219,8 @@ def main():
     inputs = " ".join(map(str, [*(unit.compiled for unit in with_c), *(unit.split for unit in units)]))
     ninja.append(f"build {BUILD}/variables.ok: variables | {inputs} {SYMBOLS} {MATCHING} {tool('check_variables')}")
     ninja.append(f"  units = {' '.join(unit.name for unit in with_c)}\n")
+    checked = " ".join(str(unit.checked) for unit in with_c)
+    ninja.append(f"build {BUILD}/source.ok: explained {checked} | {EXPLAINED} {SYMBOLS} {tool('check_source')}\n")
     for target in TARGETS.values():
         ninja += program_rules(*target, compiled)
     Path("build.ninja").write_text("\n".join(ninja))

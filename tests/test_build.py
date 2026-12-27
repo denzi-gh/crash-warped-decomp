@@ -22,6 +22,9 @@ FILES = {
 }
 PARTIAL, IN_LIST = "func_80030A34", "func_8002A9DC"
 MATCHING = [name for functions in FILES.values() for name in functions if name != PARTIAL]
+REASON = "one file for every function"
+EXTRA_FILE = "extension: included, but not a header"
+EXPLAINED = ["trick: cast: (u8)letter"]
 CHECKSUMS = [line.split()[0] for line in Path("config/us/checksums.sha1").read_text().splitlines()]
 FUNCTION = re.compile(r"^glabel (\w+)\n(.*?)^endlabel", re.M | re.S)
 
@@ -46,6 +49,10 @@ class Project(unittest.TestCase):
             paths = [next(cls.folder.rglob(f"tests/**/{name}.c")) for name in functions]
             source.write_text("".join(f'#include "{path}"\n' for path in paths))
         (cls.folder / "config/us/matching.txt").write_text("\n".join(MATCHING))
+        sources = [next(cls.folder.rglob(f"tests/**/{name}.c")) for functions in FILES.values() for name in functions]
+        explained = [f"{source.relative_to(cls.folder)}: -: {EXTRA_FILE}" for source in sources]
+        explained += [f"tests/warpscus/func_80070760.c: func_80070760: {finding}" for finding in EXPLAINED]
+        (cls.folder / "config/us/explained.txt").write_text("".join(f"{line}\n    {REASON}\n" for line in explained))
         cls.run_in_project(sys.executable, "configure.py")
         cls.run_in_project("ninja")
 
@@ -121,25 +128,39 @@ class Project(unittest.TestCase):
         self.run_in_project("ninja")
         self.change("config/us/symbols.txt", "// MALLOC", "// malloc")
         output = self.run_in_project("ninja")
-        rules = " CC ", " COMPARE ", " PLACE ", " VARIABLES"
-        self.assertEqual([output.count(rule) for rule in rules], [0, len(FILES), len(FILES), 1])
+        rules = " CC ", " COMPARE ", " PLACE ", " VARIABLES", " SOURCE src", " SOURCE config"
+        self.assertEqual([output.count(rule) for rule in rules], [0, len(FILES), len(FILES), 1, 0, 1])
 
     def test_new_tools_are_used(self):
         self.run_in_project("ninja")
-        for tool, expected in {
-            "compile_c": (len(FILES), len(FILES), len(FILES), 0),
-            "psyq_object": (len(FILES), len(FILES), len(FILES), 0),
-            "named_object": (len(FILES), len(FILES), len(FILES), 0),
-            "original": (0, len(FILES), len(FILES), 1),
-            "place_c": (0, len(FILES), len(FILES), 0),
-            "check_list": (0, 0, 0, 1),
+        rules = " CC ", " SOURCE src", " COMPARE ", " PLACE ", " LIST ", " VARIABLES"
+        for tool, used in {
+            "compile_c": rules[:4] + rules[5:],
+            "psyq_object": rules[:4] + rules[5:],
+            "named_object": rules[:4] + rules[5:],
+            "original": rules[1:],
+            "place_c": rules[2:4] + rules[5:],
+            "check_list": rules[4:5],
+            "check_source": rules[1:2],
+            "leave_out": rules[1:2],
+            "c_calculations": rules[1:2],
         }.items():
             with self.subTest(tool):
                 self.change(f"tools/{tool}.py", '"""\n', '"""\n\n')
                 output = self.run_in_project("ninja")
-                rules = (" CC ", " COMPARE ", " PLACE ", " LIST ")
-                self.assertEqual(tuple(output.count(rule) for rule in rules), expected)
-                self.assertEqual(output.count(" VARIABLES"), tool != "check_list")
+                expected = {rule: 1 if rule in rules[4:] else len(FILES) for rule in used}
+                self.assertEqual({rule: output.count(rule) for rule in rules if rule in output}, expected)
+
+    def test_fake_match(self):
+        self.change(f"tests/{PARTIAL}.c", ") {\n", ") {\n    s32 padding[4];\n")
+        self.expect_failure(f"{PARTIAL}: unused: s32 padding[4]")
+
+    def test_reasons_are_checked(self):
+        self.run_in_project("ninja")
+        self.change("config/us/explained.txt", "(u8)letter", "(u8)other")
+        output = self.run_in_project("ninja", code=1)
+        self.assertEqual([output.count(rule) for rule in (" CC ", " SOURCE src")], [0, 0])
+        self.expect_failure("func_80070760: trick: cast: (u8)other: nothing to explain")
 
     def test_one_variable_in_two_files(self):
         self.change("src/game/80011F68.c", "\n", "\nint D_80060AC0;\n")
@@ -183,6 +204,8 @@ class Project(unittest.TestCase):
         self.addCleanup(source.write_text, text)
         source.unlink()
         self.change("config/us/matching.txt", IN_LIST, "")
+        for name in FILES["game/80028D8C"]:
+            self.change("config/us/explained.txt", f"tests/{name}.c: -: {EXTRA_FILE}\n    {REASON}\n", "")
         self.run_in_project(sys.executable, "configure.py")
         self.assertNotIn("partial:", self.progress())
 
