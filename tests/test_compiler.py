@@ -10,6 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, "tools")
 import named_object
+import place_c
 import psyq_object
 from compile_c import (ORIGINAL, TOOLCHAIN, WARPSCUS, CompileError, Compiler, compile_to_object, compile_with_names,
                        compiler_for, psyq)
@@ -144,6 +145,19 @@ class OriginalPrograms(unittest.TestCase):
         self.assertEqual(sony.hex(), gnu.ljust(len(sony), b"\0").hex())
         self.assertGreater(len(ours), 10)
         self.assertEqual({name: addresses.get(name) for name in ours}, ours)
+
+    def test_linker_aligns_variables_by_size(self):
+        names = {f"size_{size}_{number}": size for size in range(1, 21) for number in range(30)}
+        text = "".join(f"char {name}[{size}];\n" for name, size in names.items())
+        with tempfile.TemporaryDirectory() as folder:
+            for name, text in {"a": f"{text}void start(void) {{}}", "b": "void other(void) {}"}.items():
+                Path(folder, f"{name}.obj").write_bytes(compile_text(text)[0])
+            _, addresses = link_with_sony(Path(folder))
+        for size in range(1, 21):
+            places = [addresses[name] for name in names if names[name] == size]
+            found = max(alignment for alignment in (1, 2, 4, 8, 16) if not any(place % alignment for place in places))
+            with self.subTest(size):
+                self.assertEqual(found, place_c.alignment_of(size))
 
     def test_symbols(self):
         obj, _ = compile_text(FIRST)
