@@ -191,3 +191,31 @@ one request per line and answers with one line, as soon as a tool has ended.
 | version that differs | 0.1 to 0.5 |
 | identical, with the search for tricks | 0.4 to 1.0 |
 | `func_80015798`, identical, 394 lines | 4.8 to 5.4 |
+
+## After a change of types or headers
+
+The build only notices a changed function if it is in `matching.txt`. `changed_functions.py` compiles the C files of two
+versions and also names the partial ones.
+
+```
+python tools/changed_functions.py
+```
+
+| Compared with the files as they are now | Command |
+| --- | --- |
+| `origin/main`, where the branch left it | `changed_functions.py` |
+| last commit | `changed_functions.py HEAD` |
+| any other commit, where the branch left it | `changed_functions.py 640614f` |
+
+| Output | Meaning |
+| --- | --- |
+| `src/game/80028D8C.c: func_80031CF0: changed` | other instructions, address, string or table, for a variable another value, size, alignment or section |
+| `new`, `removed` | only one version has it, also a `static` variable of a function with a new name |
+| `0 of 17 functions and variables differ`, exit code 0 instead of 1 | the change has no effect on the code |
+
+| Not reported | Reason |
+| --- | --- |
+| a new name for an address in `symbols.txt`, an `extern` struct for variables side by side | same code |
+| another order of functions in a file | the build stops |
+| another version of the compiler or of `tools/` | both versions are compiled with the present one |
+| whether a changed function is closer to the game | `try_code.py` and `progress.py` show it |
