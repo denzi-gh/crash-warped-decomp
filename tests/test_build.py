@@ -115,6 +115,11 @@ class Project(unittest.TestCase):
         functions = [progress.Function(state, "game", size, 0, state) for state, size in sizes.items()]
         self.assertEqual(list(progress.table(functions, {"game": "Game"}))[1][-1], "99.99%")
 
+    def test_original_assembly_has_no_percentage(self):
+        functions = [progress.Function(state, "game", 5, 0, state) for state in ("matching", "assembly")]
+        self.assertEqual(list(progress.table(functions, {"game": "Game"}))[1][-1], "100.00%")
+        self.assertEqual(list(progress.table(functions[1:], {"game": "Game"}))[1][-1], "-")
+
     def test_assembly_with_c_is_partial(self):
         functions = [{"name": "a", "size": "4"}]
         unit = {"name": "x", "metadata": {"progress_categories": ["assembly"]}, "functions": functions}
