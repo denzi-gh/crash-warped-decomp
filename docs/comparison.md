@@ -113,6 +113,26 @@ Right C can be refused too:
 `progress.py` compares every function a second time without objdiff and stops if the two do not agree. Both use the
 addresses of `place_c.py`.
 
+## Progress in the README
+
+| Question | Answer |
+| --- | --- |
+| Which state is shown? | `main`, its commit stands in the image |
+| Where does the image lie? | on the branch `progress`, so that no pull request changes it |
+| What do the numbers mean? | the bar and the last column count bytes, the other columns functions |
+| What is left out? | original assembly and Sony's libraries, also in the percentages of `progress.py` |
+| What counts as open? | everything without C that is not proven to be assembly |
+| Is it outdated? | `python tools/publish_progress.py --check` |
+
+After a merge, outside of the container:
+
+```
+git switch --detach origin/main
+python tools/publish_progress.py
+```
+
+It builds both files, draws the numbers of `progress.py` and pushes the image. It refuses every state other than `main`.
+
 ## Trying a version
 
 `try_code.py` compiles C files, compares them like the build does and changes nothing. It treats every identical function

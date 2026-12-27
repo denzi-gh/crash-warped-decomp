@@ -57,6 +57,13 @@ def rounded_down(percent):
     return math.floor(100 * percent) / 100
 
 
+def share(functions):
+    """Matching bytes, without the original assembly."""
+    code = [function for function in functions if function.state != "assembly"]
+    done = sum(function.size for function in code if function.state == "matching")
+    return f"{rounded_down(100 * done / sum(function.size for function in code)):.2f}%" if code else "-"
+
+
 def table(functions, titles):
     yield "part", "functions", *STATES, "bytes", "matching"
     for category, title in titles.items():
@@ -66,11 +73,11 @@ def table(functions, titles):
             yield title, len(part), *"----", size, "-"
             continue
         counts = [sum(function.state == state for function in part) for state in STATES]
-        done = sum(function.size for function in part if function.state == "matching")
-        yield title, len(part), *counts, size, f"{rounded_down(100 * done / size):.2f}%"
+        yield title, len(part), *counts, size, share(part)
 
 
-def main():
+def measure():
+    """Every function, and the titles of the parts."""
     try:
         subprocess.run(["ninja", "--quiet"], check=True)
         subprocess.run(["objdiff-cli", "report", "generate", "-o", str(REPORT)], check=True, stderr=subprocess.PIPE)
@@ -78,7 +85,12 @@ def main():
         functions = read_report(report, original.matching(), proven_assembly())
     except (subprocess.CalledProcessError, ValueError) as error:
         sys.exit(str(error))
-    for part, *numbers in table(functions, {category["id"]: category["name"] for category in report["categories"]}):
+    return functions, {category["id"]: category["name"] for category in report["categories"]}
+
+
+def main():
+    functions, titles = measure()
+    for part, *numbers in table(functions, titles):
         print(f"{part:18}", *(f"{number:>9}" for number in numbers))
     for function in functions:
         if function.state == "partial":
