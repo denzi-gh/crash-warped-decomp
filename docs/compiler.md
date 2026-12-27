@@ -32,23 +32,23 @@ flowchart LR
 ```mermaid
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2f81f7"}}}}%%
 xychart-beta
-    title "Matching files by PsyQ release, of 37"
+    title "Matching files by PsyQ release, of 38"
     x-axis ["4.0 (2.7.2)", "4.1 (2.7.2)", "4.3 (2.8.0)", "4.4 (2.8.1)", "4.5 (2.91)", "4.6 (2.95)"]
-    y-axis 0 --> 37
-    bar [2, 6, 36, 37, 3, 6]
+    y-axis 0 --> 38
+    bar [2, 6, 37, 38, 3, 6]
 ```
 
-| Setting | Matches all files | `SCUS_942.44`, of 30 | `WARPSCUS.BIN`, of 7 |
+| Setting | Matches all files | `SCUS_942.44`, of 30 | `WARPSCUS.BIN`, of 8 |
 | --- | --- | --- | --- |
-| GCC | 2.8.1 | 2.8.0 (29), 2.95.2 (5), 2.7.2 cygnus (3), 2.91.66 (3), 2.7.2 (1) | 2.8.0 (7), 2.7.2 cygnus (3), 2.7.2 (1), 2.95.2 (1), 2.91.66 (0) |
+| GCC | 2.8.1 | 2.8.0 (29), 2.95.2 (5), 2.7.2 cygnus (3), 2.91.66 (3), 2.7.2 (1) | 2.8.0 (8), 2.7.2 cygnus (3), 2.7.2 (1), 2.95.2 (1), 2.91.66 (0) |
 | ASPSX | 2.77, 2.79 | 2.67 (29), 2.81 (29), 2.86 (29), 2.56 (14, stops with an error in the other 16) | all but 2.56 (0, stops with an error) |
-| Optimization | `-O2` | `-O3` (29), `-O1` (0), none (0) | `-O3` (6), `-O1` (1), none (0) |
+| Optimization | `-O2` | `-O3` (29), `-O1` (0), none (0) | `-O3` (7), `-O1` (1), none (0) |
 
 | Check | Result |
 | --- | ---: |
-| Functions that match word by word, addresses included | 40 of 40 |
+| Functions that match word by word, addresses included | 42 of 42 |
 | Functions in the game that free their stack frame the way GCC 2.8 does | 334 of 334 |
-| Test files with the same object as Sony's driver CCPSX | 37 of 37 |
+| Test files with the same object as Sony's driver CCPSX | 38 of 38 |
 | Test program of two files, linked by GNU ld and by Sony's PSYLINK | same bytes, same addresses |
 
 ### Small data
@@ -58,7 +58,7 @@ Up to the size in `-G`, a variable or string counts as small. The two programs d
 | Matching files | `-G0`, `-G1` | `-G2`, `-G3` | `-G4` | `-G5` | `-G6` to `-G15` | `-G16` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `SCUS_942.44`, of 30 | 23 | 23 | 28 | 29 | **30** | 29 |
-| `WARPSCUS.BIN`, of 7 | **7** | 6 | 2 | 2 | 2 | 2 |
+| `WARPSCUS.BIN`, of 8 | **8** | 7 | 2 | 2 | 2 | 2 |
 
 The rest of the game code agrees. `tests/test_proofs.py` shows with Sony's programs what each trace means.
 
@@ -91,7 +91,7 @@ The rest of the game code agrees. `tests/test_proofs.py` shows with Sony's progr
   start at 0x80011628, 0x8001B0BC and 0x8001D16C only the small variables and stack frames were compared.
 - `-g`, `-funsigned-char`, `-fno-builtin`, `-fomit-frame-pointer` and `-ffast-math` change nothing in the tests.
 - PsyQ 3.7, 4.2 and 4.7 were not tested. 3.6 and older are DOS programs and were not run.
-- GCC 2.7.2 frees the stack before the jump in 31 of 32 test functions, the game never does. Older ones are assumed to do the same.
+- GCC 2.7.2 frees the stack before the jump in 31 of 34 test functions, the game never does. Older ones are assumed to do the same.
 
 ## Uninitialized variables
 
