@@ -1,9 +1,9 @@
 /orig/
 /asm/
 /assets/
-/expected/
 /build/
 /build.ninja
+/objdiff/
 /objdiff.json
 .ninja_deps
 .ninja_log
