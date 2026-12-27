@@ -141,13 +141,16 @@ def disassemble(code, address):
 def print_diff(name, compiler, original):
     import difflib
 
-    address = int(name[-8:], 16)
-    ours, theirs = disassemble(build(name, compiler)[address], address), disassemble(original, address)
+    address, built = int(name[-8:], 16), build(name, compiler)
+    ours, theirs = disassemble(built.pop(address), address), disassemble(original, address)
     for tag, a0, a1, b0, b1 in difflib.SequenceMatcher(None, theirs, ours, autojunk=False).get_opcodes():
         for i in range(max(a1 - a0, b1 - b0)):
             left = theirs[a0 + i] if a0 + i < a1 else ""
             right = ours[b0 + i] if b0 + i < b1 else ""
             print(f"{'  ' if tag == 'equal' else '* '}{address + 4 * (a0 + i):08X}  {left:36}{right}")
+    for start, constants in built.items():
+        for i, (left, right) in enumerate(zip(original_words(start, len(constants)), constants)):
+            print(f"{'  ' if left == right else '* '}{start + 4 * i:08X}  {left:<36X}{right:X}")
 
 
 def table(names, columns, originals):

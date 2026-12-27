@@ -10,7 +10,7 @@ from unittest import mock
 
 sys.path.insert(0, "tools")
 import probe_compiler
-from probe_compiler import SOURCES, compare, difference, function_sizes, original_code
+from probe_compiler import SOURCES, compare, difference, function_sizes, original_code, original_words
 
 SIZES = function_sizes()
 
@@ -64,6 +64,13 @@ def compare_with_mistake(name, correct, mistake):
         return compare(name, original(name), folder=folder)
 
 
+def printed(*arguments):
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output), mock.patch.object(sys, "argv", ["probe_compiler.py", *arguments]):
+        probe_compiler.main()
+    return output.getvalue().splitlines()
+
+
 def original(name):
     return original_code(SOURCES / f"{name}.c", SIZES)
 
@@ -85,11 +92,7 @@ class Comparison(unittest.TestCase):
 
     def test_results_in_the_document(self):
         for setting, expected in MATCHING.items():
-            output = io.StringIO()
-            with self.subTest(setting), contextlib.redirect_stdout(output):
-                with mock.patch.object(sys, "argv", ["probe_compiler.py", "--vary", setting]):
-                    probe_compiler.main()
-            lines = output.getvalue().splitlines()
+            lines = printed("--vary", setting)
             matching = next(line for line in lines if line.startswith("matching"))
             titles = lines[0].split("|")[1]
             self.assertEqual("".join(titles.split()), "".join(expected).replace(" ", ""))
@@ -102,12 +105,21 @@ class Comparison(unittest.TestCase):
             ("func_8003328C", "--aspsx", "4.1"): True,
             ("func_80015798", "--flags=-O1"): True,
         }.items():
-            output = io.StringIO()
-            command = ["probe_compiler.py", "--diff", *arguments]
-            with contextlib.redirect_stdout(output), mock.patch.object(sys, "argv", command):
-                probe_compiler.main()
             with self.subTest(arguments):
-                self.assertEqual("\n* " in output.getvalue(), differs)
+                self.assertEqual(any(line.startswith("* ") for line in printed("--diff", *arguments)), differs)
+
+    def test_different_constants_are_shown(self):
+        name, table = "func_80037AE4", 0x80010868
+        code, right = original(name), original_words(table, 6)
+        for position, word in enumerate(right):
+            words = {table: [*right[:position], 5, *right[position + 1 :]], 0x80037AE4: code}
+            changed = mock.patch("probe_compiler.original_words", lambda address, count: words[address])
+            with self.subTest(position), changed:
+                lines = printed("--diff", name)
+                expected = [f"* {table + 4 * position:08X}  {'5':36}{word:X}"]
+                self.assertEqual([line for line in lines if line[0] == "*"], expected)
+                self.assertEqual(len(lines), len(code) + 6)
+                self.assertEqual(compare(name, code), 1)
 
     def test_function_without_a_file(self):
         output = io.StringIO()
