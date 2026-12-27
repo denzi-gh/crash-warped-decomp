@@ -88,11 +88,11 @@ char *func_80011FD0(u32 name) {
     return D_80060B70;
 }
 
-char *func_80012054(s32 pageId) {
-    if (pageId & 1) {
-        sprintf(D_80060B80, "p%d", pageId >> 1);
+char *func_80012054(s32 number) {
+    if (number & 1) {
+        sprintf(D_80060B80, "p%d", number >> 1);
     } else {
-        sprintf(D_80060B80, "[%X]", pageId);
+        sprintf(D_80060B80, "[%X]", number);
     }
     return D_80060B80;
 }
