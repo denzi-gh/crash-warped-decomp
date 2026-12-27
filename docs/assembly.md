@@ -16,7 +16,7 @@ A function counts as **proven** only with a reason from the first table.
 | uses `$gp`, `$k0` or `$k1` | the same |
 | jumps through a register other than `$v0` and `$ra` | `goto *p` with a parameter, but all 23 jumps of the C part use `$v0` |
 | loads zero with `addiu` | one half of a 64-bit constant |
-| keeps its data behind its code | a variable with a `section` attribute at the start of the next file (not tried) |
+| keeps its data behind its code | a variable with a `section` attribute at the start of the next file |
 | uses the geometry coprocessor | inline assembly macros of the SDK |
 
 Inline assembly and a register variable for `$zero` could also write the proofs. Both are assumed not to be there.
