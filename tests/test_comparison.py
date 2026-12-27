@@ -6,12 +6,14 @@ import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from itertools import pairwise
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, "tools")
 import probe_compiler
-from probe_compiler import SOURCES, compare, difference, function_sizes, original_code, original_words
+from probe_compiler import (SOURCES, compare, difference, function_sizes, original_code, original_words, source_of,
+                            variants)
 
 SIZES = function_sizes()
 
@@ -36,27 +38,36 @@ MISTAKES = [
     ("a statement missing", "func_8002A9DC", "func_8001152C(D_80060AA8);", "", None),
 ]
 
-# As in docs/compiler.md
+# As in docs/compiler.md: SCUS_942.44, WARPSCUS.BIN
 MATCHING = {
-    "gcc": {"2.7.2": 1, "2.7.2 cygnus": 3, "2.8.0": 30, "2.8.1": 31, "2.91.66": 3, "2.95.2": 5},
-    "aspsx": {"2.56": 14, "2.67": 30, "2.77": 31, "2.79": 31, "2.81": 30, "2.86": 30},
-    "small-data": {"-G0": 24, "-G4": 29, "-G8": 31, "-G16": 30},
-    "flags": {
-        "none": 0, "-O1": 0, "-O2": 31, "-O3": 30, "-O2 -g": 31, "-O2 -funsigned-char": 31, "-O2 -fno-builtin": 31,
-        "-O2 -mno-split-addresses": 15, "-O2 -fno-schedule-insns": 9, "-O2 -fno-schedule-insns2": 1,
-        "-O2 -fno-strength-reduce": 25, "-O2 -fno-delayed-branch": 0, "-O2 -fomit-frame-pointer": 31,
-        "-O2 -ffast-math": 31, "-O2 -mcpu=r3900": 30,
+    "gcc": {
+        "2.7.2": (1, 0), "2.7.2 cygnus": (3, 0), "2.8.0": (29, 1), "2.8.1": (30, 1), "2.91.66": (3, 0),
+        "2.95.2": (5, 0),
     },
-}
+    "aspsx": {
+        "2.56": (14, 0), "2.67": (29, 1), "2.77": (30, 1), "2.79": (30, 1), "2.81": (29, 1), "2.86": (29, 1),
+    },
+    "small-data": {
+        "-G0": (23, 1), "-G1": (23, 1), "-G2": (23, 1), "-G3": (23, 1), "-G4": (28, 1), "-G5": (29, 1), "-G6": (30, 1),
+        "-G8": (30, 1), "-G9": (30, 1), "-G15": (30, 1), "-G16": (29, 1),
+    },
+    "flags": {
+        "none": (0, 0), "-O1": (0, 0), "-O2": (30, 1), "-O3": (29, 1), "-O2 -g": (30, 1),
+        "-O2 -funsigned-char": (30, 1), "-O2 -fno-builtin": (30, 1), "-O2 -mno-split-addresses": (15, 0),
+        "-O2 -fno-schedule-insns": (8, 1), "-O2 -fno-schedule-insns2": (1, 0), "-O2 -fno-strength-reduce": (25, 0),
+        "-O2 -fno-delayed-branch": (0, 0), "-O2 -fomit-frame-pointer": (30, 1), "-O2 -ffast-math": (30, 1),
+        "-O2 -mcpu=r3900": (29, 1),
+    },
+}  # fmt: skip
+FOLDERS = "main/game", "warpscus"
+SMALL_VARIABLES = range(0x80060878, 0x80060B60)
 
 
 def compare_with_mistake(name, correct, mistake):
     with tempfile.TemporaryDirectory() as temporary:
-        folder = Path(temporary)
-        for file in [*SOURCES.glob("*.h"), SOURCES / f"{name}.c"]:
-            shutil.copy(file, folder)
+        folder = shutil.copytree(SOURCES, Path(temporary, "sources"))
         found = 0
-        for file in folder.iterdir():
+        for file in [*folder.glob("*.h"), source_of(name, folder)]:
             text = file.read_text()
             found += text.count(correct)
             file.write_text(text.replace(correct, mistake))
@@ -72,13 +83,29 @@ def printed(*arguments):
     return output.getvalue().splitlines()
 
 
+def functions_of_the_game(folder):
+    """Name and instructions."""
+    code = "".join(path.read_text() for path in Path("asm/us", folder).glob("*.s"))
+    found = re.findall(r"^glabel (\w+)\n(.*?)^endlabel", code, re.M | re.S)
+    lines = {name: re.findall(r"/\* \w+ \w{8} \w{8} \*/(.*)", body) for name, body in found}
+    return {name: [" ".join(line.split()) for line in body] for name, body in lines.items()}
+
+
+def has_own_register(instruction):
+    """Address of a small variable."""
+    access = re.fullmatch(r"([ls])\w+ (\$\w+), %lo\(D_(\w{8})\)\((\$\w+)\)", instruction)
+    if not access or int(access[3], 16) not in SMALL_VARIABLES or access[4] == "$at":
+        return False
+    return access[1] == "s" or access[2] != access[4]
+
+
 def original(name):
-    return original_code(SOURCES / f"{name}.c", SIZES)
+    return original_code(source_of(name), SIZES)
 
 
 class Comparison(unittest.TestCase):
     def test_known_functions_match(self):
-        names = [file.stem for file in SOURCES.glob("func_*.c")]
+        names = [file.stem for file in SOURCES.rglob("func_*.c")]
         with ThreadPoolExecutor() as pool:
             results = dict(zip(names, pool.map(lambda name: compare(name, original(name)), names)))
         self.assertEqual({name: count for name, count in results.items() if count}, {})
@@ -94,10 +121,43 @@ class Comparison(unittest.TestCase):
     def test_results_in_the_document(self):
         for setting, expected in MATCHING.items():
             lines = printed("--vary", setting)
-            matching = next(line for line in lines if line.startswith("matching"))
             titles = lines[0].split("|")[1]
             self.assertEqual("".join(titles.split()), "".join(expected).replace(" ", ""))
-            self.assertEqual([int(count) for count in matching.split("|")[1].split()], list(expected.values()))
+            for program, counts in zip(("SCUS_942.44", "WARPSCUS.BIN"), zip(*expected.values())):
+                matching = next(line for line in lines if line.startswith(program))
+                self.assertEqual(tuple(int(count) for count in matching.split("|")[1].split()), counts)
+
+    def test_columns_do_what_they_say(self):
+        for title, changes in variants("small-data", {"gcc": "4.3"}).items():
+            self.assertEqual(changes, {"gcc": "4.3", "small_data": int(title.removeprefix("-G"))})
+
+    def test_only_one_program_has_small_variables(self):
+        for folder, expected in {"main/game": (296, 31), "warpscus": (0, 0)}.items():
+            code = "".join(path.read_text() for path in Path("asm/us", folder).glob("*.s"))
+            self.assertEqual((code.count("%gp_rel("), len(re.findall(r"%lo\(\w+\)\(\$at\)", code))), expected)
+
+    def test_small_variables_with_their_own_register(self):
+        for folder, expected in zip(FOLDERS, (("", "", 0), ("func_8006F64C", "func_80072094", 30))):
+            functions = functions_of_the_game(folder).items()
+            names = sorted(name for name, function in functions if any(map(has_own_register, function)))
+            self.assertEqual((min(names, default=""), max(names, default=""), len(names)), expected)
+
+    def test_strings_at_the_limit(self):
+        for text, address, begin, end in (
+            ("fwc %d\n", 0x800608F8, 0x80060878, 0x80060A38),  # .sdata
+            ("%d p l%c\n", 0x800100A8, 0x80010000, 0x8001101C),  # .rodata
+            ("*", 0x8006EB04, 0x8006EA78, 0x8006EB2C),  # .rodata of WARPSCUS.BIN
+        ):
+            expected = text.encode() + b"\0"
+            found = b"".join(word.to_bytes(4, "little") for word in original_words(address, len(expected) // 4 + 1))
+            self.assertEqual(found[: len(expected)], expected)
+            self.assertIn(address, range(begin, end))
+
+    def test_every_function_frees_its_stack_after_the_jump(self):
+        for folder, expected in zip(FOLDERS, (277, 57)):
+            pairs = [pair for function in functions_of_the_game(folder).values() for pair in pairwise(function)]
+            before = [first for first, second in pairs if second.startswith("addiu $sp, $sp, 0x")]
+            self.assertEqual(before, ["jr $ra"] * expected)
 
     def test_differences_are_shown(self):
         for arguments, differs in {

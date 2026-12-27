@@ -10,8 +10,8 @@ typedef struct {
 } Interpreter;
 
 s32 *func_80035538(Interpreter *interpreter, s32 operand, s32 argument);
-s32 func_800142B4(s32 *page, s32 open, s32 count);
-s32 func_8001440C(s32 *page, s32 close);
+s32 func_800142B4(s32 *page, s32 flags, s32 count);
+s32 func_8001440C(s32 *page, s32 count);
 s32 func_800145A0(s32 *page);
 s32 func_800148F8(s32 *pages, s32 count);
 
