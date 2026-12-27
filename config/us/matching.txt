@@ -1,4 +1,11 @@
 # Functions that are built from C
+func_80012054
+func_80012224
+func_8001223C
+func_80012288
+func_80012294
+func_800122A0
+func_800122E4
 func_80031CF0
 func_80031D4C
 func_80031DA8
