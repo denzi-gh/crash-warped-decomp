@@ -8,6 +8,8 @@ typedef unsigned short u16;
 typedef int s32;
 typedef unsigned int u32;
 
+#define NULL 0
+
 typedef struct {
     s32 x;
     s32 y;

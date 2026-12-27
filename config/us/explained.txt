@@ -1,7 +1,11 @@
+include/pages.h: NOT_FOUND: pointer: ((void *)-10)
+    error number in place of an entry
 include/pages.h: NOT_OPEN: pointer: ((void *)-18)
     table of pages holds error numbers too
 include/pages.h: SUCCESS: pointer: ((void *)-255)
     the game compares pages with this result
+include/pages.h: EntryReference: union: union { u32 name; /* always odd */ EntryPlace *place; }
+    the game replaces the name by its place
 src/game/80028D8C.c: func_80031CF0: rest: Vector delta
     distance on the ground, height does not count
 src/game/80028D8C.c: func_80031D4C: rest: Vector delta

@@ -3,15 +3,20 @@
 
 #include "common.h"
 
+#define PAGE_SIZE 0x10000
 #define PAGE_COUNT 21
 #define REQUEST_COUNT 37
 #define TEXTURE_PAGE_COUNT 16
 
+#define NAME_NONE 0x6396347F /* "NONE!" */
+
+#define NOT_FOUND ((void *)-10)
 #define NOT_OPEN ((void *)-18)
 #define SUCCESS ((void *)-255)
 #define IS_ERROR(pointer) ((s32)(pointer) > (s32)SUCCESS)
 
 #define OPEN_AND_WAIT 1
+#define OPEN_PLACE 2
 #define OPEN_TEMPORARILY 4
 
 enum {
@@ -32,6 +37,7 @@ enum {
 #define IS_LOADED(page) ((page)->state == STATE_LOADED || (page)->state == STATE_LEFT_OVER)
 
 #define BUCKET_COUNT 256
+#define BUCKET(name) ((name) >> 15 & (BUCKET_COUNT - 1))
 
 typedef struct {
     s32 unk00;
@@ -43,6 +49,15 @@ typedef struct {
     Entry *entry; /* or page number or id */
     u32 name;
 } EntryPlace;
+
+#define IS_PAGE_NUMBER(entry) ((s32)(entry) & 1)
+#define IS_ID(entry) ((s32)(entry) & 2)
+#define IS_TEXTURE_ID(entry) (((s32)(entry) & 0xC0000002) == 0x80000002)
+
+typedef union {
+    u32 name; /* always odd */
+    EntryPlace *place;
+} EntryReference;
 
 typedef struct Page {
     u8 *data;
