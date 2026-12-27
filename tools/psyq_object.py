@@ -19,9 +19,9 @@ RELOCATIONS = {
     16: R_MIPS_32, 74: R_MIPS_26, 82: R_MIPS_HI16, 84: R_MIPS_LO16, 100: R_MIPS_GPREL16, DISTANCE_TO_GP: R_MIPS_GPREL16
 }
 END, BYTES, SWITCH, ZEROS, PATCH, EXPORT, IMPORT, SECTION, LOCAL = 0, 2, 6, 8, 10, 12, 14, 16, 18
-FILE_NAME, PROCESSOR, COMMON, ARRAY_TYPE = 28, 46, 48, 84
-DEBUG_SIZES = {50: 2, 52: 3, 56: 6, 58: 8, 60: 2, 74: 28, 76: 10, 78: 10, 80: 10, 82: 14}
-DEBUG_WITH_NAME = (74, 82)
+FILE_NAME, PROCESSOR, COMMON = 28, 46, 48
+FUNCTION_START, VARIABLE, ARRAY = 74, 82, 84
+DEBUG_SIZES = {50: 2, 52: 3, 56: 6, 58: 8, 60: 2, 76: 10, 78: 10, 80: 10}
 
 
 class FormatError(Exception):
@@ -88,11 +88,26 @@ class Reader:
         raise FormatError(f"unknown address at {self.position}")
 
 
+def read_variable(reader, record):
+    """Name, section and offset."""
+    section, offset, _type = reader.number(2), reader.number(4), reader.bytes(8)
+    if record == ARRAY:
+        reader.bytes(4 * reader.number(2)), reader.text()
+    return reader.text(), section, offset
+
+
+def add_variables(symbols, variables):
+    known = {(symbol.name, symbol.section) for symbol in symbols}
+    for name, section, offset in variables:
+        if section != ".text" and section in SECTIONS and (name, section) not in known:
+            symbols.append(Symbol(name, section, offset, is_global=False))
+
+
 def read(data):
     reader = Reader(data)
     if reader.bytes(4) != b"LNK\x02":
         raise FormatError("not an object file of ASPSX")
-    names, sections, symbols, local_symbols, patches = {}, {}, {}, [], []
+    names, sections, symbols, local_symbols, patches, variables = {}, {}, {}, [], [], []
     current = chunk = None
     while (record := reader.number(1)) != END:
         if record == BYTES:
@@ -129,10 +144,10 @@ def read(data):
             reader.number(1)
         elif record in DEBUG_SIZES:
             reader.bytes(DEBUG_SIZES[record])
-            if record in DEBUG_WITH_NAME:
-                reader.text()
-        elif record == ARRAY_TYPE:
-            reader.bytes(14), reader.bytes(4 * reader.number(2)), reader.text(), reader.text()
+        elif record == FUNCTION_START:
+            reader.bytes(28), reader.text()
+        elif record in (VARIABLE, ARRAY):
+            variables.append(read_variable(reader, record))
         else:
             raise FormatError(f"unknown record {record} at {reader.position - 1}")
     if reader.position != len(data):
@@ -143,7 +158,9 @@ def read(data):
         if kind not in RELOCATIONS or (symbol, base) == (None, None):
             raise FormatError(f"unknown kind of address: {kind}")
         section.patches.append(Patch(offset, kind, symbols.get(symbol), names.get(base), addend))
-    return sections, [*local_symbols, *symbols.values()]
+    symbols = [*local_symbols, *symbols.values()]
+    add_variables(symbols, [(name, names.get(section), offset) for name, section, offset in variables])
+    return sections, symbols
 
 
 class Strings:
