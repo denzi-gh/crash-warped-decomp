@@ -193,7 +193,10 @@ def main():
     parser.add_argument("--flags", default=" ".join(ORIGINAL.flags))
     args = parser.parse_args()
 
-    names = args.functions or sorted(p.stem for p in SOURCES.glob("func_*.c"))
+    known = sorted(p.stem for p in SOURCES.glob("func_*.c"))
+    if unknown := [name for name in args.functions if name not in known]:
+        parser.error(f"no file in {SOURCES} for {', '.join(unknown)}")
+    names = args.functions or known
     sizes = function_sizes()
     originals = {name: original_code(SOURCES / f"{name}.c", sizes) for name in names}
     compiler = ORIGINAL.but(gcc=args.gcc, aspsx=args.aspsx, flags=tuple(args.flags.split()))

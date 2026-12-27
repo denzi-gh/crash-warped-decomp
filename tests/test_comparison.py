@@ -95,6 +95,13 @@ class Comparison(unittest.TestCase):
             self.assertEqual("".join(titles.split()), "".join(expected).replace(" ", ""))
             self.assertEqual([int(count) for count in matching.split("|")[1].split()], list(expected.values()))
 
+    def test_function_without_a_file(self):
+        output = io.StringIO()
+        with contextlib.redirect_stderr(output), mock.patch.object(sys, "argv", ["probe_compiler.py", "func_8"]):
+            with self.assertRaises(SystemExit):
+                probe_compiler.main()
+        self.assertIn("no file in tests/compiler for func_8", output.getvalue())
+
     def test_every_changed_word_counts(self):
         words = original("func_80014468")
         for position in range(len(words)):
