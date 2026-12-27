@@ -141,13 +141,16 @@ def disassemble(code, address):
 def print_diff(name, compiler, original):
     import difflib
 
-    address = int(name[-8:], 16)
-    ours, theirs = disassemble(build(name, compiler)[address], address), disassemble(original, address)
+    address, built = int(name[-8:], 16), build(name, compiler)
+    ours, theirs = disassemble(built.pop(address), address), disassemble(original, address)
     for tag, a0, a1, b0, b1 in difflib.SequenceMatcher(None, theirs, ours, autojunk=False).get_opcodes():
         for i in range(max(a1 - a0, b1 - b0)):
             left = theirs[a0 + i] if a0 + i < a1 else ""
             right = ours[b0 + i] if b0 + i < b1 else ""
             print(f"{'  ' if tag == 'equal' else '* '}{address + 4 * (a0 + i):08X}  {left:36}{right}")
+    for start, constants in built.items():
+        for i, (left, right) in enumerate(zip(original_words(start, len(constants)), constants)):
+            print(f"{'  ' if left == right else '* '}{start + 4 * i:08X}  {left:<36X}{right:X}")
 
 
 def table(names, columns, originals):
@@ -186,14 +189,20 @@ def variants(kind, compiler):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("functions", nargs="*")
-    parser.add_argument("--vary", choices=("gcc", "aspsx", "small-data", "flags"), default="gcc")
-    parser.add_argument("--diff", action="store_true")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--vary", choices=("gcc", "aspsx", "small-data", "flags"), default="gcc")
+    output.add_argument("--diff", action="store_true")
     parser.add_argument("--gcc", default=ORIGINAL.gcc, choices=GCC_VERSIONS)
     parser.add_argument("--aspsx", default=ORIGINAL.aspsx, choices=ASPSX_VERSIONS)
     parser.add_argument("--flags", default=" ".join(ORIGINAL.flags))
     args = parser.parse_args()
+    if "-G" in args.flags:
+        parser.error("--vary small-data tries other sizes")
 
-    names = args.functions or sorted(p.stem for p in SOURCES.glob("func_*.c"))
+    known = sorted(p.stem for p in SOURCES.glob("func_*.c"))
+    if unknown := [name for name in args.functions if name not in known]:
+        parser.error(f"no file in {SOURCES} for {', '.join(unknown)}")
+    names = args.functions or known
     sizes = function_sizes()
     originals = {name: original_code(SOURCES / f"{name}.c", sizes) for name in names}
     compiler = ORIGINAL.but(gcc=args.gcc, aspsx=args.aspsx, flags=tuple(args.flags.split()))

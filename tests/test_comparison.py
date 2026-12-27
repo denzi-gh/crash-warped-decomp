@@ -1,5 +1,6 @@
 import contextlib
 import io
+import re
 import shutil
 import sys
 import tempfile
@@ -10,7 +11,7 @@ from unittest import mock
 
 sys.path.insert(0, "tools")
 import probe_compiler
-from probe_compiler import SOURCES, compare, difference, function_sizes, original_code
+from probe_compiler import SOURCES, compare, difference, function_sizes, original_code, original_words
 
 SIZES = function_sizes()
 
@@ -64,6 +65,13 @@ def compare_with_mistake(name, correct, mistake):
         return compare(name, original(name), folder=folder)
 
 
+def printed(*arguments):
+    output = io.StringIO()
+    with contextlib.redirect_stdout(output), mock.patch.object(sys, "argv", ["probe_compiler.py", *arguments]):
+        probe_compiler.main()
+    return output.getvalue().splitlines()
+
+
 def original(name):
     return original_code(SOURCES / f"{name}.c", SIZES)
 
@@ -85,15 +93,58 @@ class Comparison(unittest.TestCase):
 
     def test_results_in_the_document(self):
         for setting, expected in MATCHING.items():
-            output = io.StringIO()
-            with self.subTest(setting), contextlib.redirect_stdout(output):
-                with mock.patch.object(sys, "argv", ["probe_compiler.py", "--vary", setting]):
-                    probe_compiler.main()
-            lines = output.getvalue().splitlines()
+            lines = printed("--vary", setting)
             matching = next(line for line in lines if line.startswith("matching"))
             titles = lines[0].split("|")[1]
             self.assertEqual("".join(titles.split()), "".join(expected).replace(" ", ""))
             self.assertEqual([int(count) for count in matching.split("|")[1].split()], list(expected.values()))
+
+    def test_differences_are_shown(self):
+        for arguments, differs in {
+            ("func_80015798",): False,
+            ("func_80015798", "--gcc", "4.3"): True,
+            ("func_8003328C", "--aspsx", "4.1"): True,
+            ("func_80015798", "--flags=-O1"): True,
+        }.items():
+            with self.subTest(arguments):
+                self.assertEqual(any(line.startswith("* ") for line in printed("--diff", *arguments)), differs)
+
+    def test_different_constants_are_shown(self):
+        name, table = "func_80037AE4", 0x80010868
+        code, right = original(name), original_words(table, 6)
+        for position, word in enumerate(right):
+            words = {table: [*right[:position], 5, *right[position + 1 :]], 0x80037AE4: code}
+            changed = mock.patch("probe_compiler.original_words", lambda address, count: words[address])
+            with self.subTest(position), changed:
+                lines = printed("--diff", name)
+                expected = [f"* {table + 4 * position:08X}  {'5':36}{word:X}"]
+                self.assertEqual([line for line in lines if line[0] == "*"], expected)
+                self.assertEqual(len(lines), len(code) + 6)
+                self.assertEqual(compare(name, code), 1)
+
+    def test_every_option_counts(self):
+        titles = {"gcc": "2.8.1", "aspsx": "2.79", "small-data": "-G8", "flags": "-O2"}
+        for name, option, value in (
+            ("func_80015798", "gcc", "4.3"), ("func_8003328C", "aspsx", "4.1"), ("func_80015798", "flags", "-O1"),
+        ):  # fmt: skip
+            for setting in titles.keys() - {option}:
+                with self.subTest(option, vary=setting):
+                    lines = printed(name, "--vary", setting, f"--{option}={value}")
+                    position = re.split(r" {2,}", lines[0].split("| ")[1].strip()).index(titles[setting])
+                    self.assertNotEqual(lines[1].split("|")[1].split()[position], "0")
+
+    def test_options_without_effect_are_refused(self):
+        for arguments in ("--flags=-O2 -G4",), ("--flags=-G4",), ("--diff", "--vary", "small-data"):
+            with self.subTest(arguments), contextlib.redirect_stderr(io.StringIO()) as output:
+                self.assertRaises(SystemExit, printed, *arguments)
+                self.assertIn("--vary", output.getvalue().splitlines()[-1])
+
+    def test_function_without_a_file(self):
+        output = io.StringIO()
+        with contextlib.redirect_stderr(output), mock.patch.object(sys, "argv", ["probe_compiler.py", "func_8"]):
+            with self.assertRaises(SystemExit):
+                probe_compiler.main()
+        self.assertIn("no file in tests/compiler for func_8", output.getvalue())
 
     def test_every_changed_word_counts(self):
         words = original("func_80014468")

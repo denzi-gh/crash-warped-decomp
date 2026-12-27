@@ -30,7 +30,7 @@ segments:
     start: 0x0
     vram: 0x8006EA78
     subsegments:
-      - [0x0, rodata]
-      - [0xB4, asm, text]
-      - [0x3770, data]
+      - [0x0, rodata, warpscus]
+      - [0xB4, asm, warpscus]
+      - [0x3770, data, warpscus]
   - [0x3800]
