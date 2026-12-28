@@ -20,6 +20,8 @@ include/objects.h: FIRST_CHILD_ADDRESS: pointer: ((object)->type == OBJECT_LIST 
     a list begins like an object
 include/objects.h: LIST: pointer: ((Object *)&D_80068E98.list)
     lists are passed as parents
+include/objects.h: NO_FREE_OBJECT: pointer: ((Object *)-22)
+    error number in place of an object
 include/objects.h: ProgramHeader: unknown: struct { s32 unk00; s32 unk04; }
     only the second field is used so far
 include/objects.h: Struct80068E98: unknown: struct { Object *unk000; s32 unk004; ObjectList lists[OBJECT_LIST_COUNT]; ObjectList freeOb#e431fed8
@@ -154,6 +156,26 @@ src/game/8001549C.c: func_8001A9A8: pointer: (Entry *)-1
     compared with -1 in place of a zone
 src/game/8001549C.c: func_8001962C: warning: control reaches end of non-void function: }
     nobody reads the result after success
+src/game/8001549C.c: func_8001A42C: goto: goto retry
+    starts over after an object was removed
+src/game/8001549C.c: func_8001A42C: pointer: (Object *)result
+    error number in place of an object
+src/game/8001549C.c: func_80019ACC: trick: shorter as search->programs & 1: 1 << (((ProgramHeader *)object->program->items[0])->unk04 #468da65d
+    the shift picks the bit of the program
+src/game/8001549C.c: func_80019ACC: pointer: (ProgramHeader *)object->program->items[0]
+    first item of a program is its header
+src/game/8001549C.c: func_80019ACC: pointer: ((u16 *)program->items[3])[search->event >> 8]
+    fourth item lists a state per event
+src/game/8001549C.c: func_80019ACC: trick: statement: return 0
+    every way out returns nothing
+src/game/8001549C.c: func_80019ACC: pointer: ((ProgramState *)program->items[4])[state]
+    fifth item holds the states of a program
+src/game/8001549C.c: func_80019ACC: trick: statement: state = 0xFE
+    an event without a list always counts
+src/game/8001549C.c: func_80019ACC: trick: condition: state != STATE_NONE
+    an object without a state is no result
+src/game/8001549C.c: func_80019ACC: trick: statement: return 0
+    every way out returns nothing
 src/game/80028D8C.c: func_80031CF0: rest: Vector delta
     distance on the ground, height does not count
 src/game/80028D8C.c: func_80031D4C: rest: Vector delta
