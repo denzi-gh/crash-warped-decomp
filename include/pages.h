@@ -39,6 +39,32 @@ enum {
 #define BUCKET_COUNT 256
 #define BUCKET(name) ((name) >> 15 & (BUCKET_COUNT - 1))
 
+/* names from D_8005BC98 */
+enum {
+    KIND_NONE,
+    KIND_SVTX,
+    KIND_TGEO,
+    KIND_WGEO,
+    KIND_SLST,
+    KIND_TPAG,
+    KIND_LDAT,
+    KIND_ZDAT,
+    KIND_CPAT,
+    KIND_BINF,
+    KIND_OPAT,
+    KIND_GOOL,
+    KIND_ADIO,
+    KIND_MIDI,
+    KIND_INST,
+    KIND_VCOL,
+    KIND_LINK,
+    KIND_RAWD,
+    KIND_IPAL,
+    KIND_PBAK,
+    KIND_SDIO,
+    KIND_VIDO
+};
+
 typedef struct {
     s32 unk00;
     u32 name;
