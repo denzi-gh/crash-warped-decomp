@@ -5,36 +5,99 @@
 #include "pages.h"
 
 #define OBJECT_LIST_COUNT 8
+#define COLLIDER_COUNT 72
 
 #define NOT_A_CHILD -24
 #define REMOVE_OBJECT -25
+#define NO_FREE_OBJECT ((Object *)-22)
 
 enum {
     OBJECT_FREE = 0,
     OBJECT_LIST = 2
 };
 
+typedef struct {
+    u8 unk00[0x30];
+    Box box;
+    struct Object *floor;
+    u32 unk4C[8];
+} ObjectBody;
+
+typedef struct {
+    s16 unk00;
+    s16 brightness;
+    u8 unk04[0x1C];
+} ObjectColors;
+
 typedef struct Object {
     s32 type;
-    s32 unk04;
-    u8 unk08[0x10];
+    s32 unk004;
+    ObjectBody *body;
+    Entry *program;
+    u8 unk010[8];
     Entry *zone;
-    u8 unk1C[0x28];
+    u8 unk01C[4];
+    ObjectColors colors;
+    u8 unk040[4];
     struct Object *parent;
     struct Object *sibling;
     struct Object *child;
-    u8 unk50[0x5C];
-    u32 unkAC;
-    u8 unkB0[8];
+    u8 unk050[8];
+    struct Object *collider;
+    struct Object *unk05C;
+    Transform transform;
+    Vector velocity;
+    s32 unk090;
+    s32 unk094;
+    u8 unk098[4];
+    Vector unk09C;
+    u32 statusA;
+    u32 statusB;
+    u32 statusC;
+    u8 unk0B4[2];
+    u16 unk0B6;
     s32 id;
-    u8 unkBC[0x44];
-    u32 unk100;
+    u8 unk0BC[0x1C];
+    s32 unk0D8;
+    u32 unk0DC;
+    u8 unk0E0[0x10];
+    void *properties;
+    u8 unk0F4[0xC];
+    u32 stateFlags;
+    s32 unk104;
+    s32 unk108;
+    u8 unk10C[4];
+    u32 landingTime;
+    s32 landingSpeed;
+    s32 unk118;
+    u32 event;
+    u8 unk120;
+    u8 unk121[0x17];
+    s32 unk138;
 } Object;
 
 typedef struct {
     s32 type;
     Object *child;
 } ObjectList;
+
+typedef struct {
+    s32 kind;
+    Object *object;
+    Box box;
+} Collider;
+
+typedef struct {
+    s16 id;
+    u16 offset;
+    u8 type;
+} Property;
+
+/* first item of KIND_GOOL */
+typedef struct {
+    s32 unk00;
+    s32 unk04;
+} ProgramHeader;
 
 /* lists are parents too */
 #define FIRST_CHILD(object) \
@@ -48,10 +111,18 @@ typedef s32 ObjectCallback(Object *object, void *argument);
 typedef s32 ObjectVisit(Object *list, ObjectCallback *callback, void *argument);
 
 typedef struct {
-    u8 unk000[0x190];
+    u8 unk000[0x184];
+    s32 pathIndex;
+    u8 unk188[8];
     s32 neighborCount;
     EntryReference neighbors[8];
-    u8 unk1B4[0x130];
+    u8 unk1B4[0x20];
+    u32 neighborFlags[8];
+    u8 unk1F4[0xD8];
+    s32 unk2CC;
+    u8 unk2D0[0xC];
+    u32 flags;
+    u8 unk2E0[4];
     u8 unk2E4[4];
 } ZoneHeader;
 
@@ -65,39 +136,150 @@ typedef struct {
     s32 unk004;
     ObjectList lists[OBJECT_LIST_COUNT];
     ObjectList freeObjects;
-    u8 unk050[0x20];
+    u8 unk050[4];
+    u32 frameCount;
+    u8 *nextCollider;
+    s32 colliderCount;
+    u8 unk060[8];
+    s32 unk068;
+    u8 unk06C[4];
     u32 unk070;
-    u8 unk074[0x48];
+    s32 unk074;
+    u8 unk078[0xC];
+    u32 unk084;
+    s32 unk088;
+    u8 unk08C[0x14];
+    s32 unk0A0;
+    s32 unk0A4;
+    s32 unk0A8;
+    s32 unk0AC;
+    s32 unk0B0;
+    s32 unk0B4;
+    u8 unk0B8[4];
     char *unk0BC;
-    u8 unk0C0[0x50];
+    s32 unk0C0;
+    s32 unk0C4;
+    s32 unk0C8;
+    s32 unk0CC;
+    s32 unk0D0;
+    u8 unk0D4[8];
+    s32 unk0DC;
+    s32 unk0E0;
+    s32 unk0E4;
+    s32 unk0E8;
+    s32 unk0EC;
+    s32 unk0F0;
+    u8 unk0F4[0x1C];
     s32 unk110;
     s32 unk114;
-    u8 unk118[0x34];
+    s32 unk118;
+    s32 unk11C;
+    s32 unk120;
+    s32 unk124;
+    u8 unk128[0x18];
+    s32 unk140;
+    s32 unk144;
+    u8 unk148[4];
     u32 unk14C;
     u8 unk150[4];
     s32 unk154;
-    u8 unk158[0xC];
+    s32 boxCount;
+    s32 unk15C;
+    s32 unk160;
     s32 unk164;
-    u8 unk168[0x24];
+    u8 unk168[8];
+    s32 unk170;
+    s32 unk174;
+    s32 unk178;
+    s32 unk17C;
+    u8 unk180[4];
+    s32 unk184;
+    s32 unk188;
     s32 unk18C;
-    u8 unk190[0x10];
+    s32 unk190;
+    u8 unk194[8];
+    s32 unk19C;
     TextItem *unk1A0;
     void *unk1A4;
-    u8 unk1A8[0x30];
+    u8 unk1A8[0x1C];
+    s32 unk1C4;
+    s32 unk1C8;
+    u8 unk1CC[0xC];
     SaveGame *saves;
     s32 unk1DC;
-    u8 unk1E0[0x10];
+    s32 unk1E0;
+    s32 unk1E4;
+    u8 unk1E8[8];
     s32 unk1F0;
     s32 unk1F4;
-    u8 unk1F8[0x28];
+    Vector unk1F8;
+    s32 unk204;
+    s32 unk208;
+    s32 unk20C;
+    s32 unk210;
+    s32 unk214;
+    s32 unk218;
+    u8 unk21C[4];
     s32 unk220;
     s32 unk224;
-    u8 unk228[0xB4];
+    u8 unk228[4];
+    s32 unk22C;
+    s32 unk230;
+    u8 unk234[0x10];
+    s32 unk244;
+    s32 unk248;
+    s32 unk24C;
+    u8 unk250[8];
+    s32 unk258;
+    u8 unk25C[0x10];
+    s32 unk26C;
+    u8 unk270[0x10];
+    s32 unk280;
+    u8 unk284[8];
+    s32 unk28C;
+    s32 unk290;
+    s32 unk294;
+    s32 unk298;
+    u8 unk29C[8];
+    s32 unk2A4;
+    s32 unk2A8;
+    u8 unk2AC[0xC];
+    s32 unk2B8;
+    s32 unk2BC;
+    s32 unk2C0;
+    s32 unk2C4;
+    s32 unk2C8;
+    s32 unk2CC;
+    s32 unk2D0;
+    s32 unk2D4;
+    s32 unk2D8;
     s32 unk2DC;
+    s32 unk2E0;
+    u8 unk2E4[0x24];
+    s32 unk308;
+    u8 unk30C[8];
+    s32 unk314;
+    u8 unk318[4];
+    s32 unk31C;
+    s32 unk320;
+    s32 unk324;
+    s32 unk328;
+    s32 unk32C;
+    s32 unk330;
+    s32 unk334;
+    s32 unk338;
+    u8 unk33C[0xC];
+    s32 unk348;
+    u8 unk34C[8];
+    s32 unk354;
+    u8 unk358[4];
+    s32 unk35C;
+    u8 unk360[0x30];
+    Collider *colliders[COLLIDER_COUNT];
+    u8 colliderMemory[1];
 } Struct80068E98;
 
 extern Object *D_80060A90;
 extern Struct80068E98 D_80068E98;
-extern Entry *D_80065D5C;
 
 #endif

@@ -16,4 +16,15 @@ typedef struct {
     s32 z;
 } Vector;
 
+typedef struct {
+    Vector min;
+    Vector max;
+} Box;
+
+typedef struct {
+    Vector position;
+    Vector rotation;
+    Vector scale;
+} Transform;
+
 #endif

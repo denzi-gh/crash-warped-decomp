@@ -36,6 +36,21 @@ typedef struct {
     DrawBuffer buffers[2];
 } DrawBuffers;
 
+typedef struct {
+    u8 unk000[0x18];
+    void (*transformTriangle)(void);
+    void (*transformQuad)(void);
+    void (*writeTriangle)(void);
+    void (*writeQuad)(void);
+    u8 unk028[0x110];
+    s32 unk138;
+    u8 unk13C[4];
+    s32 unk140[64];
+    u8 unk240[0x138];
+    u32 unk378;
+} Struct800676B0;
+
 extern DrawBuffers D_80061A78;
+extern Struct800676B0 D_800676B0;
 
 #endif

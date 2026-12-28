@@ -100,4 +100,7 @@ typedef struct {
     } data;
 } MemoryCard;
 
+extern LevelRecords D_8006B0E8[LEVEL_COUNT];
+extern u32 D_8006C2D8[64][2];
+
 #endif

@@ -117,8 +117,6 @@ typedef struct {
 extern MemoryCard *D_80060908;
 extern s32 D_8006090C;
 extern char D_8005C014[PLAYER_NAME_LENGTH];
-extern LevelRecords D_8006B0E8[LEVEL_COUNT];
-extern s32 D_8006C2D8[64][2];
 extern s32 D_80060ABC;
 extern CodedLetter D_8005C028[CODED_LETTER_COUNT];
 extern s32 D_80060A68;
