@@ -860,13 +860,10 @@ void func_8006FCAC(void) {
         }
         break;
     case EVENT_ERROR:
-        if (func_80070F28()) {
-            func_80071500(CARD_FAILED);
-            func_800715B4(CARD_STATE_IDLE);
-        } else {
+        if (!func_80070F28()) {
             func_800715B4(CARD_STATE_LOAD);
+            break;
         }
-        break;
     case EVENT_NEW_CARD:
         func_80071500(CARD_FAILED);
         func_800715B4(CARD_STATE_IDLE);
