@@ -18,6 +18,28 @@ D_80072224 = 0x80072224;
 // No address: 0x1F800000 - 1
 D_1F7FFFFF = 0x1F7FFFFF; // ignore:True
 
+// Stored by SsSepOpen in the order of LIBSND.H
+_SsSetNrpnVabAttr0 = 0x80032F28; // type:func
+_SsSetNrpnVabAttr1 = 0x80032F30; // type:func
+_SsSetNrpnVabAttr2 = 0x80032F38; // type:func
+_SsSetNrpnVabAttr3 = 0x80032F40; // type:func
+_SsSetNrpnVabAttr4 = 0x80032F48; // type:func
+_SsSetNrpnVabAttr5 = 0x80032F50; // type:func
+_SsSetNrpnVabAttr6 = 0x80032F58; // type:func
+_SsSetNrpnVabAttr7 = 0x80032F60; // type:func
+_SsSetNrpnVabAttr8 = 0x80032F68; // type:func
+_SsSetNrpnVabAttr9 = 0x80032F70; // type:func
+_SsSetNrpnVabAttr10 = 0x80032F78; // type:func
+_SsSetNrpnVabAttr11 = 0x80032F80; // type:func
+_SsSetNrpnVabAttr12 = 0x80032F88; // type:func
+_SsSetNrpnVabAttr13 = 0x80032F90; // type:func
+_SsSetNrpnVabAttr14 = 0x80032F98; // type:func
+_SsSetNrpnVabAttr15 = 0x80032FA0; // type:func
+_SsSetNrpnVabAttr16 = 0x80032FA8; // type:func
+_SsSetNrpnVabAttr17 = 0x80032FB0; // type:func
+_SsSetNrpnVabAttr18 = 0x80032FB8; // type:func
+_SsSetNrpnVabAttr19 = 0x80032FC0; // type:func
+
 // MALLOC
 _ExpAllocArea = 0x8001101C; // type:func
 _expand = 0x80011110; // type:func
