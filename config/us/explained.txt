@@ -136,7 +136,19 @@ src/game/80028D8C.c: func_80031CF0: rest: Vector delta
     distance on the ground, height does not count
 src/game/80028D8C.c: func_80031D4C: rest: Vector delta
     distance on the ground, height does not count
-src/warpscus.c: Struct80060908: unknown: struct { s32 unk00; u32 flags; s32 unk08; s32 unk0C; s32 unk10; s32 unk14; s32 unk18; }
-    only these fields are used so far
-src/warpscus.c: Struct8006EDCC: unknown: struct { s32 unk00; u8 unk04[0x10]; s32 unk14; }
-    only these fields are used so far
+src/warpscus.c: func_8006EED0: pointer: (VideoPalette *)item
+    the kind of an item decides its layout
+src/warpscus.c: func_8006EED0: pointer: (VideoFrame *)item
+    the kind of an item decides its layout
+src/warpscus.c: func_8006F118: index: destination += MASK_BITS
+    an empty mask byte skips eight pixels
+src/warpscus.c: func_8006F118: index: destination += MASK_BITS
+    an empty mask byte skips eight pixels
+src/warpscus.c: func_8006F3C4: trick: operation: ALIGN(paletteSize) -> (((size) + VIDEO_ALIGNMENT - 1) & -VIDEO_ALIGNMENT)
+    the next video starts at 16 bytes
+src/warpscus.c: func_8006F3C4: pointer: (u16 *)(video->image + ALIGN(imageSize))
+    the palette lies behind the image
+src/warpscus.c: func_80072194: hardware: STACK_START -> 0x801FFF00
+    end of the memory for the new program
+src/warpscus.c: func_800708C0: pointer: ((u8 *)&header)[i]
+    the game clears every byte of it
