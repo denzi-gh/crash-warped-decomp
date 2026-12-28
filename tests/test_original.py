@@ -87,10 +87,10 @@ class Game(unittest.TestCase):
         self.assertEqual([original.is_longer(0x80060A34, more) for more in (0, 4)], [True, False])
 
     def test_names_of_the_list_are_borders(self):
-        self.assertTrue(original.is_longer(0x800608C0))
-        with mock.patch("original.named_addresses", lambda: {"next": 0x800608C0}):
-            original.labels.cache_clear()
-            self.assertFalse(original.is_longer(0x800608C0))
+        for names, expected in ({}, True), ({"next": 0x800608BC}, False):
+            with self.subTest(names), mock.patch("original.named_addresses", lambda: names):
+                original.labels.cache_clear()
+                self.assertEqual(original.is_longer(0x800608BC), expected)
         original.labels.cache_clear()
 
 
