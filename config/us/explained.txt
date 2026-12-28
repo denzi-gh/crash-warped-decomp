@@ -1,3 +1,5 @@
+include/timer.h: D_8003AE8C: volatile: extern volatile u32 D_8003AE8C
+    the timer interrupt counts it up
 include/pages.h: NOT_FOUND: pointer: ((void *)-10)
     error number in place of an entry
 include/pages.h: NOT_OPEN: pointer: ((void *)-18)

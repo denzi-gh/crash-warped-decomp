@@ -1,5 +1,6 @@
 #include "pages.h"
 #include "psyq.h"
+#include "timer.h"
 
 #define FILE_SECTOR_MASK 0x7FFFFF
 #define FILE_SIZE_MASK 0x1FFFF
@@ -38,7 +39,6 @@ typedef struct {
     s32 unk1C;
 } Struct80061A7C;
 
-extern u32 D_8003AE8C;
 extern s32 D_800608E8;
 extern s32 D_80060A90;
 extern s32 D_80060ABC;
