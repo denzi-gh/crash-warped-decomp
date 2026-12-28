@@ -33,6 +33,8 @@ void *realloc(void *block, size_t size);
 void free(void *block);
 int printf(const char *format, ...);
 char *strcpy(char *destination, const char *source);
+int strncmp(const char *first, const char *second, size_t length);
+int close(int file);
 
 CdlLOC *CdIntToPos(int sector, CdlLOC *position);
 int CdControl(u8 command, u8 *parameters, u8 *result);
