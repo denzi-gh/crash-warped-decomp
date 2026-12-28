@@ -1,3 +1,5 @@
+#include "graphics.h"
+#include "objects.h"
 #include "pages.h"
 #include "psyq.h"
 #include "timer.h"
@@ -26,27 +28,11 @@ typedef struct {
     s32 unk08;
 } DiscFile;
 
-typedef struct {
-    u8 unk00[0x10];
-    struct {
-        u8 unk000[0x2E4];
-        u8 unk2E4[4];
-    } *unk10;
-} Struct80065D5C;
-
-typedef struct {
-    u8 unk00[0x1C];
-    s32 unk1C;
-} Struct80061A7C;
-
 extern s32 D_800608E8;
-extern s32 D_80060A90;
 extern s32 D_80060ABC;
 extern s32 D_80060AC0;
 extern u32 D_80060B90[SOUND_PAGE_COUNT];
 extern s16 D_80060B1C;
-extern Struct80065D5C *D_80065D5C;
-extern Struct80061A7C *D_80061A7C;
 extern s32 D_800691FC;
 extern DiscFile D_8006C4D8[];
 
@@ -76,11 +62,11 @@ void func_80015230(Level *level, s32 top, s32 instrumentSize, s32 pageSize, s32 
 void func_80015468(Level *level, s32 index);
 void func_80016234(s32 levelNumber);
 void func_80016634(s32 flag);
-void func_800181E0(u32 name, s32 flag);
+s32 func_800181E0(u32 name, s32 load);
 void func_80033238(void);
 void func_80035078(u8 *unknown);
 void func_800351EC(void);
-void func_8004C8AC(RECT *rect, u8 *image);
+void func_8004C8AC(RECT *rect, void *image);
 void func_800518D4(u8 *data, s32 size);
 
 s32 func_8001235C(Entry *entry) {
@@ -374,10 +360,10 @@ void func_80012EAC(void) {
     D_80061030.unkA40 = 1;
     while (D_80061030.waitingCount != 0 || D_800691FC >= 0) {
         if (D_80065D5C && D_80060B1C != -1) {
-            func_80035078(D_80065D5C->unk10->unk2E4);
+            func_80035078(((ZoneHeader *)D_80065D5C->items[0])->unk2E4);
         }
         func_80012CBC(-1);
-        if (D_800691FC >= 0 && D_800608E8 != D_80061A7C->unk1C) {
+        if (D_800691FC >= 0 && D_800608E8 != D_80061A78.shown->unk001C) {
             func_80016634(1);
         }
     }
@@ -1193,7 +1179,7 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
         return (s32)SUCCESS;
     }
     D_80060AC0 = -1;
-    D_80060A90 = 0;
+    D_80060A90 = NULL;
     D_80060ABC = levelNumber;
     level->unk000 = 1;
     level->unkA2C = NULL;
