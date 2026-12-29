@@ -29,6 +29,7 @@ CONDITIONS = {
     "||": lambda one, other: bool(one or other),
 }
 OPERATORS = CALCULATIONS | CONDITIONS
+LOGICAL = ("&&", "||")
 SIGNS = {"-": operator.neg, "~": operator.invert, "!": operator.not_}
 CASTS = ("ParenExpr", "ImplicitCastExpr", "CStyleCastExpr", "ConstantExpr")
 SIZES = {"char": 8, "short": 16, "int": 32, "long": 32}
@@ -166,6 +167,8 @@ def shorter(tree, node):
         return []
     signs = [sign for sign in OPERATORS if sign not in ("*", "/", "%") or any(n.operator == sign for n in node.walk())]
     found = list(candidates(parts, length(node), signs))
+    if any(part.operator in LOGICAL for part in node.walk()):
+        found = [candidate for candidate in found if not is_of_conditions(parts, candidate)]
     for given in tries(tree, node, leaves):
         try:
             expected = result(tree, node, given) & 0xFFFFFFFF
@@ -177,6 +180,13 @@ def shorter(tree, node):
         found = [candidate for candidate in found if gives(candidate, numbers, expected)]
     texts = [f"({tree.read(part)})" if is_calculation(inner(part)) else tree.read(part) for part in parts]
     return [f"{texts[n[0]]} {sign} {texts[n[1]]}" if n[1:] else f"{sign}{texts[n[0]]}" for sign, n, _ in found]
+
+
+def is_of_conditions(parts, candidate):
+    """(a < b) == (c < d)"""
+    sign, places, _ = candidate
+    conditions = [inner(parts[place]).operator in (*CONDITIONS, "!") for place in places]
+    return sign not in LOGICAL and len(places) == 2 and all(conditions)
 
 
 def gives(candidate, numbers, expected):

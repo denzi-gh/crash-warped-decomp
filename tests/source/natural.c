@@ -647,3 +647,10 @@ void clear_lines(s32 count) {
     func_8003D2A0(&end[-count], end);
     func_8003D2A0(&D_80061D00[count].start.y, &end->start.y);
 }
+
+s32 one_of_two(ObjectList *list, s32 count) {
+    if (count & 1 && !(list->type == 20 || list->type == 21)) {
+        return func_8003C364(count);
+    }
+    return count;
+}

@@ -361,7 +361,7 @@ def modern_code(text, lines, fill="pattern"):
     found = {}
     for name, body in re.findall(r"^define [^\n]*?@(\w+__\d+)\((.*?)^}", code, re.M | re.S):
         body = re.sub(r"(, )?![\w.]+ !\d+|#\d+|; preds = .*", "", body)
-        body = re.sub(r"\[ [^\]]* \](, \[ [^\]]* \])+", lambda m: ", ".join(sorted(m[0].split("], ["))), body)
+        body = re.sub(r"\[ [^\]]* \](, \[ [^\]]* \])+", lambda m: ", ".join(sorted(re.findall(r"\[ [^\]]* \]", m[0]))), body)
         body = re.sub(r"@[\w.$]+", lambda m: contents.get(m[0], m[0]) if is_shared(m[0]) else m[0], body)
         found[name] = body.replace(name, name.rpartition("__")[0])
     return found
@@ -469,4 +469,4 @@ def is_harmless(tree, change):
         leaf.macro or leaf.refers_to.get("kind") == "EnumConstantDecl" for leaf in node.walk()
     )
     always = "constant", "copy", "macro loop", "case", "array"
-    return change.kind in always or change.kind in ("operation", "condition") and from_macro
+    return change.kind in always or change.kind == "operation" and from_macro

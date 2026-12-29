@@ -1,6 +1,7 @@
 """Forbidden and questionable C code."""
 import re
 from dataclasses import dataclass, replace
+from itertools import takewhile
 
 from c_tree import bare, code_of, outermost, squeezed
 from c_variables import STEPS, is_assignment, is_statement, is_void_cast, variables_at
@@ -39,6 +40,7 @@ QUESTIONABLE = {
     "prototype": "function without parameter list",
     "unknown": "struct with unknown fields",
     "number": "variable with a number for a name",
+    "double": "same statements before the same end",
 }
 
 REGISTER = r"(v[01]|a[0-3]|t\d|s[0-8]|k[01]|f\d+|zero|at|ra|gp|sp|fp|hi|lo)"
@@ -72,6 +74,15 @@ UNKNOWN_NAMES = re.compile(
 LOOPS = ("WhileStmt", "DoStmt", "ForStmt")
 CONDITIONS = {"IfStmt": 0, "SwitchStmt": 0, "WhileStmt": 0, "ConditionalOperator": 0, "DoStmt": 1, "ForStmt": 2}
 EXTENSIONS = ("StmtExpr", "AddrLabelExpr", "IndirectGotoStmt", "BinaryConditionalOperator", "CompoundLiteralExpr")
+DOUBLED = 2  # before the same end
+LABELS = ("CaseStmt", "DefaultStmt", "LabelStmt")
+LEFT_AWAY = {"FunctionDecl": "return", "SwitchStmt": "break", **dict.fromkeys(LOOPS, "continue")}
+ENDS = {
+    "ReturnStmt": ("FunctionDecl",),
+    "GotoStmt": ("FunctionDecl",),
+    "BreakStmt": ("SwitchStmt", *LOOPS),
+    "ContinueStmt": LOOPS,
+}
 COMPARISONS = ("==", "!=", "<", ">", "<=", ">=")
 TEXTS = ("char", "void")
 BYTES = (*TEXTS, "signed char", "unsigned char")
@@ -751,6 +762,106 @@ def names(tree, node):
             yield "number", node
 
 
+@dataclass
+class Way:
+    """Statements that lead to an end."""
+
+    statements: list
+    end: tuple  # what it leaves and how
+    is_written: bool = False
+
+
+def ways_out(tree, function):
+    for block in function.walk():
+        if block.kind == "CompoundStmt":
+            statements = []
+            for statement in real_statements(tree, block.children):
+                if statement.kind in ENDS:
+                    yield Way(statements, end_at(tree, statement), is_written=True)
+                    statements = []
+                else:
+                    statements.append(statement)
+            yield Way(statements, end_behind(tree, block))
+
+
+def real_statements(tree, nodes):
+    for node in nodes:
+        while node.kind in LABELS:
+            node = node.children[-1]
+        if node.kind != "NullStmt" and not is_nothing(tree, node):
+            yield node
+
+
+def end_at(tree, end):
+    """Without brackets around the result."""
+    left = next(parent for parent in end.parents() if parent.kind in ENDS[end.kind])
+    if end.kind == "ReturnStmt" and end.children:
+        return left, "return" + squeezed(tree.read(bare(end.children[0])))
+    return left, squeezed(tree.read(end))
+
+
+def end_behind(tree, block):
+    """The next thing after this block."""
+    around = block.parent
+    while around.kind in ("IfStmt", *LABELS):
+        block, around = around, around.parent
+    if around.kind in LEFT_AWAY:
+        return around, LEFT_AWAY[around.kind]
+    if around.kind != "CompoundStmt":
+        return None
+    behind = next(real_statements(tree, around.children[around.children.index(block) + 1 :]), None)
+    if behind:
+        return end_at(tree, behind) if behind.kind in ENDS else None
+    return end_behind(tree, around)
+
+
+def size_of(statement):
+    """A block counts as what it contains."""
+    blocks = [part for part in statement.walk() if part.kind == "CompoundStmt"]
+    inside = [part for block in blocks for part in block.children]
+    return max(1, len([part for part in inside if not any(block in part.walk() for block in blocks)]))
+
+
+def doubles(tree, node):
+    if node.kind != "FunctionDecl":
+        return
+    ways = sorted((way for way in ways_out(tree, node) if way.statements and way.end), key=place_of)
+    found = []
+    for number, way in enumerate(ways):
+        others = [other for other in ways[:number] if other.end == way.end and not are_branches(way, other)]
+        longest = max((same_end(tree, way.statements, other.statements) for other in others), key=len, default=[])
+        if sum(map(size_of, longest)) >= DOUBLED:
+            found.append(all_of(longest))
+    for part in found:
+        if not any(other is not part and other.start <= part.start and part.end <= other.end for other in found):
+            yield "double", part
+
+
+def place_of(way):
+    return way.statements[-1].start
+
+
+def are_branches(way, other):
+    """Both go on behind the same if."""
+    around = list(other.statements[0].parents())
+    shared = next(parent for parent in way.statements[0].parents() if parent in around)
+    return shared.kind == "IfStmt" and not (way.is_written or other.is_written)
+
+
+def same_end(tree, statements, other):
+    pairs = zip(reversed(statements), reversed(other))
+    same_ones = takewhile(lambda pair: squeezed(tree.read(pair[0])) == squeezed(tree.read(pair[1])), pairs)
+    return [statement for statement, _ in same_ones][::-1]
+
+
+def all_of(statements):
+    """One place for all of them."""
+    first, last = statements[0], statements[-1]
+    file, start, _ = first.written
+    written = file, start, last.written[2]
+    return replace(first, end=last.end, written=written, spelled=written, macro=None)
+
+
 # Variables
 
 
@@ -797,6 +908,7 @@ RULES = (
     sizes,
     prototypes,
     names,
+    doubles,
     variables,
 )
 

@@ -72,10 +72,13 @@ def owner_of(tree, node):
 
 def finding_at(tree, rule, node, more=""):
     macro, text = node.macro, more + tree.shown(node)
-    if macro and macro.is_library:
+    if macro and macro.is_library and rule not in leave_out.QUESTIONABLE:
         return Finding(macro.file.as_posix(), macro.line, 0, macro.name, rule, shortened(f"{more}{macro.body}"))
     file, line = node.place
-    text += f" -> {macro.body}" if macro else ""
+    if macro:
+        name = re.match(r"\w*", tree.shown(node))[0]
+        others = [other for other in tree.macros if other.name == name != macro.name]
+        text += f" -> {[*others, macro][0].body}"
     return Finding(file.as_posix(), line, node.written[1], owner_of(tree, node), rule, shortened(text))
 
 

@@ -172,6 +172,8 @@ src/warpscus.c: func_8006F3C4: trick: operation: ALIGN(paletteSize) -> (((size) 
     the next video starts at 16 bytes
 src/warpscus.c: func_8006F3C4: pointer: (u16 *)(video->image + ALIGN(imageSize))
     the palette lies behind the image
+src/warpscus.c: func_8006FCAC: double: func_80071500(CARD_FAILED); func_800715B4(CARD_STATE_IDLE)
+    when the time is over it ends like a new card
 src/warpscus.c: func_80072194: hardware: STACK_START -> 0x801FFF00
     end of the memory for the new program
 src/warpscus.c: func_800708C0: pointer: ((u8 *)&header)[i]

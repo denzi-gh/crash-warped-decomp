@@ -43,7 +43,7 @@ it is there for.
 | two changes of one variable, up to four statements apart | nothing, or one operand of the first value |
 | condition, comparison | always true, always false, the first eight cases of a `switch` |
 | loop | one round |
-| calculation | one of its operands, 0, a shorter calculation of up to eight parts with the same result |
+| calculation | one of its operands, 0, a shorter calculation of up to eight parts with the same result; conditions with `&&` or `\|\|` are not compared with each other, such as `(a < b) == (c < d)` |
 | `i[array]`, `(&x)[0]`, `(array + 1)[i - 1]` | the usual way to write it |
 | cast | its value |
 | variable that is a constant or a copy, also for a while | its value |
@@ -76,6 +76,7 @@ A shorter calculation is found by trying one hundred sets of numbers. The modern
 | left out | `trick`, `superfluous`, `constant`, `copy` |
 | memory | `pointer`, `index`, `size`, `hardware`, `union`, `unknown`, `rest`, `casts` |
 | control | `goto`, `switch`, `option`, `block`, `comma`, `assignment`, `truth` |
+| doubled | `double` |
 | variables | `register`, `volatile`, `const`, `unread`, `number`, `void` |
 | compiler | `extension`, `prototype`, `warning` (`-Wall -W` of Sony's compiler) |
 
@@ -107,7 +108,7 @@ Every rule applies after macros are replaced.
 | Macro | Reported |
 | --- | --- |
 | in a file of `src` | at every use, `NAME(x) -> its text` |
-| in a folder `include`, such as Sony's headers | once, at its definition; `offset` is only `pointer` there, unless the number comes from the game |
+| in a folder `include`, such as Sony's headers | once, at its definition, but at every use if it is there without a meaning; `offset` is only `pointer` there, unless the number comes from the game |
 | `#define TRACE(text) ((void)0)`, switched off | not at all |
 | `do { ... } while (0)` around several statements | only if the bytes change without it |
 | `(on) ? a : b`, used with a constant | not at all |
@@ -129,16 +130,18 @@ Every rule applies after macros are replaced.
 | an index that is no constant and points behind an array, such as `end[count]` or `table[count + 4]` | `end[-count]` is natural |
 | address of a variable or function in a local variable | shortens long names |
 | arrays that are larger than needed or only used through a pointer | nobody knows the original size |
-| several same statements at the end of both branches | often written like this |
+| one same statement before two ways out of the same place, or any number at the end of both branches of one `if` that go on behind it | often written like this |
+| same statements before two different ends, such as `return 1` and `return 2`, or `break` and the `return` behind it | the difference can be the reason |
+| doubled code with one changed statement in it | too many combinations |
 | more local variables than needed, one variable for two purposes, inner variables with the name of an outer one | matter of style |
 | a pointer that starts behind its table, `next = list + 1; next[i - 1]` | useful in some loops |
-| a `case` with the same code as `default`, unused `...`, loops written out | could be natural |
+| a `case` with the same statement as `default`, unused `...`, loops written out | could be natural |
 | names and comments without a meaning, such as `pad` or `dummy` | only a reader notices |
 
 ## Does it work?
 
 | Test | Result |
 | --- | --- |
-| about 570 planted findings on 520 lines in `tests/source` | each is found in its line, nothing else is reported |
+| about 600 planted findings on 550 lines in `tests/source` | each is found in its line, nothing else is reported |
 | about 80 natural functions in `natural.c` | nothing forbidden |
 | 42 functions of the compiler proof | nothing forbidden, 8 of 38 files need reasons |

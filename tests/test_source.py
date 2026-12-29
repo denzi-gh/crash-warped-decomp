@@ -338,6 +338,33 @@ class Explanations(Project):
         self.expect("include/tile.h:2: setcode: pointer: (((Tile *)(p))->code = (u8)(_code))\n")
         self.expect("1 files, 3 problems, 0 explained")
 
+    def test_left_out_macros_of_the_library_need_every_reason(self):
+        (self.folder / "include").mkdir()
+        self.write("include/tile.h", "#define IS_FULL(list) ((list)->type == 20 || (list)->type == 21)\n")
+        code = '#include "tile.h"\nvoid NAME(ObjectList *list) {\n    if (IS_FULL(list)) {\n        if (IS_FULL(list)) {\n'
+        code += "            list->type = 1;\n        }\n    }\n}\n"
+        reason = "superfluous: condition: IS_FULL(list) -> ((list)->type == 20 || (list)->type == 21)"
+        self.write("src/one.c", START + code.replace("NAME", "one"))
+        self.expect(f"src/one.c:6: one: {reason}\n")
+        self.explain(f"src/one.c: one: {reason}\n    asks again after the list\n" * 2, "0 problems", 0)
+        self.write("src/two.c", START + code.replace("NAME", "two"))
+        self.expect(f"src/two.c:6: two: {reason}\n")
+
+    def test_all_doubled_statements_are_shown(self):
+        same = "        list->type = 1;\n        list->first = NULL;\n        return;\n    }\n"
+        code = f"void one(ObjectList *list) {{\n    if (list->type == 3) {{\n{same}    if (list->type > 9) {{\n{same}"
+        self.write("src/one.c", f"{START}{code}    list->type = 2;\n}}\n")
+        self.expect("src/one.c:10: one: double: list->type = 1; list->first = NULL\n")
+
+    def test_macros_are_shown_as_written(self):
+        full = "#define IS_FULL(list) ((list)->type == 20)\n#define CAN_FREE(list) (IS_FULL(list))\n"
+        twice = "    if (CAN_FREE(list)) {\n        if (CAN_FREE(list)) {\n            list->type = 1;\n        }\n    }\n"
+        self.write("src/one.c", f"{START}{full}void one(ObjectList *list) {{\n{twice}}}\n")
+        self.expect("src/one.c:7: one: superfluous: condition: CAN_FREE(list) -> (IS_FULL(list))\n")
+        again = "#undef CAN_FREE\n#define CAN_FREE(list) ((list)->type == 9)\n"
+        self.write("src/one.c", f"{START}{full}{again}void one(ObjectList *list) {{\n{twice}}}\n")
+        self.expect("one: superfluous: condition: CAN_FREE(list) -> ((list)->type == 9)\n")
+
     def test_other_spelling_of_the_path(self):
         self.write("config/us/explained.txt", EXPLAINED)
         for path in self.folder / "src/one.c", "config/../src/one.c":
