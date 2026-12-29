@@ -296,14 +296,8 @@ s32 func_80012B00(Page *page) {
     if (D_80061030.unkA2C == page) {
         D_80061030.unkA2C = NULL;
     }
-    if (!IS_LOADED(page)) {
-        page->state = STATE_FREE;
-        page->users = 0;
-        page->temporaryUsers = 0;
-        return (s32)SUCCESS;
-    }
-    header = (PageHeader *)page->data;
-    if (header->kind == CONTENT_TEXTURE || header->kind == CONTENT_SOUND_3 || header->kind == CONTENT_SOUND_4) {
+    if (!IS_LOADED(page) || ((PageHeader *)page->data)->kind == CONTENT_TEXTURE
+        || ((PageHeader *)page->data)->kind == CONTENT_SOUND_3 || ((PageHeader *)page->data)->kind == CONTENT_SOUND_4) {
         if (IS_LOADED(page)) {
             D_80061030.pagesByNumber[page->number >> 1] = NOT_OPEN;
         }
@@ -312,6 +306,7 @@ s32 func_80012B00(Page *page) {
         page->temporaryUsers = 0;
         return (s32)SUCCESS;
     }
+    header = (PageHeader *)page->data;
     place = D_80061030.buckets[BUCKET(header->entries[0]->name)];
     number = page->number;
     for (i = 0; i < ((PageHeader *)page->data)->entryCount; i++) {
