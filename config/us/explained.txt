@@ -6,6 +6,126 @@ include/pages.h: SUCCESS: pointer: ((void *)-255)
     the game compares pages with this result
 include/pages.h: EntryReference: union: union { u32 name; /* always odd */ EntryPlace *place; }
     the game replaces the name by its place
+include/pages.h: IS_LOADED: trick: condition: ((page)->state == STATE_LOADED || (page)->state == STATE_LEFT_OVER)
+    only loaded pages sit in the table
+include/pages.h: SOUND_ID: pointer: ((Entry *)((address) << 2 | 0xC0000002))
+    a sound in memory stands for its entry
+include/pages.h: LevelFileEnd: unknown: struct { s32 unk00; u8 unk04[0x2D8]; u8 unk2DC[1][24]; }
+    only its size is used so far
+src/game/8001235C.c: Struct80065D5C: unknown: struct { u8 unk00[0x10]; struct { u8 unk000[0x2E4]; u8 unk2E4[4]; } *unk10; }
+    only this field is used so far
+src/game/8001235C.c: Struct80065D5C: unknown: struct { u8 unk000[0x2E4]; u8 unk2E4[4]; }
+    only this field is used so far
+src/game/8001235C.c: Struct80061A7C: unknown: struct { u8 unk00[0x1C]; s32 unk1C; }
+    only this field is used so far
+src/game/8001235C.c: D_8006C4D8: size: extern DiscFile D_8006C4D8[]
+    number of disc files not known yet
+src/game/8001235C.c: func_8001242C: pointer: (u8 *)NO_MEMORY
+    error number in place of a buffer
+src/game/8001235C.c: func_8001242C: goto: goto retry
+    a failed read starts over
+src/game/8001235C.c: func_8001242C: goto: goto retry
+    a failed read starts over
+src/game/8001235C.c: func_8001242C: warning: control reaches end of non-void function: }
+    reading from the PC is not in this build
+src/game/8001235C.c: func_80012588: casts: entry = (Entry *)((u8 *)header + (s32)entries[i])
+    offsets in the page become pointers
+src/game/8001235C.c: func_80012588: pointer: (Entry *)((u8 *)header + (s32)entries[i])
+    offsets in the page become pointers
+src/game/8001235C.c: func_80012588: pointer: (u8 *)entry + (s32)items[j]
+    offsets in the page become pointers
+src/game/8001235C.c: func_80012588: casts: entries[count] = (Entry *)((u8 *)header + (s32)entries[count])
+    offsets in the page become pointers
+src/game/8001235C.c: func_80012588: pointer: (Entry *)((u8 *)header + (s32)entries[count])
+    offsets in the page become pointers
+src/game/8001235C.c: func_800126D0: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800126D0: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800126D0: pointer: (Entry *)texture->unk1C
+    a loaded texture stands for its entry
+src/game/8001235C.c: func_800126D0: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800126D0: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_80012B00: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_80012B00: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_80012B00: pointer: (Entry *)number
+    the place gets its page number back
+src/game/8001235C.c: func_80012B00: trick: statement: return (s32)SUCCESS
+    every way out reports success
+src/game/8001235C.c: func_80012CBC: warning: `bestNumber' might be used uninitialized in this function: s32 bestNumber;
+    only read once a page was found
+src/game/8001235C.c: func_80013050: goto: goto retry
+    a failed read starts over
+src/game/8001235C.c: func_80013050: goto: goto retry
+    a failed read starts over
+src/game/8001235C.c: func_80013050: goto: goto retry
+    a failed read starts over
+src/game/8001235C.c: func_800131CC: trick: first value: s32 savings = 0
+    compressed pages are switched off
+src/game/8001235C.c: func_800131CC: constant: constant: s32 compressed
+    compressed pages are switched off
+src/game/8001235C.c: func_800131CC: warning: `last' might be used uninitialized in this function: Page *last;
+    only read after the first page
+src/game/8001235C.c: func_800131CC: trick: statement: if (compressed) { savings += PAGE_SECTORS - COMPRESSED_SECTORS(D_80061030.file->#1fe1a969
+    compressed pages are switched off
+src/game/8001235C.c: func_800131CC: trick: condition: compressed
+    compressed pages are switched off
+src/game/8001235C.c: func_800131CC: trick: statement: page->unk10 = (u16 *)(page->data + (COMPRESSED_SECTORS(D_80061030.file->unk420[p#c77f0683
+    compressed pages are switched off
+src/game/8001235C.c: func_800131CC: pointer: (u16 *)(page->data + (COMPRESSED_SECTORS(D_80061030.file->unk420[page->number >> 1]) + page#3abf8df8
+    the marker sits behind the read sectors
+src/game/8001235C.c: func_800132F8: goto: goto again
+    the new state is handled at once
+src/game/8001235C.c: func_800132F8: goto: goto read
+    a finished part goes on as read
+src/game/8001235C.c: func_800132F8: goto: goto retry
+    a failed read starts over
+src/game/8001235C.c: func_800132F8: goto: goto again
+    the new state is handled at once
+src/game/8001235C.c: func_800132F8: goto: goto again
+    the new state is handled at once
+src/game/8001235C.c: func_800132F8: goto: goto again
+    the new state is handled at once
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: pointer: (SoundHeader *)header->entries[0]->items[0]
+    the first item is the sound header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: pointer: (SoundHeader *)header->entries[0]->items[0]
+    the first item is the sound header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800137AC: warning: `bestCount' might be used uninitialized in this function: s32 bestCount;
+    only read once a run was found
+src/game/8001235C.c: func_800137AC: warning: `bestSum' might be used uninitialized in this function: u32 bestSum;
+    only read once a run was found
+src/game/8001235C.c: func_800137AC: trick: shorter as bestCount <= j: bestCount < j + 1
+    compares the run length set below
+src/game/8001235C.c: func_800137AC: trick: statement: return -1
+    no run of free pages
+src/game/8001235C.c: func_80013A30: pointer: (Entry *)D_80060D70[index].number
+    the place gets its page number back
+src/game/8001235C.c: func_80013D04: pointer: (Page *)NO_FREE_PAGE
+    error number in place of a page
+src/game/8001235C.c: func_80014BC8: pointer: (LevelFileEnd *)&level->file->places[level->file->entryCount]
+    level data follows the last place
+src/game/8001235C.c: func_80014BC8: pointer: (Entry *)D_80060D70[i].unk1C
+    a loaded texture stands for its entry
+src/game/8001235C.c: func_80014BC8: trick: statement: pageSize = PAGE_SIZE
+    each level sets both values
+src/game/8001235C.c: func_80014BC8: trick: statement: pageSize = PAGE_SIZE
+    each level sets both values
+src/game/8001235C.c: func_80014BC8: trick: statement: return (s32)SUCCESS
+    every way out reports success
+src/game/8001235C.c: func_80015110: trick: statement: return (s32)SUCCESS
+    every way out reports success
 src/game/80028D8C.c: func_80031CF0: rest: Vector delta
     distance on the ground, height does not count
 src/game/80028D8C.c: func_80031D4C: rest: Vector delta

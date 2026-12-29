@@ -6,32 +6,6 @@
 #define DIGIT_MASK 0x3F
 #define BLANK_DIGIT 0x3E
 
-/* names from D_8005BC98 */
-enum {
-    KIND_NONE,
-    KIND_SVTX,
-    KIND_TGEO,
-    KIND_WGEO,
-    KIND_SLST,
-    KIND_TPAG,
-    KIND_LDAT,
-    KIND_ZDAT,
-    KIND_CPAT,
-    KIND_BINF,
-    KIND_OPAT,
-    KIND_GOOL,
-    KIND_ADIO,
-    KIND_MIDI,
-    KIND_INST,
-    KIND_VCOL,
-    KIND_LINK,
-    KIND_RAWD,
-    KIND_IPAL,
-    KIND_PBAK,
-    KIND_SDIO,
-    KIND_VIDO
-};
-
 typedef struct {
     u8 unk00[0x18];
     void (*transformTriangle)(void);
