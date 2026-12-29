@@ -1,3 +1,5 @@
+include/timer.h: D_8003AE8C: volatile: extern volatile u32 D_8003AE8C
+    the timer interrupt counts it up
 include/pages.h: NOT_FOUND: pointer: ((void *)-10)
     error number in place of an entry
 include/pages.h: NOT_OPEN: pointer: ((void *)-18)
@@ -130,3 +132,7 @@ src/game/80028D8C.c: func_80031CF0: rest: Vector delta
     distance on the ground, height does not count
 src/game/80028D8C.c: func_80031D4C: rest: Vector delta
     distance on the ground, height does not count
+src/warpscus.c: Struct80060908: unknown: struct { s32 unk00; u32 flags; s32 unk08; s32 unk0C; s32 unk10; s32 unk14; s32 unk18; }
+    only these fields are used so far
+src/warpscus.c: Struct8006EDCC: unknown: struct { s32 unk00; u8 unk04[0x10]; s32 unk14; }
+    only these fields are used so far
