@@ -6,6 +6,9 @@
 
 #define EVENT_REMOVING 0x1A00
 
+#define STATE_NONE 0xFF
+#define STATE_IS_EVENT 0x8000
+
 #define ONE 0x1000
 #define FRACTION_BITS 12
 
@@ -96,7 +99,22 @@ typedef struct {
     s32 unk8;
 } Struct80067A38;
 
+typedef struct {
+    u32 programs;
+    Object *object;
+    Object *found;
+    s32 distance;
+    s32 event;
+} NearestSearch;
+
+/* fifth item of KIND_GOOL */
+typedef struct {
+    u32 blocked;
+    u8 unk04[0xC];
+} ProgramState;
+
 extern u8 D_8005F408;
+extern s32 D_8006087C;
 extern s32 D_800608A4;
 extern s32 D_80060ABC;
 extern Struct80065BC8 D_80065BC8;
@@ -118,8 +136,12 @@ s32 func_80018088(Entry *entry, s32 load, u32 name, s32 textureCount, Texture *t
 void func_8001832C(s32 kind, void *header, s32 index, RECT *rect);
 void func_80018DA8(Transform *transform);
 Entry *func_80019090(Texture *texture, EntryReference *pages);
+s32 func_8001A5C8(Object *object, s32 program, s32 kind, s32 count, s32 *arguments, s32 unknown);
 s32 func_8001A844(Object *object, s32 notify);
+s32 func_8001AA78(Object *object, s32 unknown);
 void func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
+s32 func_8001E42C(Object *object, s32 state, s32 count, s32 *arguments);
+s32 func_80031A54(Vector *a, Vector *b);
 u32 *func_80032710(void *properties, s32 id, s32 position, s32 unknown, s32 *count, s32 unknown2, s32 *unknown3,
                    s32 unknown4, Property **property);
 void func_800334D0(Object *object);
@@ -687,11 +709,103 @@ Object *func_80019AAC(Object *object, s32 id) {
     return NULL;
 }
 
+s32 func_80019ACC(Object *object, NearestSearch *search) {
+    Entry *program;
+    s32 distance;
+    s32 argument;
+    u32 state;
+    u32 status;
+    u32 blocked;
+
+    if (object == search->object) {
+        return 0;
+    }
+    if (!(1 << (((ProgramHeader *)object->program->items[0])->unk04 >> 8) & search->programs)) {
+        return 0;
+    }
+    distance = func_80031A54(&object->transform.position, &search->object->transform.position);
+    if (distance >= search->distance) {
+        return 0;
+    }
+    if (search->event != 0xFF) {
+        program = object->program;
+        state = ((u16 *)program->items[3])[search->event >> 8];
+        if (state == STATE_NONE) {
+            status = object->statusC;
+            if ((search->event == 0x300 && !(object->unk108 >= 2 && object->unk108 <= 4) && !(status & 2))
+                || (search->event == 0xA00 && !(object->stateFlags & 0x200))
+                || (search->event == 0x1D00 && !(object->stateFlags & 0x800000))) {
+                state = 0xFE;
+            } else {
+                return 0;
+            }
+        } else {
+            if (!(state & STATE_IS_EVENT)) {
+                blocked = ((ProgramState *)program->items[4])[state].blocked;
+                status = object->statusC;
+                if (blocked & (object->unk108 >= 2 && object->unk108 <= 4 ? status | 0x402 : status)) {
+                    return 0;
+                }
+            }
+            if (state & STATE_IS_EVENT && search->event == 0xF00) {
+                argument = 0x100;
+                object->unk05C = search->object;
+                func_8001E42C(object, state, 1, &argument);
+                if (!search->object->unk0D8) {
+                    return 0;
+                }
+            }
+        }
+    } else {
+        state = 0xFE;
+    }
+    if (state != STATE_NONE) {
+        search->found = object;
+        search->distance = distance;
+    }
+    return 0;
+}
+
 Object *func_80019CC0(Object *object, s32 flags) {
     if (object->stateFlags & flags) {
         return object;
     }
     return NULL;
+}
+
+Object *func_8001A42C(Object *parent, s32 program, s32 kind, s32 count, s32 *arguments, s32 isNeeded) {
+    Object *object;
+    Object *found;
+    s32 result;
+    s32 i;
+
+    if (program == 0 && kind == 0) {
+        object = D_80068E98.unk000;
+        D_80060A90 = object;
+    } else {
+    retry:
+        object = FIRST_CHILD(LIST(freeObjects));
+        if (!object && isNeeded) {
+            for (i = OBJECT_LIST_COUNT - 1; i >= 0; i--) {
+                found = func_80019844(LIST(lists[i]), func_80019CC0, D_8006087C ? 0x420000 : 0x20000);
+                if (found) {
+                    func_8001AA78(found, 0);
+                    goto retry;
+                }
+            }
+        }
+    }
+    if (object) {
+        func_8001962C(object, parent);
+        object->unk004 = 3;
+        result = func_8001A5C8(object, program, kind, count, arguments, 0);
+        memset(&object->colors, 0, sizeof(object->colors));
+        if (IS_ERROR(result)) {
+            return (Object *)result;
+        }
+        return object;
+    }
+    return NO_FREE_OBJECT;
 }
 
 s32 func_8001A844(Object *object, s32 notify) {

@@ -63,6 +63,30 @@ typedef struct DIRENTRY {
     char system[4];
 } DIRENTRY;
 
+typedef struct {
+    u8 prior;
+    u8 mode;
+    u8 vol;
+    u8 pan;
+    u8 center;
+    u8 shift;
+    u8 min;
+    u8 max;
+    u8 vibW;
+    u8 vibT;
+    u8 porW;
+    u8 porT;
+    u8 pbmin;
+    u8 pbmax;
+    u8 reserved1;
+    u8 reserved2;
+    u16 adsr1;
+    u16 adsr2;
+    s16 prog;
+    s16 vag;
+    s16 reserved[4];
+} VagAtr;
+
 #define O_RDONLY 1
 #define O_WRONLY 2
 #define O_CREAT 0x200
@@ -81,6 +105,7 @@ int printf(const char *format, ...);
 int sprintf(char *buffer, const char *format, ...);
 char *strcpy(char *destination, const char *source);
 char *strcat(char *destination, const char *source);
+size_t strlen(const char *text);
 int strcmp(const char *first, const char *second);
 int strncmp(const char *first, const char *second, size_t length);
 void *memcpy(void *destination, const void *source, size_t size);

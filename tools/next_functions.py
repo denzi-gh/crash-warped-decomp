@@ -44,9 +44,9 @@ def main():
         found = sorted((c for c in candidates() if args.file in c[1]), key=lambda c: (c[2] + 10 * c[3], c[0]))
     except Unreadable as error:
         sys.exit(f"{error.place[0]}:{error.place[1]}: {error}")
-    print(f"{'function':16}{'file':24}{'instructions':>12}{'unknown names':>15}")
+    print(f"{'function':24}{'file':24}{'instructions':>12}{'unknown names':>15}")
     for name, unit, instructions, unknown in found[: args.count]:
-        print(f"{name:16}{unit:24}{instructions:>12}{unknown:>15}")
+        print(f"{name:24}{unit:24}{instructions:>12}{unknown:>15}")
     print(f"{len(found)} open functions")
 
 
