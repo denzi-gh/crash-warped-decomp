@@ -22,6 +22,7 @@
 #define NOT_OPEN ((void *)-18)
 #define SUCCESS ((void *)-255)
 #define IS_ERROR(pointer) ((s32)(pointer) > (s32)SUCCESS)
+#define DONE -255
 
 #define NO_FREE_PAGE -12
 #define NO_MEMORY -15
@@ -119,6 +120,16 @@ typedef struct {
     s32 size;
 } SoundHeader;
 
+/* files of a level */
+typedef struct {
+    u32 sector : 23;
+    u32 unk00 : 9;
+    u32 size : 17;
+    u32 unk04 : 15;
+    u32 pagesSector : 24;
+    u32 unk08 : 8;
+} DiscFile;
+
 typedef struct {
     char name[8];
     void (*unk08)(void);
@@ -163,7 +174,9 @@ typedef struct Page {
 
 typedef struct {
     s32 unk00;
-    u8 unk04[0x2D8];
+    s32 unk04;
+    s32 levelNumber;
+    u8 unk0C[0x2D0];
     u8 unk2DC[1][24];
 } LevelFileEnd;
 
@@ -206,5 +219,6 @@ extern EntryKind D_8005BC98[KIND_COUNT];
 extern Page D_80060BB8[SOUND_PAGE_COUNT];
 extern Page D_80060D70[TEXTURE_PAGE_COUNT];
 extern Level D_80061030;
+extern DiscFile D_8006C4D8[64];
 
 #endif

@@ -38,7 +38,7 @@ Crash 1 has the same tree with `parent`, `sibling` and `children`, and the same 
 | Name | Evidence |
 | --- | --- |
 | `ZoneHeader.neighbors` | names of entries, func_8001AAC8 opens each of them. Eight, because 0x80022250 reads another field right behind |
-| D_80065D60 | func_800215E8 stores a zone there, func_8001A9A8 compares it with -1 |
+| `D_80065C90.unk0D0` | func_800215E8 stores a zone there, func_8001A9A8 compares it with -1 |
 | D_80067A38 | up to 86 rows, func_8001ACAC adds them. `object` is the object created or found for the row, func_8001AE64 |
 
 ## Draw buffers

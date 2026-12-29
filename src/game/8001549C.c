@@ -1,9 +1,8 @@
 #include "graphics.h"
+#include "level.h"
 #include "objects.h"
 #include "pages.h"
 #include "psyq.h"
-
-#define DONE -255 /* SUCCESS of pages.h */
 
 #define EVENT_REMOVING 0x1A00
 
@@ -45,21 +44,6 @@ typedef struct {
         u8 unk4D;
     } controllers[2];
 } Struct80065BC8;
-
-typedef struct {
-    Vector position;
-    Vector rotation;
-    Vector scale;
-} Transform;
-
-typedef struct {
-    u8 unk00[0x60];
-    Transform transform;
-    u8 unk84[0x24];
-    s32 unkA8;
-    u8 unkAC[0x18];
-    s32 unkC4;
-} Struct80065C90;
 
 typedef struct {
     u32 next : 24;
@@ -117,10 +101,7 @@ extern s32 D_800608A4;
 extern s32 D_80060ABC;
 extern Struct80065BC8 D_80065BC8;
 extern MATRIX D_80065C70;
-extern Struct80065C90 D_80065C90;
-extern Entry *D_80065D60;
 extern Struct80067A38 D_80067A38[86];
-extern u32 D_8006B688[784];
 
 s32 D_800608E8 = 0;
 s32 D_80060A8C;
@@ -140,7 +121,7 @@ Entry *func_80019090(Texture *texture, EntryReference *pages);
 s32 func_8001A844(Object *object, s32 notify);
 void func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
 u32 *func_80032710(void *properties, s32 id, s32 position, s32 unknown, s32 *count, s32 unknown2, s32 *unknown3,
-                   s32 unknown4, s32 unknown5);
+                   s32 unknown4, Property **property);
 void func_800334D0(Object *object);
 void func_8003AC44(u32 *ordering, s32 count);
 void func_80048E68(void);
@@ -516,8 +497,8 @@ void func_800188EC(void) {
     Transform *transform;
 
     D_80065C70.t[0] = D_80065C70.t[1] = D_80065C70.t[2] = 0;
-    D_80065C90.unkC4 = 288;
-    func_8004F724(D_80065C90.unkC4);
+    D_80065C90.unk0C4 = 288;
+    func_8004F724(D_80065C90.unk0C4);
     func_8004F704(0, 0);
     transform = &D_80065C90.transform;
     func_80018DA8(transform);
@@ -527,7 +508,7 @@ void func_800188EC(void) {
     transform->rotation.x = 0;
     transform->rotation.y = 0;
     transform->rotation.z = 0;
-    D_80065C90.unkA8 = 0;
+    D_80065C90.unk0A8 = 0;
     D_80068E98.unk110 = 0;
     D_80068E98.unk114 = 0;
 }
@@ -707,7 +688,7 @@ Object *func_80019AAC(Object *object, s32 id) {
 }
 
 Object *func_80019CC0(Object *object, s32 flags) {
-    if (object->unk100 & flags) {
+    if (object->stateFlags & flags) {
         return object;
     }
     return NULL;
@@ -750,18 +731,18 @@ s32 func_8001A9A8(Object *object, Entry *zone) {
     if (object->id != 0) {
         return DONE;
     }
-    if (object->type == OBJECT_FREE || object->zone != zone || object->unkAC & 0x1000000
-        || object->unk100 & 0x10000) {
+    if (object->type == OBJECT_FREE || object->zone != zone || object->statusB & 0x1000000
+        || object->stateFlags & 0x10000) {
         return DONE;
     }
     func_8001DB38(NULL, object, EVENT_REMOVING, 0, NULL);
-    if (object->zone == zone || D_80065D60 == (Entry *)-1) {
+    if (object->zone == zone || D_80065C90.unk0D0 == (Entry *)-1) {
         return func_8001A844(object, 0);
     }
     return DONE;
 }
 
-s32 func_8001AA78(Object *object) {
+s32 func_8001AA78(Object *object, s32 unknown) {
     return func_8001A844(object, 1);
 }
 
@@ -773,8 +754,8 @@ void func_8001AAC8(void) {
     ZoneHeader *header;
     s32 i;
 
-    if (D_80065D5C) {
-        header = (ZoneHeader *)D_80065D5C->items[0];
+    if (D_80065C90.zone) {
+        header = (ZoneHeader *)D_80065C90.zone->items[0];
         for (i = 0; i < header->neighborCount; i++) {
             if (func_8001440C(&header->neighbors[i], 0)) {
                 func_8001AA98(func_800142B4(&header->neighbors[i], OPEN_AND_WAIT, 0));
@@ -831,11 +812,11 @@ void func_8001AD68(void *properties, s32 position, s32 direction) {
     u32 *values;
 
     values = func_80032710(properties, direction == 2 ? 0x13B : 0x13C, direction == 2 ? position - 0x100 : position + 0x100,
-                           0, &count, 1, NULL, 0, 0);
+                           0, &count, 1, NULL, 0, NULL);
     if (values && count) {
         func_8001ACAC(0x13B, values, count);
     }
-    values = func_80032710(properties, direction == 2 ? 0x13C : 0x13B, position, 0, &count, 1, NULL, 0, 0);
+    values = func_80032710(properties, direction == 2 ? 0x13C : 0x13B, position, 0, &count, 1, NULL, 0, NULL);
     if (values && count) {
         func_8001ACAC(0x13C, values, count);
     }

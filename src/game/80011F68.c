@@ -1,3 +1,4 @@
+#include "graphics.h"
 #include "pages.h"
 
 #define NAME_LENGTH 5
@@ -6,18 +7,7 @@
 #define DIGIT_MASK 0x3F
 #define BLANK_DIGIT 0x3E
 
-typedef struct {
-    u8 unk00[0x18];
-    void (*transformTriangle)(void);
-    void (*transformQuad)(void);
-    void (*writeTriangle)(void);
-    void (*writeQuad)(void);
-} Struct800676B0;
-
 extern s32 D_80060878;
-extern Struct800676B0 D_800676B0;
-
-int sprintf(char *buffer, const char *format, ...);
 
 char D_8005BC58[DIGIT_COUNT] = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_!";
 char D_80060B70[16];

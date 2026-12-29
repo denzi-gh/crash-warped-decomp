@@ -1,12 +1,9 @@
 #include "graphics.h"
+#include "level.h"
 #include "objects.h"
 #include "pages.h"
 #include "psyq.h"
 #include "timer.h"
-
-#define FILE_SECTOR_MASK 0x7FFFFF
-#define FILE_SIZE_MASK 0x1FFFF
-#define PAGES_SECTOR_MASK 0xFFFFFF
 
 #define SPU_SIZE 0x80000
 #define SPU_BLOCK 16
@@ -22,19 +19,12 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-typedef struct {
-    s32 sector;
-    s32 size;
-    s32 unk08;
-} DiscFile;
-
 extern s32 D_800608E8;
 extern s32 D_80060ABC;
 extern s32 D_80060AC0;
 extern u32 D_80060B90[SOUND_PAGE_COUNT];
 extern s16 D_80060B1C;
 extern s32 D_800691FC;
-extern DiscFile D_8006C4D8[];
 
 s32 D_800608A4 = 1;
 RECT D_800608B8 = {0, 0, 256, 128};
@@ -114,25 +104,25 @@ u8 *func_8001242C(DiscFile *file, u8 *buffer, s32 fromDisc, s32 unused) {
     if (D_800608A4 && fromDisc == 1) {
         size = 0;
         if (buffer == NULL) {
-            size = ((file->size & FILE_SIZE_MASK) + SECTOR_SIZE - 1) / SECTOR_SIZE * SECTOR_SIZE;
+            size = (file->size + SECTOR_SIZE - 1) / SECTOR_SIZE * SECTOR_SIZE;
             buffer = malloc(size);
             if (buffer == NULL) {
                 return (u8 *)NO_MEMORY;
             }
         }
     retry:
-        CdIntToPos(file->sector & FILE_SECTOR_MASK, &position);
+        CdIntToPos(file->sector, &position);
         if (!CdControl(CdlSetloc, (u8 *)&position, result)) {
             printf("hrce\n");
             goto retry;
         }
-        if (!CdRead(((file->size & FILE_SIZE_MASK) + SECTOR_SIZE - 1) / SECTOR_SIZE, (u32 *)buffer, CdlModeSpeed)
+        if (!CdRead((file->size + SECTOR_SIZE - 1) / SECTOR_SIZE, (u32 *)buffer, CdlModeSpeed)
             || func_80013000(1) == READ_FAILED) {
             printf("hde\n");
             goto retry;
         }
-        if (size != 0 && size != (file->size & FILE_SIZE_MASK)) {
-            buffer = realloc(buffer, file->size & FILE_SIZE_MASK);
+        if (size != 0 && size != file->size) {
+            buffer = realloc(buffer, file->size);
         }
         return buffer;
     }
@@ -359,8 +349,8 @@ void func_80012CBC(s32 number) {
 void func_80012EAC(void) {
     D_80061030.unkA40 = 1;
     while (D_80061030.waitingCount != 0 || D_800691FC >= 0) {
-        if (D_80065D5C && D_80060B1C != -1) {
-            func_80035078(((ZoneHeader *)D_80065D5C->items[0])->unk2E4);
+        if (D_80065C90.zone && D_80060B1C != -1) {
+            func_80035078(((ZoneHeader *)D_80065C90.zone->items[0])->unk2E4);
         }
         func_80012CBC(-1);
         if (D_800691FC >= 0 && D_800608E8 != D_80061A78.shown->unk001C) {
@@ -373,7 +363,7 @@ void func_80012F7C(s32 index) {
     CdlLOC position;
 
     if (D_800608A4 && D_80061030.unkA2C == NULL && CdSync(1, NULL) == 0) {
-        CdIntToPos(D_8006C4D8[index].sector & FILE_SECTOR_MASK, &position);
+        CdIntToPos(D_8006C4D8[index].sector, &position);
         CdControlF(CdlSeekL, (u8 *)&position);
     }
 }
@@ -1206,7 +1196,7 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
     }
     strcpy(name, func_80012288(1, levelNumber));
     if (D_800608A4) {
-        D_80061030.sector = D_8006C4D8[levelNumber].unk08 & PAGES_SECTOR_MASK;
+        D_80061030.sector = D_8006C4D8[levelNumber].pagesSector;
     }
     level->pagesByNumber = malloc(level->file->pageCount * sizeof(Page *));
     for (i = 0; i < level->file->pageCount; i++) {
