@@ -12,6 +12,9 @@ func_80041A3C = 0x80041A3C; // type:func
 // String without reference
 D_800608C0 = 0x800608C0;
 
+// Fills the end of WARPSCUS.BIN
+D_80072224 = 0x80072224;
+
 // No address: 0x1F800000 - 1
 D_1F7FFFFF = 0x1F7FFFFF; // ignore:True
 
