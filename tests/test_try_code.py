@@ -203,7 +203,7 @@ class Files(unittest.TestCase):
         with mock.patch("original.functions_of", lambda _: {"func_80032144": function}):
             for text, constants, problems in (
                 (self.RIGHT, nothing, []),
-                (f"{self.RIGHT} int D_80060A08 = 0;", nothing, [message.format(".sdata has no clear place")]),
+                (f"int D_800609C0 = 62500; {self.RIGHT}", nothing, [message.format(".sdata has no clear place")]),
                 (self.RIGHT, (0x80010000, b"text"), [message.format("the constants do not")]),
                 (self.RIGHT.replace("12345", "1234"), (0x80010000, b"text"), []),
             ):
