@@ -1,3 +1,5 @@
+include/level.h: Struct80065C90: unknown: struct { u8 unk000[0x20]; MATRIX unk020; u8 unk040[0x20]; Transform transform; u8 unk084[0x#4f396bba
+    only these fields are used so far
 include/timer.h: D_8003AE8C: volatile: extern volatile u32 D_8003AE8C
     the timer interrupt counts it up
 include/pages.h: NOT_FOUND: pointer: ((void *)-10)
@@ -26,7 +28,9 @@ include/objects.h: NO_FREE_OBJECT: pointer: ((Object *)-22)
     error number in place of an object
 include/objects.h: ProgramHeader: unknown: struct { s32 unk00; s32 unk04; }
     only the second field is used so far
-include/objects.h: Struct80068E98: unknown: struct { Object *unk000; s32 unk004; ObjectList lists[OBJECT_LIST_COUNT]; ObjectList freeOb#bdaad8e4
+include/objects.h: VARIABLES: pointer: (((ObjectVariables *)(object))->variables)
+    programs address the fields of objects by number
+include/objects.h: Struct80068E98: unknown: struct { Object *unk000; Object *objects; ObjectList lists[OBJECT_LIST_COUNT]; ObjectList f#c0c9a4cb
     only these fields are used so far
 src/game/8001235C.c: func_8001242C: pointer: (u8 *)NO_MEMORY
     error number in place of a buffer
@@ -394,22 +398,14 @@ src/game/80032FC8.c: func_80034D14: pointer: (u32 *)entry->items[2]
     third item of the music holds the sequences
 src/game/80035410.c: find_variable: extension: static inline s32 *find_variable(Object *object, u32 number, s32 isWritten) { s32 *place; i#036d15d7
     the same steps stand in many instructions
-src/game/80035410.c: find_variable: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
-    programs address the fields of objects by number
 src/game/80035410.c: find_operand: extension: static inline s32 *find_operand(Object *object, u32 operand, s32 isWritten) { if ((operand #69a07aed
     the same steps stand in many instructions
-src/game/80035410.c: find_operand: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
-    programs address the fields of objects by number
 src/game/80035410.c: mirror: extension: static inline void mirror(Object *object, u32 side) { switch (side) { case NOT_MIRRORED: if#b9784b7e
     both animation instructions share it
 src/game/80035410.c: end_event: extension: static inline s32 end_event(Object *object, u32 instruction, s32 flags) { if (!(object->sta#3083a48b
     the three event instructions share it
 src/game/80035410.c: func_80035538: pointer: (Object *)VARIABLES(object)[operand >> 6 & 7]
     the first eight variables are links to objects
-src/game/80035410.c: func_80035538: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
-    programs address the fields of objects by number
-src/game/80035410.c: func_80035538: pointer: VARIABLES(linked) -> (((ObjectVariables *)(object))->variables)
-    programs address the fields of objects by number
 src/game/80035410.c: func_80035538: pointer: (s32 *)1
     this operand is the number 1 itself
 src/game/80035410.c: func_80035538: pointer: ((s32 *)object->unk014->items[2])[number]
@@ -438,12 +434,8 @@ src/game/80035410.c: func_80037CD8: pointer: (s32 *)object->program->items[5]
     programs give an offset into this item
 src/game/80035410.c: func_80037EDC: pointer: (Object *)VARIABLES(object)[instruction >> 21 & 7]
     the first eight variables are links to objects
-src/game/80035410.c: func_80037EDC: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
-    programs address the fields of objects by number
 src/game/80035410.c: func_8003808C: pointer: (Object *)VARIABLES(object)[instruction >> 21 & 7]
     the first eight variables are links to objects
-src/game/80035410.c: func_8003808C: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
-    programs address the fields of objects by number
 src/game/80035410.c: func_8003864C: pointer: (Video *)*find_operand(object, SECOND_OPERAND(instruction), 0)
     programs keep the address of a video
 src/game/80035410.c: func_800386BC: pointer: (Video *)*video

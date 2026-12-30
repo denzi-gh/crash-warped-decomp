@@ -123,7 +123,7 @@ extern Struct80060AA4 *D_80060AA8;
 extern s32 D_80060AB4;
 extern Struct80060AA4 *D_80060AB8;
 extern s32 D_80060ABC;
-extern u8 D_8006AEE8[0x200];
+extern u16 D_8006AEE8[0x100];
 extern Vector D_8006C2C8;
 
 s32 D_800609C0 = 62500;
@@ -147,7 +147,7 @@ void func_8001AC74(void);
 void func_8001AE64(Entry *zone, s32 unknown);
 s32 func_8001B328(Object *object, Box *box, Object *other, Box *otherBox);
 void func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
-void func_8001E34C(Object *sender, s32 event, s32 unknown, s32 count, s32 *arguments);
+s32 func_8001E34C(Object *sender, s32 event, s32 unknown, s32 count, s32 *arguments);
 s32 func_8001FD08(s32 value, s32 target, s32 step);
 void func_80020F04(s32 levelNumber);
 void func_8002157C(Entry *zone);

@@ -10,7 +10,6 @@
 #define ABS(value) ((value) < 0 ? -(value) : (value))
 #define SIGN_EXTEND(value, bits) ((s32)((value) << (32 - (bits))) >> (32 - (bits)))
 
-#define VARIABLES(object) (((ObjectVariables *)(object))->variables)
 #define VECTORS(object) (&(object)->transform.position)
 
 #define FIRST_OPERAND(instruction) ((instruction) >> 12 & 0xFFF)
@@ -69,12 +68,6 @@ enum {
     LOAD_ENTRY
 };
 
-/* object as programs see it */
-typedef struct {
-    u8 unk00[0x40];
-    s32 variables[0x200];
-} ObjectVariables;
-
 s32 D_80060A20 = 0;
 s32 *D_80060A24 = (s32 *)getScratchAddr(16);
 s32 D_80060A28 = 0;
@@ -86,8 +79,8 @@ s32 func_800148F8(EntryReference **references, s32 count);
 Object *func_8001A42C(Object *parent, s32 program, s32 kind, s32 count, s32 *arguments, s32 isNeeded);
 s32 func_8001D2D4(Object *object, s32 state, s32 count, s32 *arguments);
 void func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
-void func_8001E34C(Object *sender, s32 event, s32 unknown, s32 count, s32 *arguments);
-void func_8001E3BC(Object *sender, Object *receiver, s32 event, s32 unknown, s32 count, s32 *arguments);
+s32 func_8001E34C(Object *sender, s32 event, s32 unknown, s32 count, s32 *arguments);
+s32 func_8001E3BC(Object *sender, Object *receiver, s32 event, s32 unknown, s32 count, s32 *arguments);
 void func_80027D6C(s32 unknown, s32 *arguments);
 u32 func_800296F8(Vector *position, Vector *step);
 u32 func_80029C1C(Object *object, Vector *position);
