@@ -1,16 +1,37 @@
-# Crash Bandicoot: Warped Decompilation (PS1)
+<p align="center">
+  <img src="https://static.wikia.nocookie.net/crashban/images/0/09/Warped_logo.png" width="360" alt="Crash Bandicoot: Warped">
+</p>
 
-A byte-exact matching decompilation of **Crash Bandicoot: Warped** for the
-PlayStation, made for preservation. The goal is readable C that compiles to the
-exact bytes of the retail game.
+<h1 align="center">Crash Bandicoot: Warped Decompilation</h1>
 
-## Progress
+<p align="center">
+  Readable C that compiles to the exact bytes of the PlayStation game
+</p>
 
-![Progress of main](https://github.com/denzi-gh/crash-warped-decomp/raw/progress/progress.svg)
+<p align="center">
+  <a href="#building">Building</a> ·
+  <a href="#documentation">Documentation</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="https://discord.gg/kmCPpW4KvJ">Discord</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/denzi-gh/crash-warped-decomp/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/denzi-gh/crash-warped-decomp/check.yml?branch=main&style=flat-square&label=check" alt="check"></a>
+  <img src="https://img.shields.io/badge/target-SCUS--94244-0084ff?style=flat-square" alt="target SCUS-94244">
+  <a href="https://discord.gg/kmCPpW4KvJ"><img src="https://img.shields.io/badge/discord-join-5865F2?style=flat-square&logo=discord&logoColor=white" alt="discord"></a>
+</p>
+
+---
+
+<p align="center">
+  <img src="https://github.com/denzi-gh/crash-warped-decomp/raw/progress/progress.svg" alt="Progress of main">
+</p>
+
+A function only counts as matching if its bytes are identical and its C passed the [search for tricks](docs/source.md).
 
 ## Target
 
-US retail release, SCUS-94244.
+US release, SCUS-94244. The repository contains no game data: you need your own copy of the game.
 
 | File | Size (bytes) | SHA-1 |
 | --- | ---: | --- |
@@ -19,65 +40,39 @@ US retail release, SCUS-94244.
 
 ## Building
 
-You need Python 3.11 or newer, Docker and your own disc image.
+Needs Python 3.11+, Docker and your disc image.
 
-```
+```sh
 python tools/setup.py "path/to/Crash Bandicoot - Warped (USA).cue"
 python tools/container.py python configure.py
 python tools/container.py ninja
 ```
 
-| Step | What it does |
-| --- | --- |
-| `setup.py` | downloads the exact versions in `toolchain.lock.json`, checks them, extracts the two files from your disc |
-| `configure.py` | splits both files with splat, repeat it after adding or removing a C file |
-| `ninja` | rebuilds them and stops if a single byte differs from the original |
+`setup.py` downloads the original compiler and takes the two files from your disc. `ninja` rebuilds both and stops if a
+single byte differs.
 
-Everything without matching C is built from assembly. The compiler for the C code is proven, see
-[docs/compiler.md](docs/compiler.md).
+## Documentation
 
-## Comparing
+- **Game:** [Objects](docs/objects.md) · [Object programs](docs/programs.md) · [Camera](docs/camera.md) ·
+  [Collisions](docs/collisions.md) · [Sound](docs/sound.md) · [Level pages](docs/pages.md) ·
+  [Memory card and videos](docs/memory_card.md)
+- **Original build:** [Compiler](docs/compiler.md) · [Files](docs/files.md) · [Assembly](docs/assembly.md) ·
+  [Sony's libraries](docs/libraries.md)
+- **Tools:** [Comparing](docs/comparison.md) · [Checking the C code](docs/source.md)
 
-`setup.py` also downloads [objdiff](https://github.com/encounter/objdiff). It shows a C function next to the original and
-builds again whenever you save.
+## Contributing
 
-```
-toolchain/objdiff-windows-x86_64.exe -p .
-python tools/container.py python tools/progress.py
-```
+Pull requests are welcome, also for functions that do not match yet. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The second command prints the progress. To try a version of a function without changing `src`:
+## Credits
 
-```
-python tools/container.py python tools/try_code.py a.c b.c
-```
+- [splat](https://github.com/ethteck/splat), [objdiff](https://github.com/encounter/objdiff) and
+  [wibo](https://github.com/decompals/wibo)
+- [c1](https://github.com/wurlyfox/c1), the decompilation of the first game, for facts and names
+- [psx_psyq_signatures](https://github.com/lab313ru/psx_psyq_signatures) for the names of Sony's functions
 
-It prints the instructions that differ, the most similar file first. The files can lie anywhere in the project folder
-except in `build`. [docs/comparison.md](docs/comparison.md) explains all three.
+---
 
-## Checking
-
-`ninja` also searches the C code for tricks that only steer the compiler. [docs/source.md](docs/source.md) lists them.
-
-```
-python tools/container.py python tools/check_source.py
-python tools/container.py python -m unittest discover -s tests
-python -m unittest discover -s tests -p test_publish_progress.py
-```
-
-GitHub runs all three for every pull request, but without the game. Half of the tests are left out and nothing is built, so
-only `ninja` on your computer finds a function that is wrong.
-
-## Rules
-
-- A function counts only when its bytes match and its source reads like code a
-  person would write.
-- No inline assembly and no tricks that exist only to steer the compiler.
-- Functions that were written in assembly originally stay in assembly and are
-  counted separately.
-
-## Legal
-
-This repository contains no game assets, no game code and no copyrighted
-binaries. `setup.py` downloads Sony's development tools from a public archive.
-You need your own copy of the game.
+<p align="center">
+  <sub>A fan project for preservation, not affiliated with or endorsed by Activision, Naughty Dog or Sony.</sub>
+</p>
