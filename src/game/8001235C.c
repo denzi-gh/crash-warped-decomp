@@ -54,7 +54,7 @@ void func_80016234(s32 levelNumber);
 void func_80016634(s32 flag);
 s32 func_800181E0(u32 name, s32 load);
 void func_80033238(void);
-void func_80035078(u8 *unknown);
+void func_80035078(EntryReference *reference);
 void func_800351EC(void);
 void func_8004C8AC(RECT *rect, void *image);
 void func_800518D4(u8 *data, s32 size);
@@ -350,7 +350,7 @@ void func_80012EAC(void) {
     D_80061030.unkA40 = 1;
     while (D_80061030.waitingCount != 0 || D_800691FC >= 0) {
         if (D_80065C90.zone && D_80060B1C != -1) {
-            func_80035078(((ZoneHeader *)D_80065C90.zone->items[0])->unk2E4);
+            func_80035078(&((ZoneHeader *)D_80065C90.zone->items[0])->music);
         }
         func_80012CBC(-1);
         if (D_800691FC >= 0 && D_800608E8 != D_80061A78.shown->unk001C) {

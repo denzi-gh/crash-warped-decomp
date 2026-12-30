@@ -148,6 +148,8 @@ typedef struct {
 #define IS_ID(entry) ((s32)(entry) & 2)
 #define IS_TEXTURE_ID(entry) (((s32)(entry) & 0xC0000002) == 0x80000002)
 #define SOUND_ID(address) ((Entry *)((address) << 2 | 0xC0000002))
+#define IS_SOUND_ID(entry) (((s32)(entry) & 0xC0000002) == 0xC0000002)
+#define SOUND_ADDRESS(entry) (((u32)(entry) & ~0xC0000002) >> 2)
 
 typedef union {
     u32 name; /* always odd */
