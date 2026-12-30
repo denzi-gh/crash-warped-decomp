@@ -38,6 +38,7 @@ Crash 1 has the same tree with `parent`, `sibling` and `children`, and the same 
 | Name | Evidence |
 | --- | --- |
 | `ZoneHeader.neighbors` | names of entries, func_8001AAC8 opens each of them. Eight, because 0x80022250 reads another field right behind |
+| `ZoneHeader.music` | func_80012EAC hands it to func_80035078, which plays the entry, see [sound.md](sound.md) |
 | `ProgramHeader`, `ProgramState` | first and fifth item of an entry of `KIND_GOOL`, func_80019ACC reads them. `stateFlags` holds the status bits that keep an object out of a state, and func_8001D2D4 copies it into the object |
 | `D_80065C90.unk0D0` | func_800215E8 stores a zone there, func_8001A9A8 compares it with -1 |
 | D_80067A38 | up to 86 rows, func_8001ACAC adds them. `object` is the object created or found for the row, func_8001AE64 |
