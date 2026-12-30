@@ -194,7 +194,8 @@ class Tree:
         found = {}
         for node in self.root.walk():
             if node.is_constant and not (node.parent and node.parent.is_constant):
-                found[node.start, node.end] = f"(long long)({self.read(node)})"
+                text = self.read(node).replace("\n", " ")
+                found[node.start, node.end] = f"(long long)({text})"
         lines = [f"long long value_{number} = {text};" for number, text in enumerate(found.values())]
         code = compile_lines(self.text, lines, clang, "-emit-llvm", "-o", "-")
         known = {int(n): int(value) for n, value in re.findall(r"^@value_(\d+) = .*?global i64 (-?\d+)", code, re.M)}

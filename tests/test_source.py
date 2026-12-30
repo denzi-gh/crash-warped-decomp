@@ -240,6 +240,10 @@ class Text(Project):
         self.expect_in("int one(void) {\n    return ;;\n", "src/one.c:2: -: syntax")
         self.expect_in("int one(void) {\n    return missing;\n}\n", "src/one.c:2: -: syntax")
 
+    def test_constant_across_lines(self):
+        code = 'char *one(int *count) {\n    count[1 -\n        3] = 5;\n    return "one";\n}\n'
+        self.expect_in(code, "src/one.c:2: one: index")
+
     def test_deep_code(self):
         cases = "".join(f" else if (count == {number}) {{\n return {number * 3};\n}}" for number in range(1, 400))
         self.expect_in(f"int one(int count) {{\nif (count == 0) {{\nreturn 1;\n}}{cases}\nreturn 0;\n}}\n")
