@@ -25,7 +25,7 @@ The space of a zone is a tree. A node has 16 bits, a leaf has the lowest bit set
 | Name | Bits | Evidence |
 | --- | --- | --- |
 | `NODE_KIND` | 1 to 3 | func_8002EDF0 frees the cells of 2 and 6 and sets those of all others except 5, func_8002B1CC raises events for 4 and 6 |
-| `NODE_EFFECT` | 4 to 9 | switch of func_8002B1CC, 0x30 to 0x3F darken an object in func_80029BBC |
+| `NODE_EFFECT` | 4 to 9 | switch of func_8002B1CC, func_80029BBC changes `ObjectUnk020.unk02`, 0x30 to 0x3F to a value above 0 |
 
 ## Names
 
@@ -37,7 +37,6 @@ The space of a zone is a tree. A node has 16 bits, a leaf has the lowest bit set
 | `floor`, `ceiling`, `floorNodesY`, `ceilingNodesY` | heights that func_8002C230 and func_8002CAE4 found, Crash 1 `floor`, `ceil`, `floor_nodes_y` |
 | `landingTime`, `landingSpeed` | time and fall speed when the ground was reached, Crash 1 `floor_impact_stamp`, `floor_impact_velocity` |
 | `ObjectBody.floor` | object that func_8002B4E8 chose as the ground |
-| `ObjectColors.brightness` | func_80029BBC stores 0x1000 less a part of the table D_8005C814 |
 | `Collider`, `TurnedCollider` | list at D_80068E98.colliders, the lowest three bits of `kind` say where the box lies |
 | `LevelState` | func_8002FF3C saves it, func_80030388 restores it. Two of them, the second ends where D_800676B0 begins |
 | `boxCount` | saved with the state, Crash 1 `_box_count` |

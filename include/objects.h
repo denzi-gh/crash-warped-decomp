@@ -25,9 +25,9 @@ typedef struct {
 
 typedef struct {
     s16 unk00;
-    s16 brightness;
+    s16 unk02;
     u8 unk04[0x1C];
-} ObjectColors;
+} ObjectUnk020;
 
 typedef struct Object {
     s32 type;
@@ -38,7 +38,7 @@ typedef struct Object {
     Entry *unk014;
     Entry *zone;
     u8 unk01C[4];
-    ObjectColors colors;
+    ObjectUnk020 unk020;
     struct Object *self;
     struct Object *parent;
     struct Object *sibling;
