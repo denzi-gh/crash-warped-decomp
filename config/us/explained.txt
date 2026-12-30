@@ -198,6 +198,36 @@ src/game/8001D16C.c: func_8001FAC8: trick: operation: ABS(distance) -> ((value) 
     the game makes the distance positive twice
 src/game/8001D16C.c: func_8002049C: pointer: (ObjectBody *)&D_80068E98.poses[i]
     most objects have only a pose
+src/game/80020F04.c: func_80020F68: pointer: HEADER(D_80065C90.zone) -> ((ZoneHeader *)(zone)->items[0])
+    first item of a zone is its header
+src/game/80020F04.c: func_80021330: pointer: HEADER(zone) -> ((ZoneHeader *)(zone)->items[0])
+    first item of a zone is its header
+src/game/80020F04.c: func_80021330: pointer: PATH(zone, i) -> ((PathItem *)(zone)->items[(index) * ITEMS_PER_PATH + HEADER(zone)->pathIndex])
+    every path has three items
+src/game/80020F04.c: func_80021330: pointer: PATH_ITEM(zone, i, j) -> ((void *)(zone)->items[(index) * ITEMS_PER_PATH + (item) + HEADER(#534d9893
+    every path has three items
+src/game/80020F04.c: func_80021330: pointer: HEADER(zone) -> ((ZoneHeader *)(zone)->items[0])
+    first item of a zone is its header
+src/game/80020F04.c: func_80021330: casts: item = (PathItem *)zone->items[entity + HEADER(zone)->pathIndex + HEADER(zone)->pathItemCount]
+    entities hold their zone like a path
+src/game/80020F04.c: func_80021330: pointer: (PathItem *)zone->items[entity + HEADER(zone)->pathIndex + HEADER(zone)->pathItemCount]
+    entities hold their zone like a path
+src/game/80020F04.c: func_80021330: pointer: HEADER(zone) -> ((ZoneHeader *)(zone)->items[0])
+    first item of a zone is its header
+src/game/80020F04.c: func_80021330: pointer: HEADER(zone) -> ((ZoneHeader *)(zone)->items[0])
+    first item of a zone is its header
+src/game/80020F04.c: func_80023DBC: pointer: PATH(place.zone, reference->pathIndex) -> ((PathItem *)(zone)->items[(index) * ITEMS_PER_PA#c4afa0df
+    every path has three items
+src/game/80020F04.c: func_8002437C: pointer: PATH_ITEM(D_80065C90.zone, index, 1) -> ((void *)(zone)->items[(index) * ITEMS_PER_PATH + (#1364496e
+    every path has three items
+src/game/80020F04.c: func_8002437C: pointer: PATH_ITEM(D_80065C90.zone, index, item) -> ((void *)(zone)->items[(index) * ITEMS_PER_PATH #b5e68ef0
+    every path has three items
+src/game/80020F04.c: func_80024E80: pointer: PATH(zone, D_8005C634.unk138.pathIndex) -> ((PathItem *)(zone)->items[(index) * ITEMS_PER_P#db0b5db0
+    every path has three items
+src/game/80020F04.c: BlendInput: unknown: struct { s32 unk0; s32 unk4; s32 unk8; }
+    only these fields are used so far
+src/game/80020F04.c: Struct8005C634: unknown: struct { s32 mode; u8 unk004[6]; s8 unk00A; s8 unk00B; s32 unk00C; u8 unk010[0x10]; s32 unk#60ceeaa0
+    only these fields are used so far
 src/game/80028D8C.c: func_80031CF0: rest: Vector delta
     distance on the ground, height does not count
 src/game/80028D8C.c: func_80031D4C: rest: Vector delta

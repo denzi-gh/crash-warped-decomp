@@ -18,6 +18,9 @@ D_80072224 = 0x80072224;
 // No address: 0x1F800000 - 1
 D_1F7FFFFF = 0x1F7FFFFF; // ignore:True
 
+// Named by its error text
+CamProcessMessage = 0x80027EC0; // type:func
+
 // Stored by SsSepOpen in the order of LIBSND.H
 _SsSetNrpnVabAttr0 = 0x80032F28; // type:func
 _SsSetNrpnVabAttr1 = 0x80032F30; // type:func
