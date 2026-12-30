@@ -56,7 +56,7 @@ A shorter calculation is found by trying one hundred sets of numbers. The modern
 
 | Rule | Example |
 | --- | --- |
-| `assembly` | `asm("")`, `register s32 x asm("$4")` |
+| `assembly` | `asm("")`, `register s32 x asm("$4")`, `__attribute__((section(".data")))` |
 | `once` | `do { ... } while (0)`, `while (1) { ...; return x; }`, `for (i = 0; i < 1; i++)` |
 | `condition` | `if (0)`, `if (1)`, `x \|\| 1` |
 | `effect` | `x = x`, `x;`, `if (x) {}` |
@@ -67,7 +67,7 @@ A shorter calculation is found by trying one hundred sets of numbers. The modern
 | `branch` | `#if`, except around a whole header |
 | `comment` | more than one line or six words |
 | `conflict` | variable, function, type, macro or enum with another meaning in another file, two names for one address |
-| `syntax` | anything that cannot be read |
+| `syntax` | anything that cannot be read, control characters, lines with `#` that the preprocessor leaves for the compiler, arrays with a variable size |
 
 ## Questionable
 

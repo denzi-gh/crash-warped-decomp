@@ -30,10 +30,17 @@ KNOWN_OTHERWISE = re.compile(
 )
 TEXT = r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\''
 COMMENT = r"/\*.*?\*/|//(?:\\\n|[^\n])*"
+CONTROL = r"[\0-\x08\v\f\x0e-\x1f\x7f]|\r(?!\n)"  # they can hide directives
 NO_REASON = re.compile(
     r"\b(match\w*|compiler|needed|permut\w*|fake\w*|regalloc|register allocation"
     r"|(the|same|right|original|identical) (bytes?|code|assembly|output))\b", re.I,
 )  # fmt: skip
+HIDDEN = (  # rule, text, nodes that show it
+    ("assembly", r"\b(__)?asm(__)?\b", {"GCCAsmStmt", "FileScopeAsmDecl", "AsmLabelAttr"}),
+    ("assembly", r"\b__attribute(__)?\b.*?\b(__)?section(__)?\s*\(", {"SectionAttr"}),
+    ("extension", r"\(\s*\{", {"StmtExpr"}),
+    ("extension", r"[(,]\s*((const|volatile)\s+)*(struct|union|enum)\b\s*\w*\s*\{", set()),
+)
 LENGTH = 100
 
 
@@ -138,6 +145,17 @@ def in_tree(tree, compiler):
         yield finding_at(tree, rule, node, more)
 
 
+def without_node(tree):
+    """The modern compiler loses some types."""
+    kinds = {node.kind for node in tree.root.walk()}
+    for rule, words, nodes in HIDDEN:
+        found = re.search(words, tree.text, re.S)
+        if found and kinds.isdisjoint(nodes):
+            file, number = tree.places[tree.text.count("\n", 0, found.end())]
+            line = tree.files[file].split("\n")[number - 1]
+            yield Finding(file.as_posix(), number, 0, "-", rule, shortened(f"in a type: {line}"))
+
+
 def warnings(tree, compiler):
     with tempfile.TemporaryDirectory() as folder:
         Path(folder, "out.i").write_bytes(tree.text.encode("latin-1"))
@@ -165,6 +183,8 @@ def in_text(file):
         if part[0][0] == "/":
             if "\n" in part[0] or len(re.findall(r"[^\s/*]+", part[0])) > 6:
                 yield "comment", part.start(), part[0]
+    for part in re.finditer(CONTROL, text):
+        yield "syntax", part.start(), f"control character {part[0]!r}"
     code = re.sub(rf"{TEXT}|{COMMENT}", hidden, text, flags=re.S)
     directives = [(found, name, rest.split()) for found, name, rest in directives_of(code)]
     guard = guard_of(file, directives)
@@ -295,7 +315,7 @@ def check(file):
         files = [file, *(path for path in map(original_path, used_files(file)) if path != file)]
         tree = tree_of(file)
         compiler = compiler_for(file)
-        found |= {*warnings(tree, compiler), *in_tree(tree, compiler)}  # the first one finds mistakes
+        found |= {*warnings(tree, compiler), *in_tree(tree, compiler), *without_node(tree)}  # the first finds mistakes
         declared = list(declarations(tree))
     except Unreadable as error:
         found.add(Finding(error.place[0].as_posix(), error.place[1], 0, "-", "syntax", shortened(str(error))))

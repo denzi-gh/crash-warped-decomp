@@ -152,6 +152,9 @@ class Project(unittest.TestCase):
     def write(self, name, text):
         (self.folder / name).write_text(text)
 
+    def write_bytes(self, name, content):
+        (self.folder / name).write_bytes(content)
+
     def run_check(self, *arguments):
         command = [sys.executable, str(ROOT / "tools/check_source.py"), *arguments]
         return subprocess.run(command, cwd=self.folder, capture_output=True, text=True)
@@ -215,15 +218,78 @@ class Text(Project):
                 self.expect_in('#include "one.h"\n', *(f"src/one.h:{line}: -: branch" for line in lines))
 
     def test_other_commands(self):
-        self.expect_in("#pragma pack(1)\n", "src/one.c:1: -: extension")
+        for command in "#pragma pack(1)", '#ident "one"':
+            self.expect_in(f"{command}\n", "src/one.c:1: -: extension", "src/one.c:1: -: syntax")
         self.expect_in('#line 1000 "somewhere.c"\n', "src/one.c:1: -: extension", "src/one.c:1: -: syntax")
         self.expect_in('# 1 "other.h"\n', "src/one.c:1: -: extension", "src/one.c:1: -: syntax")
         self.expect_in('#define FILE_NAME "common.h"\n#include FILE_NAME\n', "src/one.c:2: -: extension")
         self.expect_in("#define iVar1 1\n", "src/one.c:1: -: name")
 
+    def test_hidden_commands(self):
+        command = '#line 3 "src/one.c"\n'
+        for start in "\v", "\f", "\r", " \v", "\\\n\v", "/* one */\v", "\v/* one */", "\0", "\x7f":
+            with self.subTest(start):
+                self.write_bytes("src/one.c", f"{start}{command}".encode())
+                self.expect(": syntax: control character")
+        self.write_bytes("src/one.c", b"int one;\r\n\tint two;\r\n")
+        self.expect("", 0)
+
+    def test_file_name_with_code(self):
+        code = '#line 1 "src/one.c\\"\\n\\tnop\\n\\t#\\""\n'
+        self.expect_in(code, "src/one.c:1: -: extension", "src/one.c:1: -: syntax")
+        for finding in self.run_check().stdout.splitlines():
+            if " extension: " in finding:
+                self.write("config/us/explained.txt", f"{finding}\n    the file has another name\n")
+        self.expect("only the original compiler reads this line")
+
+    def test_commands_from_macros(self):
+        start = "#define HASH #\n#define JOIN(a, b) a##b\n#define PICK(a, b) JOIN(a, b)\n#define PART_0\n"
+        name = '"src/one.c\\"\\n\\tnop\\n\\t#\\""'
+        for command in f"3 {name}", f"line 3 {name}", "pragma pack(1)", 'ident "one"':
+            for space in "", " ":
+                with self.subTest(command, space=space):
+                    code = f"{start}#define PART___COUNTER__ HASH {command}\n{space}PICK(PART_, __COUNTER__)\n"
+                    self.write("src/one.c", code)
+                    self.expect(": syntax: only the original compiler reads this line")
+
+    def test_comments_from_macros(self):
+        start = "#define JOIN(a, b) a##b\n#define PICK(a, b) JOIN(a, b)\n#define PART_0\n"
+        hidden = '/##* (int *) 0)]; asm("nop"); extern char two[sizeof("*///"'
+        code = f"#define PART___COUNTER__ {hidden}\nextern char one[sizeof(8 PICK(PART_, __COUNTER__)\n)];\n"
+        self.write("src/one.c", start + code)
+        self.expect(": syntax: is read in another way by a modern compiler")
+
+    def test_types_that_the_modern_compiler_loses(self):
+        for block, rule in {
+            'extern int two asm("nop"); two;': "assembly",
+            'static int two __attribute__((section(".data"))); two;': "assembly",
+            "static int two __attribute__ ( (unused, __section__ (NAME))); two;": "assembly",
+            'static int two __attribute__((aligned(sizeof(struct { int a; })), section(".data"))); two;': "assembly",
+            "count = 2; count;": "extension",
+        }.items():
+            with self.subTest(block):
+                other = '#define NAME ".data"\ntypedef struct { int two; } __attribute__((packed)) Other;\n'
+                code = f"int one(int count) {{\n    return (__typeof__(({{ {block} }}))) count;\n}}\n"
+                self.write("src/one.c", other + code)
+                self.expect(f"src/one.c:4: -: {rule}: in a type: ")
+        for kind in "struct { char pad_0[12]; int unk_C; }", "enum Two { unk_C = 77 }":
+            with self.subTest(kind):
+                self.write("src/one.c", f"int one(int count) {{\n    return count + sizeof({kind});\n}}\n")
+                self.expect("src/one.c:2: -: extension: in a type: ")
+
+    def test_code_in_the_size_of_an_array(self):
+        for code in (
+            "int one(int *all, int count) {\n    return *(int (*)[(count = 3, all[7] = count, 1)]) all;\n}\n",
+            "int one(int count,\n        int all[(count = 3, 1)]) {\n    return count;\n}\n",
+            "int one(int count) {\n    int all[count];\n    return all[0];\n}\n",
+        ):
+            with self.subTest(code):
+                self.write("src/one.c", code)
+                self.expect("src/one.c:2: -: syntax: variable length array")
+
     def test_modern_compiler_gets_no_commands(self):
         code = "#pragma clang optimize off\nint one(int count) {\n    return count + 0;\n}\n"
-        self.expect_in(code, "src/one.c:1: -: extension", "src/one.c:2: -: syntax")
+        self.expect_in(code, "src/one.c:1: -: extension", "src/one.c:1: -: syntax")
 
     def test_other_files(self):
         self.write("src/one.inc", "int one;\n")
@@ -235,6 +301,10 @@ class Text(Project):
 
     def test_assembly_across_lines(self):
         self.expect_in('void one(void) {\n    as\\\nm("");\n}\n', "src/one.c:2: one: assembly")
+
+    def test_text_of_a_section(self):
+        self.expect_in('int one __attribute__((section(".data\\n\\tnop"))) = 1;\n', "src/one.c:1: one: assembly")
+        self.expect_in("int one __attribute__((aligned(8)));\n", "src/one.c:1: one: extension")
 
     def test_unreadable_code(self):
         self.expect_in("int one(void) {\n    return ;;\n", "src/one.c:2: -: syntax")
