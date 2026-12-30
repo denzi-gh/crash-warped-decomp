@@ -25,6 +25,8 @@ flowchart TD
 | `child` | 0x4C, in a list 0x04 | first object below, chosen by `type` in func_8001962C |
 | `id` | 0xB8 | func_80019AAC searches for it, func_8001A844 uses it as index |
 
+The fields that object programs use are in [programs.md](programs.md).
+
 Crash 1 has the same tree with `parent`, `sibling` and `children`, and the same lists of eight.
 
 | Name | Value | Evidence |

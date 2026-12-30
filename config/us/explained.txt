@@ -390,6 +390,66 @@ src/game/80032FC8.c: func_80034D14: pointer: MUSIC_HEADER(entry) -> ((MusicHeade
     first item of the music is its header
 src/game/80032FC8.c: func_80034D14: pointer: (u32 *)entry->items[2]
     third item of the music holds the sequences
+src/game/80035410.c: find_variable: extension: static inline s32 *find_variable(Object *object, u32 number, s32 isWritten) { s32 *place; i#036d15d7
+    the same steps stand in many instructions
+src/game/80035410.c: find_variable: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
+    programs address the fields of objects by number
+src/game/80035410.c: find_operand: extension: static inline s32 *find_operand(Object *object, u32 operand, s32 isWritten) { if ((operand #69a07aed
+    the same steps stand in many instructions
+src/game/80035410.c: find_operand: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
+    programs address the fields of objects by number
+src/game/80035410.c: mirror: extension: static inline void mirror(Object *object, u32 side) { switch (side) { case NOT_MIRRORED: if#b9784b7e
+    both animation instructions share it
+src/game/80035410.c: end_event: extension: static inline s32 end_event(Object *object, u32 instruction, s32 flags) { if (!(object->sta#3083a48b
+    the three event instructions share it
+src/game/80035410.c: func_80035538: pointer: (Object *)VARIABLES(object)[operand >> 6 & 7]
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035538: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
+    programs address the fields of objects by number
+src/game/80035410.c: func_80035538: pointer: VARIABLES(linked) -> (((ObjectVariables *)(object))->variables)
+    programs address the fields of objects by number
+src/game/80035410.c: func_80035538: pointer: (s32 *)1
+    this operand is the number 1 itself
+src/game/80035410.c: func_80035538: pointer: ((s32 *)object->unk014->items[2])[number]
+    third item of a program holds its constants
+src/game/80035410.c: func_80035538: pointer: ((s32 *)object->unk010->items[2])[number]
+    third item of a program holds its constants
+src/game/80035410.c: func_80035538: warning: control reaches end of non-void function: }
+    unknown operands have no value
+src/game/80035410.c: func_800356B8: trick: statement: isPressed = (D_80065BC8.controllers[index].held & BUTTONS(instruction)) | (D_800#0b957273
+    same test for this frame and the one before
+src/game/80035410.c: func_80037300: pointer: (Vector *)find_operand(object, SECOND_OPERAND(instruction), 1)
+    the operand is the first of three numbers
+src/game/80035410.c: func_80037300: pointer: (Vector *)find_operand(object, SECOND_OPERAND(instruction), 1)
+    the operand is the first of three numbers
+src/game/80035410.c: func_80037300: pointer: (ZoneHeader *)zone->items[0]
+    first item of a zone is its header
+src/game/80035410.c: func_80037300: pointer: (Vector *)find_operand(object, SECOND_OPERAND(instruction), 1)
+    the operand is the first of three numbers
+src/game/80035410.c: func_800376F8: trick: shorter as ~takenCount: -(takenCount + 1)
+    one number more lies below the arguments
+src/game/80035410.c: func_80037AE4: pointer: (EntryReference **)&object->stack[-count]
+    references lie on the stack of the program
+src/game/80035410.c: func_80037BEC: pointer: ((ProgramState *)object->program->items[4])[instruction & 0x3FF]
+    fifth item of a program holds its states
+src/game/80035410.c: func_80037CD8: pointer: (s32 *)object->program->items[5]
+    programs give an offset into this item
+src/game/80035410.c: func_80037EDC: pointer: (Object *)VARIABLES(object)[instruction >> 21 & 7]
+    the first eight variables are links to objects
+src/game/80035410.c: func_80037EDC: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
+    programs address the fields of objects by number
+src/game/80035410.c: func_8003808C: pointer: (Object *)VARIABLES(object)[instruction >> 21 & 7]
+    the first eight variables are links to objects
+src/game/80035410.c: func_8003808C: pointer: VARIABLES(object) -> (((ObjectVariables *)(object))->variables)
+    programs address the fields of objects by number
+src/game/80035410.c: func_8003864C: pointer: (Video *)*find_operand(object, SECOND_OPERAND(instruction), 0)
+    programs keep the address of a video
+src/game/80035410.c: func_800386BC: pointer: (Video *)*video
+    programs keep the address of a video
+src/game/80035410.c: func_800387A8: pointer: (s32 *)object->program->items[5] + ((u32)*--object->stack >> 8)
+    programs give an offset into this item
+src/game/80035410.c: func_800387A8: pointer: (Video *)*--object->stack
+    programs keep the address of a video
 src/warpscus.c: func_8006EED0: pointer: (VideoPalette *)item
     the kind of an item decides its layout
 src/warpscus.c: func_8006EED0: pointer: (VideoFrame *)item
