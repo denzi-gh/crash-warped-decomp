@@ -122,16 +122,34 @@ addresses of `place_c.py`.
 | What do the numbers mean? | the bar and the last column count bytes, the other columns functions |
 | What is left out? | original assembly and Sony's libraries, also in the percentages of `progress.py` |
 | What counts as open? | everything without C that is not proven to be assembly |
-| Is it outdated? | `python tools/publish_progress.py --check` |
+| When is it drawn? | GitHub draws it after every merge, `python tools/publish_progress.py` does the same by hand |
 
-After a merge, outside of the container:
+It is never drawn for another state than `main`.
 
+## Progress of a pull request
+
+GitHub builds the base and the state after the merge, and a bot comments the difference.
+
+```mermaid
+flowchart LR
+    P[pull request] --> C["check: tests without the game"]
+    C -- passed --> M["measure: both builds with the game, no network"]
+    M -- numbers --> B["comment: image and table"]
 ```
-git switch --detach origin/main
-python tools/publish_progress.py
-```
 
-It builds both files, draws the numbers of `progress.py` and pushes the image. It refuses every state other than `main`.
+| Question | Answer |
+| --- | --- |
+| Which code runs? | the tools of the base for a fork, those of the branch for a branch of this repository |
+| What is taken from a fork? | `.c` and `.h` in `src` and `include`, and the lists `explained.txt`, `matching.txt` and `symbols.txt` |
+| A fork changes the build, the tools or other files in `src`, `include` and `config`? | the comment says that they are not measured, and `build` is red |
+| Why not the macros in `include`? | they could write the game into the result |
+| Where does the game come from? | from a private repository, its key is only in `measure` and in the job that draws `main` |
+| Who can write? | only `comment`, which gets numbers, names and states, and the job that draws `main` |
+| When is it measured? | after every push to the pull request if `check` passes, the image names both commits |
+| Why is the comment old? | `check` fails, or the pull request has conflicts, then GitHub does not start it |
+| Where do the images lie? | under `refs/progress/`, one for each pull request |
+| The build stops? | the comment says so and `build` is red, the log stays empty because it could show the game |
+| The measurement itself stops? | the same, the details of `build` lead to the log |
 
 ## Trying a version
 
