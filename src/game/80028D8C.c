@@ -311,25 +311,25 @@ void func_80029B10(Object *object, s32 index, s32 value) {
     }
 }
 
-void func_80029B5C(s32 effect, s32 *brightness) {
+void func_80029B5C(s32 effect, s32 *value) {
     s32 index = effect - 0x30;
 
     if (index < 0 || index > 15) {
-        *brightness = 0;
+        *value = 0;
     } else {
-        *brightness = 0x1000 - D_8005C814[index] * 20;
+        *value = 0x1000 - D_8005C814[index] * 20;
     }
 }
 
 void func_80029BBC(Object *object, s32 effect, s32 isSmooth) {
-    ObjectColors *colors = &object->colors;
-    s32 brightness;
+    ObjectUnk020 *part = &object->unk020;
+    s32 value;
 
-    func_80029B5C(effect, &brightness);
+    func_80029B5C(effect, &value);
     if (!isSmooth) {
-        colors->brightness = brightness;
+        part->unk02 = value;
     } else {
-        colors->brightness = func_8001FD08(colors->brightness, brightness, 0x100);
+        part->unk02 = func_8001FD08(part->unk02, value, 0x100);
     }
 }
 

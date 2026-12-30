@@ -23,7 +23,7 @@ there names the C function.
 | 0x3F, 0x46 | func_800376F8 | creates objects |
 | 0x40 | func_80037AE4 | opens and closes entries, asks for free memory |
 | 0x41, 0x42 | func_8003780C, func_800378F8 | plays a sound, changes it |
-| 0x43 | func_80037300 | modes 0 and 1 collide with the zone, 2 to 6 set the brightness |
+| 0x43 | func_80037300 | modes 0 and 1 collide with the zone, 2 to 6 change `ObjectUnk020.unk02` |
 | 0x48 | func_80037A00 | func_80027D6C |
 | 0x4A to 0x4D | func_800385C0, func_8003864C, func_800386BC, func_800387A8 | opens, closes, reads and shows a video |
 | 0x4F | func_800388C8 | func_800450D4 |

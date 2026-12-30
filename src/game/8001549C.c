@@ -777,7 +777,7 @@ Object *func_8001A42C(Object *parent, s32 program, s32 kind, s32 count, s32 *arg
         func_8001962C(object, parent);
         object->unk004 = 3;
         result = func_8001A5C8(object, program, kind, count, arguments, 0);
-        memset(&object->colors, 0, sizeof(object->colors));
+        memset(&object->unk020, 0, sizeof(object->unk020));
         if (IS_ERROR(result)) {
             return (Object *)result;
         }
