@@ -33,7 +33,7 @@ src/game/8001235C.c: func_8001242C: goto: goto retry
 src/game/8001235C.c: func_8001242C: goto: goto retry
     a failed read starts over
 src/game/8001235C.c: func_8001242C: warning: control reaches end of non-void function: }
-    reading from the PC is not in this build
+    main always chooses the disc, nothing else follows
 src/game/8001235C.c: func_80012588: casts: entry = (Entry *)((u8 *)header + (s32)entries[i])
     offsets in the page become pointers
 src/game/8001235C.c: func_80012588: pointer: (Entry *)((u8 *)header + (s32)entries[i])
@@ -173,7 +173,7 @@ src/game/8001549C.c: func_80019ACC: pointer: ((ProgramState *)program->items[4])
 src/game/8001549C.c: func_80019ACC: trick: statement: state = 0xFE
     an event without a list always counts
 src/game/8001549C.c: func_80019ACC: trick: condition: state != STATE_NONE
-    an object without a state is no result
+    settled above, the game looks once more
 src/game/8001549C.c: func_80019ACC: trick: statement: return 0
     every way out returns nothing
 src/game/80028D8C.c: func_80031CF0: rest: Vector delta
