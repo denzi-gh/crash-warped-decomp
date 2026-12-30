@@ -180,6 +180,24 @@ src/game/8001549C.c: func_80019ACC: trick: condition: state != STATE_NONE
     settled above, the game looks once more
 src/game/8001549C.c: func_80019ACC: trick: statement: return 0
     every way out returns nothing
+src/game/8001D16C.c: func_8001D588: casts: places = TO_PLACE(object, object->frame - argumentCount) | TO_PLACE(object, oldFrame) << 16
+    one number keeps two places
+src/game/8001D16C.c: func_8001D5E8: index: object->frame + 2
+    a frame begins with three numbers
+src/game/8001D16C.c: func_8001D5E8: pointer: (u32 *)*--object->stack
+    the stack keeps the old code
+src/game/8001D16C.c: func_8001D5E8: pointer: FROM_PLACE(object, places & 0xFFFF) -> ((s32 *)((place) + (s32)VARIABLES(object)))
+    one number keeps two places
+src/game/8001D16C.c: func_8001D5E8: pointer: FROM_PLACE(object, framePlace) -> ((s32 *)((place) + (s32)VARIABLES(object)))
+    one number keeps two places
+src/game/8001D16C.c: func_8001E42C: pointer: ((u32 *)object->program->items[1])[codePlace & 0x3FFF]
+    second item of a program is its code
+src/game/8001D16C.c: func_8001FAC8: trick: condition: ABS(distance) -> ((value) < 0 ? -(value) : (value))
+    the game makes the distance positive twice
+src/game/8001D16C.c: func_8001FAC8: trick: operation: ABS(distance) -> ((value) < 0 ? -(value) : (value))
+    the game makes the distance positive twice
+src/game/8001D16C.c: func_8002049C: pointer: (ObjectBody *)&D_80068E98.poses[i]
+    most objects have only a pose
 src/game/80028D8C.c: func_80031CF0: rest: Vector delta
     distance on the ground, height does not count
 src/game/80028D8C.c: func_80031D4C: rest: Vector delta
