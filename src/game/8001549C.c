@@ -118,7 +118,7 @@ s32 func_8001A5C8(Object *object, s32 program, s32 kind, s32 count, s32 *argumen
 s32 func_8001A844(Object *object, s32 notify);
 s32 func_8001AA78(Object *object, s32 unknown);
 void func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
-s32 func_8001E42C(Object *object, s32 state, s32 count, s32 *arguments);
+s32 func_8001E42C(Object *object, s32 codePlace, s32 count, s32 *arguments);
 s32 func_80031A54(Vector *a, Vector *b);
 u32 *func_80032710(void *properties, s32 id, s32 position, s32 unknown, s32 *count, s32 unknown2, s32 *unknown3,
                    s32 unknown4, Property **property);

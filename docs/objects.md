@@ -1,7 +1,8 @@
 # Objects and draw buffers
 
-`src/game/8001549C.c` starts the hardware, manages the memory for drawing and the tree of objects. The shared types are in
-`include/objects.h` and `include/graphics.h`. This lists what their names rest on.
+`src/game/8001549C.c` starts the hardware, manages the memory for drawing and the tree of objects. `src/game/8001D16C.c`
+sends events, turns points and reserves the objects. The shared types are in `include/objects.h` and
+`include/graphics.h`. This lists what their names rest on.
 
 "Crash 1" means the decompilation of the first game at <https://github.com/wurlyfox/c1>. Only facts and names come from
 there.
@@ -34,6 +35,34 @@ Crash 1 has the same tree with `parent`, `sibling` and `children`, and the same 
 | `NOT_A_CHILD` | -24 | returned by func_8001962C when the parent does not know the object |
 | `REMOVE_OBJECT` | -25 | a callback returns it, then func_8001970C removes the object |
 | `EVENT_REMOVING` | 0x1A00 | sent to an object before func_8001A844 removes it |
+
+## Memory for objects
+
+func_8002049C reserves everything. It is the first function of `KIND_OPAT` in the table D_8005BC98.
+
+| Name | Evidence |
+| --- | --- |
+| `OBJECT_COUNT` | 96 objects of 0x23C bytes, all in the list `freeObjects` |
+| `PLAYER_MEMORY` | the player, `unk000`, gets 0x100 bytes more |
+| `Object.memory` | the size 0x23C leaves 64 numbers behind the last known field, for the stack of the program |
+| `ObjectPose` | 0x30 bytes for each object. Only the player has a whole `ObjectBody` |
+
+## Events
+
+| Name | Evidence |
+| --- | --- |
+| `EventToSend.answerCount` | func_8001E34C and func_8001E3BC store it as `result` of the sender, func_8001DDF4 raises it |
+| `EventToSend.receiverCount`, `condition` | func_8001DDF4 counts the first and tests the second |
+
+## Angles
+
+| Name | Evidence |
+| --- | --- |
+| `ANGLE_MASK` | one turn has 0x1000 steps |
+| `STATUS_TURNED` | func_8001FAC8 and func_8001FC40 set it when the angle reaches its target |
+| `STATUS_TURNS_BACK` | func_8001FAC8 sets it while the angle goes down |
+| `STATUS_TURNS_SMOOTHLY` | with it func_8001FAC8 makes the steps smaller near the target |
+| `STEP_OF_FRAME` | the speed times the ticks of the last frame, at most `MAX_TICKS`, divided by `TICKS_OF_SPEED`. func_80016634 stores the ticks in the buffer: the difference of two values of the timer D_8003AE8C, with 33 and 35 rounded to 34. So `MAX_TICKS` is 3 frames of 34 ticks and `TICKS_OF_SPEED` 30 |
 
 ## Zones
 
@@ -75,4 +104,11 @@ func_80016634 moves the three pointers in D_80061A78 at the end of a frame, as l
 | Where | What | Proven |
 | --- | --- | --- |
 | func_800197B0, func_8001997C | when a child asks to be removed, its parent is removed instead | the code is proven, that it is a mistake is assumed |
+| func_8001DDF4 | with condition 5 an event goes to every object that touches a box around the sender, but only to the first three and then to every fifth | proven |
 | func_80018820 | the buffer has 272 bytes, but func_8001832C describes palettes of up to 512: one that does not start at 16 bytes would write behind it | the sizes are proven, that it ever happens is not |
+
+## Unfinished
+
+| Function | What is missing |
+| --- | --- |
+| func_8002049C | the original keeps a second pointer in the loop over the lists and uses other registers |
