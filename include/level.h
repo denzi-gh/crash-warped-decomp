@@ -21,7 +21,9 @@ typedef struct {
 } LevelState;
 
 typedef struct {
-    u8 unk000[0x60];
+    u8 unk000[0x20];
+    MATRIX unk020;
+    u8 unk040[0x20];
     Transform transform;
     u8 unk084[0x24];
     s32 unk0A8;
@@ -31,9 +33,18 @@ typedef struct {
     Entry *zone;
     Entry *unk0D0;
     void *path;
-    u8 unk0D8[8];
+    void *unk0D8;
+    void *unk0DC;
     s32 progress;
-    u8 unk0E4[0x64];
+    u8 unk0E4[0xC];
+    s32 unk0F0;
+    u8 unk0F4[4];
+    s32 unk0F8;
+    s32 unk0FC;
+    u8 unk100[0x14];
+    s32 unk114;
+    Vector unk118;
+    u8 unk124[0x24];
     LevelState states[2];
 } Struct80065C90;
 

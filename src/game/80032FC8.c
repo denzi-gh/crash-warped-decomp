@@ -155,7 +155,7 @@ void func_80013E64(Page *page);
 Entry *func_800142B4(EntryReference *reference, s32 flags, s32 users);
 s32 func_8001440C(EntryReference *reference, s32 users);
 Page *func_80015414(u32 name);
-void func_800202CC(Vector *position, Vector *result, s32 unknown);
+s32 func_800202CC(Vector *position, Vector *result, s32 unknown);
 s32 func_80032160(s32 limit);
 void func_80033280(s16 volume);
 s32 func_80033C54(s32 id, u32 command, u32 *argument, Object *object);

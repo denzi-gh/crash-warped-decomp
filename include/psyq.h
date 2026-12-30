@@ -41,6 +41,13 @@ typedef struct {
 } MATRIX;
 
 typedef struct {
+    s16 vx;
+    s16 vy;
+    s16 vz;
+    s16 pad;
+} SVECTOR;
+
+typedef struct {
     u8 minute;
     u8 second;
     u8 sector;
@@ -222,6 +229,12 @@ void _96_remove(void);
 int LoadExec(const char *path, u32 stack, u32 stackSize);
 
 void AddPrim(void *ordering, void *primitive);
+MATRIX *MulMatrix(MATRIX *first, MATRIX *second);
+MATRIX *ScaleMatrix(MATRIX *matrix, Vector *scale);
+void SetRotMatrix(MATRIX *matrix);
+s32 RotTransPers(SVECTOR *vector, s32 *screen, s32 *depth, s32 *flags);
+void RotTrans(SVECTOR *vector, Vector *result, s32 *flags);
+
 DRAWENV *SetDefDrawEnv(DRAWENV *drawing, int x, int y, int width, int height);
 
 void StopCARD(void);
@@ -232,6 +245,7 @@ int _card_read(int channel, int block, u8 *buffer);
 int _card_write(int channel, int block, u8 *buffer);
 void _new_card(void);
 
+int abs(int value);
 CdlLOC *CdIntToPos(int sector, CdlLOC *position);
 int CdControl(u8 command, u8 *parameters, u8 *result);
 int CdControlF(u8 command, u8 *parameters);

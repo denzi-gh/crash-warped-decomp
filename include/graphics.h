@@ -17,7 +17,7 @@ typedef struct {
     s32 unk000C;
     s32 unk0010;
     s32 unk0014;
-    s32 unk0018;
+    u32 unk0018;
     s32 unk001C;
     u32 ordering[ORDERING_COUNT];
     DISPENV display;

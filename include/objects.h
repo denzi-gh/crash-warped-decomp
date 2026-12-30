@@ -4,6 +4,7 @@
 #include "memory_card.h"
 #include "pages.h"
 
+#define OBJECT_COUNT 96
 #define OBJECT_LIST_COUNT 8
 #define COLLIDER_COUNT 72
 
@@ -17,7 +18,12 @@ enum {
 };
 
 typedef struct {
-    u8 unk00[0x30];
+    MATRIX matrix;
+    u8 unk20[0x10];
+} ObjectPose;
+
+typedef struct {
+    ObjectPose pose;
     Box box;
     struct Object *floor;
     u32 unk4C[8];
@@ -85,7 +91,16 @@ typedef struct Object {
     s32 sound;
     u8 unk130[8];
     s32 unk138;
+    s32 memory[64];
 } Object;
+
+/* object as programs see it */
+typedef struct {
+    u8 unk00[0x40];
+    s32 variables[0x200];
+} ObjectVariables;
+
+#define VARIABLES(object) (((ObjectVariables *)(object))->variables)
 
 typedef struct {
     s32 type;
@@ -130,12 +145,15 @@ typedef s32 ObjectVisit(Object *list, ObjectCallback *callback, void *argument);
 typedef struct {
     u8 unk000[0x184];
     s32 pathIndex;
-    u8 unk188[8];
+    s32 pathItemCount;
+    s32 entityCount;
     s32 neighborCount;
     EntryReference neighbors[8];
     u8 unk1B4[0x20];
     u32 neighborFlags[8];
-    u8 unk1F4[0xD8];
+    u8 unk1F4[0xC8];
+    u32 unk2BC;
+    u8 unk2C0[0xC];
     s32 unk2CC;
     u8 unk2D0[0xC];
     u32 flags;
@@ -150,14 +168,15 @@ typedef struct {
 
 typedef struct {
     Object *unk000;
-    s32 unk004;
+    Object *objects;
     ObjectList lists[OBJECT_LIST_COUNT];
     ObjectList freeObjects;
-    u8 unk050[4];
+    s32 unk050;
     u32 frameCount;
     u8 *nextCollider;
     s32 colliderCount;
-    u8 unk060[8];
+    s32 unk060;
+    u8 unk064[4];
     s32 unk068;
     u8 unk06C[4];
     u32 unk070;
@@ -167,7 +186,7 @@ typedef struct {
     s32 unk088;
     u8 unk08C[0x14];
     s32 unk0A0;
-    s32 unk0A4;
+    u32 unk0A4;
     s32 unk0A8;
     s32 unk0AC;
     s32 unk0B0;
@@ -252,7 +271,8 @@ typedef struct {
     s32 unk26C;
     u8 unk270[0x10];
     s32 unk280;
-    u8 unk284[8];
+    u8 unk284[4];
+    s32 unk288;
     s32 unk28C;
     s32 unk290;
     s32 unk294;
@@ -291,9 +311,15 @@ typedef struct {
     s32 unk354;
     u8 unk358[4];
     s32 unk35C;
-    u8 unk360[0x30];
+    u8 unk360[0x18];
+    s32 unk378;
+    s32 unk37C;
+    s32 unk380;
+    u8 unk384[0xC];
     Collider *colliders[COLLIDER_COUNT];
-    u8 colliderMemory[1];
+    u8 colliderMemory[0x900];
+    ObjectBody playerBody;
+    ObjectPose poses[OBJECT_COUNT];
 } Struct80068E98;
 
 extern Object *D_80060A90;
