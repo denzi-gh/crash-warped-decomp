@@ -348,6 +348,48 @@ src/game/80028D8C.c: func_80032DF8: pointer: (s16 *)value
     the property decides the size of its values
 src/game/80028D8C.c: func_80032DF8: pointer: (s32 *)value
     the property decides the size of its values
+src/game/80032FC8.c: func_80033050: pointer: CALLER -> ((Object *)1)
+    1 stands for the object that plays it
+src/game/80032FC8.c: func_8003328C: warning: `direction' might be used uninitialized in this function: s32 direction;
+    the debug text prints them for near sounds too
+src/game/80032FC8.c: func_8003328C: warning: `cosine' might be used uninitialized in this function: s32 cosine;
+    the debug text prints them for near sounds too
+src/game/80032FC8.c: func_8003328C: warning: `scaledVolume' might be used uninitialized in this function: s32 scaledVolume;
+    the debug text prints them for near sounds too
+src/game/80032FC8.c: func_80033760: trick: condition: entry
+    the game asks twice for a missing entry
+src/game/80032FC8.c: func_80033864: pointer: (EntryReference *)addressOrReference
+    the low bit tells address and reference apart
+src/game/80032FC8.c: func_80033864: pointer: CALLER -> ((Object *)1)
+    1 stands for the object that plays it
+src/game/80032FC8.c: func_80033C54: pointer: (Vector *)argument
+    the command decides the type of its argument
+src/game/80032FC8.c: func_80033C54: pointer: (Vector *)argument
+    the command decides the type of its argument
+src/game/80032FC8.c: func_80033C54: pointer: (Vector *)argument
+    the command decides the type of its argument
+src/game/80032FC8.c: func_80033C54: pointer: (Object *)*argument
+    the command decides the type of its argument
+src/game/80032FC8.c: func_80033C54: pointer: (SoundLevels *)entry->items[1]
+    second item of a sound holds its levels
+src/game/80032FC8.c: func_80034C1C: trick: case: case 1: case 2: default: func_800352FC(&D_8006CFC8[1], SEQUENCE_STOP, 0)
+    1 and 2 are tested on their own
+src/game/80032FC8.c: func_80034D14: warning: `unknown' might be used uninitialized in this function: s32 unknown;
+    the game hands on a register it never sets
+src/game/80032FC8.c: func_80034D14: pointer: MUSIC_HEADER(entry) -> ((MusicHeader *)(entry)->items[0])
+    first item of the music is its header
+src/game/80032FC8.c: func_80034D14: pointer: MUSIC_HEADER(entry) -> ((MusicHeader *)(entry)->items[0])
+    first item of the music is its header
+src/game/80032FC8.c: func_80034D14: pointer: MUSIC_HEADER(entry) -> ((MusicHeader *)(entry)->items[0])
+    first item of the music is its header
+src/game/80032FC8.c: func_80034D14: pointer: MUSIC_HEADER(entry) -> ((MusicHeader *)(entry)->items[0])
+    first item of the music is its header
+src/game/80032FC8.c: func_80034D14: pointer: MUSIC_HEADER(entry) -> ((MusicHeader *)(entry)->items[0])
+    first item of the music is its header
+src/game/80032FC8.c: func_80034D14: pointer: MUSIC_HEADER(entry) -> ((MusicHeader *)(entry)->items[0])
+    first item of the music is its header
+src/game/80032FC8.c: func_80034D14: pointer: (u32 *)entry->items[2]
+    third item of the music holds the sequences
 src/warpscus.c: func_8006EED0: pointer: (VideoPalette *)item
     the kind of an item decides its layout
 src/warpscus.c: func_8006EED0: pointer: (VideoFrame *)item

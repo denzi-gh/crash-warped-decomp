@@ -1,0 +1,27 @@
+#ifndef SOUND_H
+#define SOUND_H
+
+/* commands of func_80033C54 */
+enum {
+    SET_VOLUME,
+    SET_PITCH,
+    SET_POSITION,
+    SET_VIEW_POSITION,
+    SET_REPEATS,
+    SET_OBJECT,
+    SET_STEPS,
+    SET_DELAY,
+    SET_RANGE,
+    SET_DEBUG = 10,
+    SET_REVERB,
+    SET_PRIORITY,
+    SET_FOLLOWER,
+    GET_STATE
+};
+
+#define COMMAND(command) ((command) & 0xFFFFFFF)
+#define COMMAND_STOP 0x80000000
+#define COMMAND_STOP_AFTER_STEPS 0x40000000
+#define COMMAND_IN_STEPS 0x20000000
+
+#endif
