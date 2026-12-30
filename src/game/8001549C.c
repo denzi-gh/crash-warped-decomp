@@ -1,3 +1,4 @@
+#include "controllers.h"
 #include "graphics.h"
 #include "level.h"
 #include "objects.h"
@@ -31,22 +32,6 @@
 #define TEXTURE_LOADED 0x200
 #define PAGES_OF_ENTRY 8
 #define TEXTURE_PAGE(texture) ((texture)->page >> 10)
-
-typedef struct {
-    s32 count;
-    struct {
-        u8 data[36];
-        s32 unk24;
-        s32 unk28;
-        s32 unk2C;
-        s32 unk30;
-        s32 unk34;
-        u8 unk38[0x10];
-        s32 unk48;
-        u8 unk4C;
-        u8 unk4D;
-    } controllers[2];
-} Struct80065BC8;
 
 typedef struct {
     u32 next : 24;
@@ -107,17 +92,10 @@ typedef struct {
     s32 event;
 } NearestSearch;
 
-/* fifth item of KIND_GOOL */
-typedef struct {
-    u32 blocked;
-    u8 unk04[0xC];
-} ProgramState;
-
 extern u8 D_8005F408;
 extern s32 D_8006087C;
 extern s32 D_800608A4;
 extern s32 D_80060ABC;
-extern Struct80065BC8 D_80065BC8;
 extern MATRIX D_80065C70;
 extern Struct80067A38 D_80067A38[86];
 
@@ -191,9 +169,9 @@ void func_800156E0(s32 count) {
     D_80065BC8.count = count;
     for (i = 0; i < count; i++) {
         D_80065BC8.controllers[i].unk34 = 0;
-        D_80065BC8.controllers[i].unk2C = 0;
-        D_80065BC8.controllers[i].unk28 = 0;
-        D_80065BC8.controllers[i].unk24 = 0;
+        D_80065BC8.controllers[i].heldBefore = 0;
+        D_80065BC8.controllers[i].held = 0;
+        D_80065BC8.controllers[i].pressed = 0;
         if (i == 0) {
             func_8004A748(D_80065BC8.controllers[0].data, D_80065BC8.controllers[1].data);
             func_80048E68();
@@ -741,7 +719,7 @@ s32 func_80019ACC(Object *object, NearestSearch *search) {
             }
         } else {
             if (!(state & STATE_IS_EVENT)) {
-                blocked = ((ProgramState *)program->items[4])[state].blocked;
+                blocked = ((ProgramState *)program->items[4])[state].stateFlags;
                 status = object->statusC;
                 if (blocked & (object->unk108 >= 2 && object->unk108 <= 4 ? status | 0x402 : status)) {
                     return 0;

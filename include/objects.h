@@ -34,15 +34,17 @@ typedef struct Object {
     s32 unk004;
     ObjectBody *body;
     Entry *program;
-    u8 unk010[8];
+    Entry *unk010;
+    Entry *unk014;
     Entry *zone;
     u8 unk01C[4];
     ObjectColors colors;
-    u8 unk040[4];
+    struct Object *self;
     struct Object *parent;
     struct Object *sibling;
     struct Object *child;
-    u8 unk050[8];
+    struct Object *creator;
+    struct Object *unk054;
     struct Object *collider;
     struct Object *unk05C;
     Transform transform;
@@ -57,10 +59,17 @@ typedef struct Object {
     u8 unk0B4[2];
     u16 unk0B6;
     s32 id;
-    u8 unk0BC[0x1C];
+    s32 *stack;
+    u32 *code;
+    s32 *frame;
+    u8 unk0C8[0xC];
+    s32 result;
     s32 unk0D8;
     u32 unk0DC;
-    u8 unk0E0[0x10];
+    s32 unk0E0;
+    u8 unk0E4[4];
+    void *animation;
+    s32 animationFrame;
     void *properties;
     u8 unk0F4[0xC];
     u32 stateFlags;
@@ -72,7 +81,9 @@ typedef struct Object {
     s32 unk118;
     u32 event;
     u8 unk120;
-    u8 unk121[0x17];
+    u8 unk121[0xB];
+    s32 sound;
+    u8 unk130[8];
     s32 unk138;
 } Object;
 
@@ -99,6 +110,12 @@ typedef struct {
     s32 unk04;
 } ProgramHeader;
 
+/* fifth item of KIND_GOOL */
+typedef struct {
+    u32 stateFlags;
+    u8 unk04[0xC];
+} ProgramState;
+
 /* lists are parents too */
 #define FIRST_CHILD(object) \
     ((object)->type == OBJECT_LIST ? ((ObjectList *)(object))->child : (object)->child)
@@ -123,7 +140,7 @@ typedef struct {
     u8 unk2D0[0xC];
     u32 flags;
     u8 unk2E0[4];
-    u8 unk2E4[4];
+    EntryReference music;
 } ZoneHeader;
 
 typedef struct {
@@ -219,7 +236,7 @@ typedef struct {
     s32 unk210;
     s32 unk214;
     s32 unk218;
-    u8 unk21C[4];
+    s32 unk21C;
     s32 unk220;
     s32 unk224;
     u8 unk228[4];

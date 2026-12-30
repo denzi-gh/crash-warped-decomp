@@ -24,7 +24,7 @@ include/objects.h: NO_FREE_OBJECT: pointer: ((Object *)-22)
     error number in place of an object
 include/objects.h: ProgramHeader: unknown: struct { s32 unk00; s32 unk04; }
     only the second field is used so far
-include/objects.h: Struct80068E98: unknown: struct { Object *unk000; s32 unk004; ObjectList lists[OBJECT_LIST_COUNT]; ObjectList freeOb#e431fed8
+include/objects.h: Struct80068E98: unknown: struct { Object *unk000; s32 unk004; ObjectList lists[OBJECT_LIST_COUNT]; ObjectList freeOb#bdaad8e4
     only these fields are used so far
 src/game/8001235C.c: func_8001242C: pointer: (u8 *)NO_MEMORY
     error number in place of a buffer
@@ -33,7 +33,7 @@ src/game/8001235C.c: func_8001242C: goto: goto retry
 src/game/8001235C.c: func_8001242C: goto: goto retry
     a failed read starts over
 src/game/8001235C.c: func_8001242C: warning: control reaches end of non-void function: }
-    reading from the PC is not in this build
+    main always chooses the disc, nothing else follows
 src/game/8001235C.c: func_80012588: casts: entry = (Entry *)((u8 *)header + (s32)entries[i])
     offsets in the page become pointers
 src/game/8001235C.c: func_80012588: pointer: (Entry *)((u8 *)header + (s32)entries[i])
@@ -140,8 +140,6 @@ src/game/8001235C.c: func_80015110: trick: statement: return (s32)SUCCESS
     every way out reports success
 src/game/8001235C.c: func_80012EAC: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
     first item of a zone is its header
-src/game/8001549C.c: Struct80065BC8: unknown: struct { u8 data[36]; s32 unk24; s32 unk28; s32 unk2C; s32 unk30; s32 unk34; u8 unk38[0x10]#7fe30cfd
-    only these fields are used so far
 src/game/8001549C.c: func_80018008: pointer: (Texture *)entry->items[4]
     item with the textures of the scenery
 src/game/8001549C.c: func_80018048: pointer: (Texture *)entry->items[3]
@@ -173,7 +171,7 @@ src/game/8001549C.c: func_80019ACC: pointer: ((ProgramState *)program->items[4])
 src/game/8001549C.c: func_80019ACC: trick: statement: state = 0xFE
     an event without a list always counts
 src/game/8001549C.c: func_80019ACC: trick: condition: state != STATE_NONE
-    an object without a state is no result
+    settled above, the game looks once more
 src/game/8001549C.c: func_80019ACC: trick: statement: return 0
     every way out returns nothing
 src/game/80028D8C.c: func_80031CF0: rest: Vector delta

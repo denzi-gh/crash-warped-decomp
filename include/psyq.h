@@ -47,6 +47,13 @@ typedef struct {
     u8 track;
 } CdlLOC;
 
+#define getScratchAddr(offset) ((u32 *)(0x1F800000 + (offset) * 4))
+
+#define PADLup 0x1000
+#define PADLright 0x2000
+#define PADLdown 0x4000
+#define PADLleft 0x8000
+
 #define CdlSetloc 0x02
 #define CdlStop 0x08
 #define CdlSeekL 0x15
@@ -87,6 +94,58 @@ typedef struct {
     s16 reserved[4];
 } VagAtr;
 
+typedef struct {
+    s16 left;
+    s16 right;
+} SpuVolume;
+
+typedef struct {
+    u32 voice;
+    u32 mask;
+    SpuVolume volume;
+    SpuVolume volmode;
+    SpuVolume volumex;
+    u16 pitch;
+    u16 note;
+    u16 sample_note;
+    s16 envx;
+    u32 addr;
+    u32 loop_addr;
+    s32 a_mode;
+    s32 s_mode;
+    s32 r_mode;
+    u16 ar;
+    u16 dr;
+    u16 sr;
+    u16 rr;
+    u16 sl;
+    u16 adsr1;
+    u16 adsr2;
+} SpuVoiceAttr;
+
+typedef struct {
+    SpuVolume volume;
+    s32 reverb;
+    s32 mix;
+} SpuExtAttr;
+
+typedef struct {
+    u32 mask;
+    SpuVolume mvol;
+    SpuVolume mvolmode;
+    SpuVolume mvolx;
+    SpuExtAttr cd;
+    SpuExtAttr ext;
+} SpuCommonAttr;
+
+typedef struct {
+    u32 mask;
+    s32 mode;
+    SpuVolume depth;
+    s32 delay;
+    s32 feedback;
+} SpuReverbAttr;
+
 #define O_RDONLY 1
 #define O_WRONLY 2
 #define O_CREAT 0x200
@@ -95,6 +154,38 @@ typedef struct {
 
 #define SPU_TRANSFER_PEEK 0
 #define SPU_TRANSFER_WAIT 1
+#define SPU_TRANSFER_BY_DMA 0
+#define SPU_OFF 0
+#define SPU_ON 1
+
+#define SPU_VOICE_VOLL 0x0001
+#define SPU_VOICE_VOLR 0x0002
+#define SPU_VOICE_PITCH 0x0010
+#define SPU_VOICE_WDSA 0x0080
+#define SPU_VOICE_ADSR_AMODE 0x0100
+#define SPU_VOICE_ADSR_SMODE 0x0200
+#define SPU_VOICE_ADSR_RMODE 0x0400
+#define SPU_VOICE_ADSR_AR 0x0800
+#define SPU_VOICE_ADSR_DR 0x1000
+#define SPU_VOICE_ADSR_SR 0x2000
+#define SPU_VOICE_ADSR_RR 0x4000
+#define SPU_VOICE_ADSR_SL 0x8000
+#define SPU_VOICE_LINEARIncN 1
+#define SPU_VOICE_LINEARDecN 3
+
+#define SPU_COMMON_MVOLL 0x01
+#define SPU_COMMON_MVOLR 0x02
+
+#define SPU_REV_MODE 0x01
+#define SPU_REV_DEPTHL 0x02
+#define SPU_REV_DEPTHR 0x04
+#define SPU_REV_MODE_OFF 0
+
+#define SPU_MALLOC_RECSIZ 8
+
+#define SS_TICK60 1
+#define SS_SEQ_TABSIZ 172
+#define SSPLAY_PLAY 1
 
 void exit(int code);
 void *malloc(size_t size);
@@ -151,5 +242,27 @@ int CdDataSync(int mode);
 
 u32 SpuSetTransferStartAddr(u32 address);
 s32 SpuIsTransferCompleted(s32 flag);
+s32 SpuInitMalloc(s32 count, char *table);
+s32 SpuSetTransferMode(s32 mode);
+void SpuSetCommonAttr(SpuCommonAttr *attributes);
+s32 SpuSetReverb(s32 isOn);
+s32 SpuSetReverbModeParam(SpuReverbAttr *attributes);
+void SpuSetKey(s32 isOn, u32 voices);
+void SpuSetVoiceAttr(SpuVoiceAttr *attributes);
+void SpuGetVoiceAttr(SpuVoiceAttr *attributes);
+
+void SsSetTableSize(char *table, s16 seqCount, s16 songCount);
+void SsSetTickMode(s32 mode);
+void SsSetReservedVoice(u8 count);
+void SsStart(void);
+void SsEnd(void);
+s16 SsVabFakeHead(u8 *head, s16 vab, u32 address);
+s16 SsVabFakeBody(s16 vab);
+void SsVabClose(s16 vab);
+s16 SsSepOpen(u32 *data, s16 vab, s16 count);
+void SsSepClose(s16 sep);
+void SsSepPlay(s16 sep, s16 song, u8 mode, s16 repeats);
+void SsSepPause(s16 sep, s16 song);
+void SsSepReplay(s16 sep, s16 song);
 
 #endif
