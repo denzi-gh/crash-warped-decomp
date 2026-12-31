@@ -9,7 +9,7 @@ from itertools import groupby, pairwise, product
 from pathlib import Path
 
 import original
-from place_c import read_unit
+from place_c import JUMP_TABLE, read_unit
 
 LINE = re.compile(r"^glabel (\w+)$|\*/ +(\w+) +(?:\$(\w+))?(.*)$", re.M)
 ACCESS = re.compile(r", %(lo|gp_rel)\((\w+)(?: ([+-]) (0x[0-9A-F]+))?\)\(\$(\w+)\)")
@@ -76,10 +76,16 @@ def overlaps(variables):
             yield f"{one} and {other} overlap"
 
 
+def is_loaded_over(one, other):
+    """The main program loads WARPSCUS.BIN there."""
+    is_table = one.unit == "warpscus" and one.name == JUMP_TABLE
+    return is_table and other.unit != "warpscus" and other.address >= one.address
+
+
 def contradictions(variables, extern_variables):
     """A shared variable has one address."""
     for one, other in product(variables, extern_variables):
-        if one.address < other.end and other.address < one.end:
+        if one.address < other.end and other.address < one.end and not is_loaded_over(one, other):
             if one.users is not None:
                 yield f"{one} is static, but {Path(other.unit).stem}.c has {other.name}"
             elif one.address != other.address:
@@ -109,12 +115,15 @@ def hidden(variables, accesses):
             yield f"{variable} is static, but {min(others)} uses it"
 
 
-def accesses_in(text):
+def accesses_in(text, is_compiled=True):
+    """Assembly uses $gp for something else."""
     function, high = "", set()  # registers with half an address
     for name, instruction, register, rest in LINE.findall(text):
         if name:
             function, high = name, set()
-        if (access := ACCESS.match(rest)) and instruction in WIDTHS and (address := original.address_of(access[2])):
+        access = ACCESS.match(rest)
+        is_ours = access and (is_compiled or access[1] == "lo")
+        if is_ours and instruction in WIDTHS and (address := original.address_of(access[2])):
             start = address + int((access[3] or "") + (access[4] or "0"), 16)
             is_direct = access[1] == "gp_rel" or access[5] in high
             yield Access(function, start, start + WIDTHS[instruction], is_direct)
@@ -126,7 +135,8 @@ def accesses_in(text):
 
 @cache
 def all_accesses():
-    return set(accesses_in("".join(path.read_text() for path in original.SPLIT.rglob("*.s"))))
+    files = original.SPLIT.rglob("*.s")
+    return {access for path in files for access in accesses_in(path.read_text(), path.parent.name != "assembly")}
 
 
 def problems(files, accesses):
