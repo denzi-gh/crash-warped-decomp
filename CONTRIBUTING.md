@@ -35,4 +35,4 @@ python tools/container.py ninja
 python tools/container.py python -m unittest discover -s tests
 ```
 
-One pull request is one topic.
+One pull request is one topic. A bot comments how much progress it makes.

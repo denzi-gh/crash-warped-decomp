@@ -37,6 +37,12 @@ def draw(version):
         subprocess.run([sys.executable, "tools/container.py", "python", *command], cwd=ROOT, check=True)
 
 
+def commit_image(file, title, *parents):
+    blob = git("hash-object", "-w", file)
+    tree = git("mktree", text=f"100644 blob {blob}\t{IMAGE}")
+    return git("commit-tree", tree, *parents, "-m", title)
+
+
 def publish():
     before = git("rev-parse", f"origin/{BRANCH}")  # refuses a newer image
     commit, short, day = git("log", "-1", "--format=%H %h %cs", "origin/main").split()
@@ -44,10 +50,7 @@ def publish():
     stop_unless(commit)
     draw(f"main {short}, {day.day} {day:%B %Y}")
     stop_unless(commit)
-    blob = git("hash-object", "-w", DRAWN)
-    tree = git("mktree", text=f"100644 blob {blob}\t{IMAGE}")
-    title = f"show the progress of {commit}"
-    image = git("commit-tree", tree, "-p", before, "-m", title)
+    image = commit_image(DRAWN, f"show the progress of {commit}", "-p", before)
     git("push", "--quiet", "origin", f"{image}:refs/heads/{BRANCH}")
 
 

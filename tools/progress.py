@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Show which functions are open, partial or matching."""
+import argparse
 import json
 import math
 import subprocess
 import sys
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import original
@@ -23,6 +24,7 @@ class Function:
     size: int
     percent: float
     state: str
+    address: int = 0
 
 
 def identical_functions(unit):
@@ -49,7 +51,8 @@ def read_report(report, matching, assembly):
             state = "matching" if name in matching else "partial" if name in identical else "open"
             state = "assembly" if state == "open" and name in assembly else state
             category = unit["metadata"]["progress_categories"][0]
-            functions.append(Function(name, category, int(item["size"]), percent, state))
+            address = original.address_of(name)
+            functions.append(Function(name, category, int(item["size"]), percent, state, address))
     return functions
 
 
@@ -57,11 +60,15 @@ def rounded_down(percent):
     return math.floor(100 * percent) / 100
 
 
-def share(functions):
-    """Matching bytes, without the original assembly."""
+def matching_percent(functions):
+    """Of the bytes, without the original assembly."""
     code = [function for function in functions if function.state != "assembly"]
     done = sum(function.size for function in code if function.state == "matching")
-    return f"{rounded_down(100 * done / sum(function.size for function in code)):.2f}%" if code else "-"
+    return rounded_down(100 * done / sum(function.size for function in code)) if code else 0
+
+
+def share(functions):
+    return f"{matching_percent(functions):.2f}%" if any(function.state != "assembly" for function in functions) else "-"
 
 
 def table(functions, titles):
@@ -89,7 +96,12 @@ def measure():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--save", type=Path, help="also write every function into this file")
+    args = parser.parse_args()
     functions, titles = measure()
+    if args.save:
+        args.save.write_text(json.dumps([asdict(function) for function in functions]))
     for part, *numbers in table(functions, titles):
         print(f"{part:18}", *(f"{number:>9}" for number in numbers))
     for function in functions:

@@ -1,0 +1,100 @@
+name: progress
+
+on:
+  push:
+    branches: [main]
+  workflow_run: # runs the files of main
+    workflows: [check]
+    types: [completed]
+
+permissions: {}
+
+env:
+  GIT_AUTHOR_NAME: github-actions[bot]
+  GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+  GIT_COMMITTER_NAME: github-actions[bot]
+  GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
+jobs:
+  main:
+    if: github.event_name == 'push' && github.repository == 'denzi-gh/crash-warped-decomp'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency:
+      group: progress-main
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: denzi-gh/crash-warped-decomp-game
+          ssh-key: ${{ secrets.GAME_KEY }}
+          persist-credentials: false
+          path: orig/us
+      - run: python3 tools/publish_progress.py
+
+  measure:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' &&
+      github.repository == 'denzi-gh/crash-warped-decomp'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      result: ${{ steps.result.outputs.artifact-id }}
+    concurrency:
+      group: progress-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: denzi-gh/crash-warped-decomp-game
+          ssh-key: ${{ secrets.GAME_KEY }}
+          persist-credentials: false
+          path: orig/us
+      - run: python3 tools/setup.py
+      - run: python3 tools/pull_request.py measure result.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: result
+          path: result.json
+          if-no-files-found: ignore
+          retention-days: 1
+
+  comment: # never sees foreign code
+    needs: measure
+    if: always() && needs.measure.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - if: needs.measure.outputs.result != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: result
+      - run: python3 tools/pull_request.py comment result.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: failure()
+        run: >-
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD" -f state=error -f context=build -f description="no comment"
+          -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.workflow_run.head_sha }}

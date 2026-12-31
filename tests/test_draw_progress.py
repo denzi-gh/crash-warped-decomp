@@ -93,8 +93,8 @@ class Draw(unittest.TestCase):
         self.assertEqual(len(header), 3)
 
     def test_every_state_has_its_own_color(self):
-        colors = re.findall(r"^ *\.(?:matching|partial|open) { fill: (#\w{6}) }", draw_progress.STYLE, re.M)
-        self.assertEqual((len(colors), len(set(colors[:3])), len(set(colors[3:]))), (6, 3, 3))
+        colors = re.findall(r"^ *\.(?:matching|new|partial|open) { fill: (#\w{6}) }", draw_progress.STYLE, re.M)
+        self.assertEqual((len(colors), len(set(colors[:4])), len(set(colors[4:]))), (8, 4, 4))
 
     def test_same_percentages_as_the_table(self):
         items = [(part, size, state) for part in draw_progress.PARTS for size, state in ((1, "matching"), (2, "open"))]
@@ -112,6 +112,35 @@ class Draw(unittest.TestCase):
 
     def test_version(self):
         self.assertEqual(lines(drawing(("game", 1, "open")))[-1], ["main <1>"])
+
+
+class Changes(unittest.TestCase):
+    def drawing(self, before, after):
+        old, new = ([Function("f", *item[:2], 0, item[2], i) for i, item in enumerate(items)] for items in (before, after))
+        return ElementTree.fromstring(draw_progress.draw(new, "", old))
+
+    def test_new_functions_are_blue(self):
+        before = [("game", 10, "matching"), ("game", 20, "partial"), ("game", 30, "open"), ("game", 40, "open")]
+        after = [("game", 10, "matching"), ("game", 20, "matching"), ("game", 30, "matching"), ("game", 40, "partial")]
+        image = self.drawing(before, after)
+        self.assertEqual(bar(image), {"page": 560, "matching": 56, "new": 280, "partial": 224, "open": 0})
+        expected = ["Total", "3", "+2", "1", "0", "\u22122", "60.00%", "+50.00%"]
+        self.assertEqual(lines(image)[2], expected)
+
+    def test_functions_that_are_lost(self):
+        image = self.drawing([("game", 10, "matching"), ("game", 30, "open")], [("game", 10, "open"), ("game", 30, "open")])
+        self.assertEqual(bar(image), {"page": 560, "matching": 0, "partial": 0, "open": 560})
+        self.assertEqual(lines(image)[2], ["Total", "0", "\u22121", "0", "2", "+1", "0.00%", "\u221225.00%"])
+
+    def test_nothing_changes(self):
+        code = [("game", 10, "matching"), ("warpscus", 30, "open"), ("game", 50, "assembly")]
+        same, alone = self.drawing(code, code), drawing(*code)
+        self.assertEqual(bar(same), bar(alone))
+        self.assertEqual(lines(same)[1:4], lines(alone)[1:4])
+
+    def test_changes_have_a_name(self):
+        header = lines(self.drawing([("game", 1, "open")], [("game", 1, "open")]))[0]
+        self.assertEqual(sorted(header), sorted(["■ this pull request", "■ matching", "■ partial", "■ open", "matching bytes"]))
 
 
 if __name__ == "__main__":
