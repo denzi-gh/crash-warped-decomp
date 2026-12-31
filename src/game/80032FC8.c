@@ -4,7 +4,6 @@
 #include "psyq.h"
 #include "sound.h"
 
-#define ABS(value) ((value) < 0 ? -(value) : (value))
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
 #define ONE 0x1000
@@ -22,6 +21,7 @@
 #define IS_ADDRESS(sound) ((sound) & 1)
 
 #define FADE_TICKS 30
+#define FAST_FADE 0x667
 #define MUSIC_ENTRY_COUNT 7
 #define SEQUENCE_COUNT 2
 
@@ -35,7 +35,8 @@ enum {
 enum {
     SOURCE_NONE,
     SOURCE_DISC,
-    SOURCE_PAGE
+    SOURCE_PAGE,
+    SOURCE_SOUND_PAGE
 };
 
 enum {
@@ -123,7 +124,9 @@ typedef struct {
 
 #define MUSIC_HEADER(entry) ((MusicHeader *)(entry)->items[0])
 
+extern s32 D_80060888;
 extern Voice D_8006C7D8[VOICE_COUNT];
+extern char D_8006CF58[VOICE_COUNT];
 extern Sound D_8006CF78;
 extern Sequence D_8006CFC8[SEQUENCE_COUNT];
 extern char D_8006CFF8[SS_SEQ_TABSIZ * SEQUENCE_COUNT];
@@ -152,6 +155,7 @@ s16 D_80060B1C;
 s16 D_80060B1E;
 
 void func_80013E64(Page *page);
+Page *func_8001418C(Entry *entry);
 Entry *func_800142B4(EntryReference *reference, s32 flags, s32 users);
 s32 func_8001440C(EntryReference *reference, s32 users);
 Page *func_80015414(u32 name);
@@ -160,6 +164,7 @@ s32 func_80032160(s32 limit);
 void func_80033280(s16 volume);
 s32 func_80033C54(s32 id, u32 command, u32 *argument, Object *object);
 void func_80034B00(s16 volume);
+void func_80035078(EntryReference *reference);
 void func_80035224(Sequence *sequence, s32 volumes, s32 index, s32 unknown);
 void func_8003529C(s16 sep, s32 closeInstruments);
 void func_800352FC(Sequence *sequence, s32 action, s32 value);
@@ -239,7 +244,7 @@ void func_80033050(void) {
 void func_8003314C(void) {
 }
 
-void func_80033154(void) {
+void func_80033154(s32 unknown) {
 }
 
 void func_8003315C(void) {
@@ -499,6 +504,7 @@ s32 func_80033864(Object *object, s32 addressOrReference, s32 volume) {
 s32 func_80033C54(s32 id, u32 command, u32 *argument, Object *object) {
     SpuVoiceAttr attributes;
     Vector position;
+    Vector viewPosition;
     Voice *voice;
     Sound *sound;
     Entry *entry;
@@ -569,6 +575,7 @@ s32 func_80033C54(s32 id, u32 command, u32 *argument, Object *object) {
             position = *(Vector *)argument;
             func_800202CC(&position, (Vector *)argument, 1);
         case SET_VIEW_POSITION:
+            viewPosition = *(Vector *)argument;
             if (!sound->flags.isInSteps) {
                 sound->position = *(Vector *)argument;
                 if (id != NEXT_SOUND) {
@@ -658,6 +665,195 @@ void func_800342B8(Voice *voice) {
     voice->sound.flags.isUsed = 0;
     if (voice->sound.page) {
         func_80013E64(voice->sound.page);
+    }
+}
+
+void func_80034310(void) {
+    SpuVoiceAttr attributes;
+    Voice *voice;
+    Sound *sound;
+    Entry *entry;
+    Page *page;
+    Page *memory;
+    Object *owner;
+    Entry *id;
+    s32 isChanging = 0;
+    s32 address;
+    s32 i;
+
+    if (D_80068E98.unk0E8 != D_80060A18) {
+        D_80060A18 = D_80068E98.unk0E8;
+        func_80033280(SCALED_VOLUME(D_80068E98.unk0E8));
+    }
+    if (D_80068E98.unk0EC != D_80060A14) {
+        D_80060A14 = D_80068E98.unk0EC;
+        func_80034B00(SCALED_VOLUME(D_80068E98.unk0EC));
+    }
+    if (D_80065C90.zone) {
+        func_80035078(&((ZoneHeader *)D_80065C90.zone->items[0])->settings.music);
+    }
+    if (D_80060B00) {
+        if (D_80060B00 < 0 && D_80060AFE < -D_80060B00) {
+            D_80060AFE = 0;
+            D_80060B00 = 0;
+        }
+        if (D_80060B00 > 0 && MAX_VOLUME - D_80060AFE < D_80060B00) {
+            D_80060AFE = MAX_VOLUME;
+            D_80060B00 = 0;
+        }
+        D_80060AFE += D_80060B00;
+        func_80032FC8(MIDI_VOLUME(D_80060AFE), MIDI_VOLUME(D_80060AFE));
+    }
+    if (D_80060888 == 1) {
+        D_80060B00 = -MAX_VOLUME / FADE_TICKS;
+        if (D_80060B08 && D_80060AFC >= SEQUENCE_COUNT && D_80060B18 == MUSIC_PLAYING) {
+            func_800352FC(&D_8006CFC8[1], SEQUENCE_PAUSE, 0);
+        }
+    }
+    if (D_80060888 == -1) {
+        D_80060B00 = FAST_FADE;
+        if (D_80060B08 && D_80060AFC >= SEQUENCE_COUNT && D_80060B18 == MUSIC_PLAYING) {
+            func_800352FC(&D_8006CFC8[1], SEQUENCE_REPLAY, 0);
+        }
+    }
+    SpuGetAllKeysStatus(D_8006CF58);
+    for (i = D_80060B04, voice = &D_8006C7D8[i]; i < VOICE_COUNT; i++, voice++) {
+        sound = &voice->sound;
+        if (!sound->flags.isUsed) {
+            continue;
+        }
+    nextSound:
+        switch (sound->flags.source) {
+        case SOURCE_SOUND_PAGE:
+            attributes.addr = sound->page->unk1C;
+            goto start;
+        case SOURCE_DISC:
+            if (!func_8001440C(&sound->reference, 0)) {
+                break;
+            }
+            id = func_800142B4(&sound->reference, OPEN_AND_WAIT, 0);
+            if (IS_SOUND_ID(id)) {
+                attributes.addr = SOUND_ADDRESS(id);
+                goto start;
+            }
+            sound->flags.source = SOURCE_PAGE;
+        case SOURCE_PAGE:
+            entry = func_800142B4(&sound->reference, OPEN_AND_WAIT, 0);
+            page = func_80015414(entry->name);
+            if (page) {
+                if (page->state == STATE_FREE) {
+                    page->state = STATE_LOADED;
+                } else if (!IS_LOADED(page)) {
+                    break;
+                }
+                attributes.addr = page->unk1C;
+                page->users++;
+                sound->page = page;
+                func_80013E64(func_8001418C(entry));
+                goto start;
+            }
+            memory = func_8001418C(entry);
+            if (IS_LOADED(memory) && memory->kind == PAGE_MEMORY) {
+                memory->state = STATE_SOUND_WAITING;
+                memory->name = entry->name;
+                D_80061030.waitingCount++;
+            }
+            break;
+        start:
+            attributes.mask = SPU_VOICE_WDSA;
+            attributes.voice = 1 << i;
+            SpuSetVoiceAttr(&attributes);
+            sound->flags.source = SOURCE_NONE;
+            sound->flags.isWaiting = 0;
+            if (!sound->flags.isDelayed || !sound->delay) {
+                sound->flags.isDelayed = 1;
+                sound->delay = 1;
+            }
+            break;
+        }
+    started:
+        if (sound->flags.isWaiting) {
+            continue;
+        }
+        if (sound->flags.isDelayed) {
+            if (--sound->delay) {
+                continue;
+            }
+            sound->flags.isDelayed = 0;
+            SpuSetKey(SPU_ON, 1 << i);
+            D_8006CF58[i] = SPU_ON;
+        }
+        if (D_8006CF58[i] == SPU_ON_ENV_OFF) {
+            if (sound->repeats >= 2) {
+                sound->repeats--;
+                SpuSetKey(SPU_ON, 1 << i);
+                D_8006CF58[i] = SPU_ON;
+            } else if (sound->follower.name != NAME_NONE) {
+                SpuVoiceAttr followerAttributes;
+
+                if (sound->page) {
+                    func_80013E64(sound->page);
+                }
+                address = func_80033760(sound, &sound->follower, sound->object);
+                sound->follower.name = NAME_NONE;
+                if (!address) {
+                    goto nextSound;
+                }
+                followerAttributes.addr = address;
+                followerAttributes.mask = SPU_VOICE_WDSA;
+                followerAttributes.voice = 1 << i;
+                SpuSetVoiceAttr(&followerAttributes);
+                SpuSetKey(SPU_ON, 1 << i);
+                D_8006CF58[i] = SPU_ON;
+                goto started;
+            } else {
+                func_800342B8(voice);
+                goto stop;
+            }
+        }
+        attributes.mask = 0;
+        if (sound->flags.changesVolume) {
+            sound->volume += sound->volumeStep;
+            if (--sound->volumeSteps > 0) {
+                isChanging = 1;
+            } else {
+                sound->flags.changesVolume = 0;
+            }
+            attributes.mask |= SPU_VOICE_VOLL | SPU_VOICE_VOLR;
+            if ((sound->object->unk120 & 0xFF) == 6 || (sound->object->unk120 & 0xFF) == 7) {
+                attributes.volume.left = attributes.volume.right =
+                    sound->volume < MAX_VOLUME ? (sound->volume < 0 ? 0 : sound->volume) : MAX_VOLUME;
+            } else {
+                attributes.volume = *func_8003328C(sound, &sound->position, sound->volume);
+            }
+        }
+        if (sound->flags.changesPitch) {
+            sound->pitch += sound->pitchStep;
+            if (--sound->pitchSteps > 0) {
+                isChanging = 1;
+            } else {
+                sound->flags.changesPitch = 0;
+            }
+            attributes.mask |= SPU_VOICE_PITCH;
+            attributes.pitch = sound->pitch * D_80068E98.unk21C / ONE;
+        }
+        if (sound->flags.range && (owner = sound->object)) {
+            Vector position;
+
+            sound->objectPosition = owner->transform.position;
+            func_800202CC(&owner->transform.position, &position, 1);
+            sound->position = position;
+            attributes.mask |= SPU_VOICE_VOLL | SPU_VOICE_VOLR;
+            attributes.volume = *func_8003328C(sound, &sound->position, sound->volume);
+        }
+        if (attributes.mask) {
+            attributes.voice = 1 << i;
+            SpuSetVoiceAttr(&attributes);
+        }
+    stop:
+        if (sound->flags.isStopped || (!isChanging && sound->flags.isStoppedAfterSteps)) {
+            func_800342B8(voice);
+        }
     }
 }
 
@@ -791,7 +987,7 @@ s32 func_80034D14(EntryReference *reference) {
     return 0;
 }
 
-void func_8003505C(void) {
+void func_8003505C(EntryReference *reference) {
     if (D_80060B18 == MUSIC_OFF) {
         D_80060B18 = MUSIC_STARTING;
     }

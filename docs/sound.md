@@ -38,7 +38,7 @@ flowchart LR
 | `range` | 9 to 12 | each step doubles the distance from which func_8003328C hears a sound, a sound with 0 starts without distance and direction |
 | `hasReverb` | 13 | first argument of func_80051274, which switches the reverb of a voice |
 | `isDebugged` | 14 | prints the texts below |
-| `source` | 15 to 17 | 1 waits for the disc, 2 for a page, func_80034310 also knows 3 |
+| `source` | 15 to 17 | 1 waits for the disc, 2 for a page, 3 (`SOURCE_SOUND_PAGE`) takes the address from `page`, func_80034310 |
 | `isWaiting` | 18 | set by func_80033760 when the address is not known yet, cleared by func_80034310 when it is |
 | `voice` | 19 to 24 | number of the voice, func_800342B8 makes a mask of it |
 
@@ -97,11 +97,13 @@ stateDiagram-v2
 | func_80033C54 | second item of a sound: four bits for each tick since the object entered its state, two ticks ahead | proven, that a mouth moves with it is assumed |
 | func_80034D14 | hands on a variable without a value, func_80035224 ignores it | proven |
 | func_80033000 | levels 5, 10, 13, 14, 17, 19, 20, 21, 23, 25, 28, 31, 32, 33, 37 and 39 are heard from twice as far, unless a program sets another range | proven |
+| func_80034310 | when the game is paused (D_80060888 is 1) the main volume falls to 0 in about 30 calls, when it goes on (-1) it rises in about 10 | proven |
 
 ## Unfinished
 
 | Function | What is missing |
 | --- | --- |
-| func_80033C54 | the original copies the position of commands 2 and 3 once more without reading it, and reserves 40 more bytes |
-| func_80034B8C | other registers and another order of the stores |
+| func_80033C54 | 40 unknown bytes on the stack |
+| func_80034310 | 64 unknown bytes on the stack, start of one pointer |
+| func_80034B8C | other registers and another order of the stores; the original reads `D_80060B04` again after it stored 16 there |
 | func_800352FC | place of one shift |
