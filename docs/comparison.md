@@ -119,12 +119,51 @@ addresses of `place_c.py`.
 | --- | --- |
 | Which state is shown? | `main`, its commit stands in the image |
 | Where does the image lie? | on the branch `progress`, so that no pull request changes it |
-| What do the numbers mean? | the bar and the last column count bytes, the other columns functions |
+| What do the numbers mean? | the bars and the last column count bytes, the other columns functions, or bytes for the data |
 | What is left out? | original assembly and Sony's libraries, also in the percentages of `progress.py` |
 | What counts as open? | everything without C that is not proven to be assembly |
 | When is it drawn? | GitHub draws it after every merge, `python tools/publish_progress.py` does the same by hand |
 
 It is never drawn for another state than `main`.
+
+### Data
+
+`measure_data.py` looks at every byte of the sections with values: `.rdata`, `.data` and `.sdata` of both files.
+
+```mermaid
+pie showData
+    title Bytes
+    "Sony's libraries" : 13008
+    "Game code" : 6340
+    "Code between the data" : 2644
+    "Only used by assembly" : 2196
+    "WARPSCUS.BIN" : 238
+```
+
+| State | Meaning |
+| --- | --- |
+| matching | a variable of a C file, or a string or table of a function in `matching.txt`, with the same bytes at the same address. The zeros behind it count too if there are at most three, or at most seven in front of a table with an alignment of eight in the same C file |
+| open | everything else, also strings and tables of partial functions |
+| partial | does not exist, the build stops at a variable with other content |
+
+| Part | Counts | Measured by |
+| --- | --- | --- |
+| Game code | yes | the rest of `SCUS_942.44`. Only functions of `WARPSCUS.BIN` use 116 bytes of it |
+| WARPSCUS.BIN | yes | lies in this file |
+| Only used by assembly | yes | only functions from 0x80038B40 to 0x80045750 use the address. Whether it was C is not known |
+| Sony's libraries: 0x80010880 to 0x8001101C, 0x8005BBD8 to 0x8005BC58, 0x8005DDC4 to 0x80060878 | no | Sony's functions use only these addresses, `_gp`, `_stacksize`, `_ramsize` and the borders of the program. The second one is code |
+| Code between the data: 0x8005D370 to 0x8005DDC4 | no | func_8001166C and func_8001E78C call it, it ends with `jr $ra` and uses the geometry coprocessor. It is not in the numbers of the functions either |
+
+| Not in any number | Reason |
+| --- | --- |
+| variables without a value | 0x80060A38 to 0x80061000, 1,480 bytes, are zeros in the file. The others are not in it |
+| 0x8003AE8C, four bytes | the variable `D_8003AE8C` lies between two functions of the assembly |
+| 776 bytes in 111 gaps | zeros between functions, 10 gaps in the assembly and 101 in Sony's libraries |
+| 0x8006EB2A, two bytes | `E0 68` between the last string of `WARPSCUS.BIN` and its first function |
+| 0x80072224, 84 bytes | zeros up to the end of `WARPSCUS.BIN`, the last word is its checksum: func_80016234 compares it with func_80012634 |
+
+A part begins at an address that an instruction uses and ends at the next one. Names in `symbols.txt` change nothing, but
+`ignore:true` does: the split then shows a number instead of the address. A fork that changes a part gets no numbers.
 
 ## Progress of a pull request
 
