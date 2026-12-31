@@ -23,9 +23,9 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 }
 </style>
 <rect width="560" height="432" class="page"/>
-<rect x="0.00" y="0" width="178.90" height="8" class="matching"/>
-<rect x="178.90" y="0" width="99.29" height="8" class="partial"/>
-<rect x="278.19" y="0" width="281.81" height="8" class="open"/>
+<rect x="0.00" y="0" width="178.69" height="8" class="matching"/>
+<rect x="178.69" y="0" width="99.18" height="8" class="partial"/>
+<rect x="277.87" y="0" width="282.13" height="8" class="open"/>
 <text x="0" y="36" class="quiet" text-anchor="start">functions</text>
 <text x="300" y="36" class="quiet" text-anchor="end"><tspan class="matching">■</tspan> matching</text>
 <text x="380" y="36" class="quiet" text-anchor="end"><tspan class="partial">■</tspan> partial</text>
@@ -45,15 +45,15 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 <text x="0" y="116" class="" text-anchor="start">Assembly without proof</text>
 <text x="300" y="116" class="" text-anchor="end">0</text>
 <text x="380" y="116" class="" text-anchor="end">0</text>
-<text x="450" y="116" class="" text-anchor="end">26</text>
+<text x="450" y="116" class="" text-anchor="end">27</text>
 <text x="560" y="116" class="" text-anchor="end">0.00%</text>
 <path d="M0 128.5H560" class="line"/>
 <text x="0" y="150" class="bold" text-anchor="start">Total</text>
 <text x="300" y="150" class="bold" text-anchor="end">339</text>
 <text x="380" y="150" class="bold" text-anchor="end">57</text>
-<text x="450" y="150" class="bold" text-anchor="end">109</text>
-<text x="560" y="150" class="bold" text-anchor="end">31.94%</text>
-<text x="0" y="186" class="quiet" text-anchor="start">Not included: 70 functions of original assembly, 409 of Sony's libraries</text>
+<text x="450" y="150" class="bold" text-anchor="end">110</text>
+<text x="560" y="150" class="bold" text-anchor="end">31.90%</text>
+<text x="0" y="186" class="quiet" text-anchor="start">Not included: 72 functions of original assembly, 409 of Sony's libraries</text>
 <rect x="0.00" y="216" width="69.12" height="8" class="matching"/>
 <rect x="69.12" y="216" width="0.00" height="8" class="partial"/>
 <rect x="69.12" y="216" width="490.88" height="8" class="open"/>
@@ -79,6 +79,6 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 <text x="300" y="366" class="bold" text-anchor="end">1,083</text>
 <text x="450" y="366" class="bold" text-anchor="end">7,691</text>
 <text x="560" y="366" class="bold" text-anchor="end">12.34%</text>
-<text x="0" y="402" class="quiet" text-anchor="start">Not included: 13,008 bytes of Sony's libraries, 2,644 bytes of code between the data</text>
-<text x="0" y="422" class="quiet" text-anchor="start">main 6f22e5d, 31 December 2026</text>
+<text x="0" y="402" class="quiet" text-anchor="start">Not included: 13,008 bytes of Sony's libraries</text>
+<text x="0" y="422" class="quiet" text-anchor="start">main 7bd22f1, 31 December 2026</text>
 </svg>
