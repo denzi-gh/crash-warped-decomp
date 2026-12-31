@@ -8,13 +8,15 @@ import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+import measure_data
 import original
 from find_assembly import FOLDERS, PROOF, survey
+from measure_data import HIDDEN_CODE, LIBRARIES
 from place_c import COMPILED, read_unit
 
 REPORT = Path("objdiff/report.json")
+DATA = "data.json"  # next to the functions
 STATES = ("open", "partial", "matching", "assembly")
-LIBRARIES = "psyq"
 
 
 @dataclass
@@ -83,26 +85,37 @@ def table(functions, titles):
         yield title, len(part), *counts, size, share(part)
 
 
+def data_table(data, titles):
+    yield "data in bytes", "open", "matching", "bytes", "matching"
+    for category, title in {**titles, HIDDEN_CODE: "Code in between"}.items():
+        part = [item for item in data if item.category == category]
+        sizes = [sum(item.size for item in part if item.state == state) for state in ("open", "matching")]
+        is_counted = category not in (LIBRARIES, HIDDEN_CODE)
+        yield title, *(sizes if is_counted else "--"), sum(sizes), share(part) if is_counted else "-"
+
+
 def measure():
-    """Every function, and the titles of the parts."""
+    """Every function, all data and the titles of the parts."""
     try:
         subprocess.run(["ninja", "--quiet"], check=True)
         subprocess.run(["objdiff-cli", "report", "generate", "-o", str(REPORT)], check=True, stderr=subprocess.PIPE)
         report = json.loads(REPORT.read_text())
         functions = read_report(report, original.matching(), proven_assembly())
+        data = list(measure_data.measure_data(unit["name"] for unit in report["units"]))
     except (subprocess.CalledProcessError, ValueError) as error:
         sys.exit(str(error))
-    return functions, {category["id"]: category["name"] for category in report["categories"]}
+    return functions, data, {category["id"]: category["name"] for category in report["categories"]}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--save", type=Path, help="also write every function into this file")
+    parser.add_argument("--save", type=Path, help=f"also write every function into this file, and {DATA} next to it")
     args = parser.parse_args()
-    functions, titles = measure()
+    functions, data, titles = measure()
     if args.save:
         args.save.write_text(json.dumps([asdict(function) for function in functions]))
-    for part, *numbers in table(functions, titles):
+        args.save.with_name(DATA).write_text(json.dumps([asdict(item) for item in data]))
+    for part, *numbers in [*table(functions, titles), *data_table(data, titles)]:
         print(f"{part:18}", *(f"{number:>9}" for number in numbers))
     for function in functions:
         if function.state == "partial":
