@@ -126,7 +126,7 @@ void func_8001B7A0(Object *object, DrawSettings *settings);
 s32 func_8001CA68(Object *object, s32 unknown);
 s32 func_8001D588(Object *object, s32 argumentCount, s32 unknown);
 s32 func_8001D674(Object *object, s32 isRunning);
-s32 func_8001DDF4(Object *object, EventToSend *event);
+s32 func_8001DDF4(Object *object, void *argument);
 s32 func_8001E78C(Object *object, OldPlace *old, DrawSettings *settings);
 s32 func_8001E4BC(Object *object, Movement *movement, Vector *oldPosition);
 s32 func_8001FAC8(s32 angle, s32 target, s32 speed, Object *object);
@@ -191,8 +191,7 @@ void func_8001D16C(s32 isRunning) {
 s32 func_8001D2D4(Object *object, s32 number, s32 count, s32 *arguments) {
     u32 *onceCode = object->onceCode;
     ProgramState *state;
-    s32 result;
-    s32 i;
+    s32 i; /* counter, then result */
 
     if (number == NO_STATE) {
         return -14;
@@ -216,9 +215,9 @@ s32 func_8001D2D4(Object *object, s32 number, s32 count, s32 *arguments) {
     if (onceCode) {
         func_8001D588(object, 0, 0xFFFF);
         object->code = onceCode;
-        result = func_80038E28(object, 0x13, NULL);
-        if (IS_ERROR(result)) {
-            return result;
+        i = func_80038E28(object, 0x13, NULL);
+        if (IS_ERROR(i)) {
+            return i;
         }
     } else {
         *object->stack++ = 0;
@@ -227,9 +226,9 @@ s32 func_8001D2D4(Object *object, s32 number, s32 count, s32 *arguments) {
     if (object->frameCode && object == D_80068E98.unk050) {
         func_8001D588(object, 0, 0xFFFF);
         object->code = object->frameCode;
-        result = func_80038E28(object, 3, NULL);
-        if (IS_ERROR(result)) {
-            return result;
+        i = func_80038E28(object, 3, NULL);
+        if (IS_ERROR(i)) {
+            return i;
         }
     }
     return DONE;
@@ -382,80 +381,80 @@ s32 func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *a
     s32 result = NO_ANSWER;
     s32 i;
 
-    if (receiver && receiver->type != OBJECT_FREE
-        && event >> 8 < ((ProgramHeader *)receiver->program->items[0])->eventCount) {
+    if (!receiver || receiver->type == OBJECT_FREE
+        || event >> 8 >= ((ProgramHeader *)receiver->program->items[0])->eventCount) {
         if (sender) {
-            sender->result = 1;
+            sender->result = 0;
         }
-        receiver->unk05C = sender;
-        if (receiver->eventCode) {
-            *receiver->stack++ = event;
-            *receiver->stack++ = (s32)arguments;
-            func_8001D588(receiver, 2, 0xFFFF);
-            receiver->code = receiver->eventCode;
-            result = func_80038E28(receiver, 8, &answer);
-            if (result != NO_ANSWER) {
-                if (IS_ERROR(result)) {
-                    return result;
-                }
-                state = answer.state;
+        return DONE;
+    }
+    if (sender) {
+        sender->result = 1;
+    }
+    receiver->unk05C = sender;
+    if (receiver->eventCode) {
+        *receiver->stack++ = event;
+        *receiver->stack++ = (s32)arguments;
+        func_8001D588(receiver, 2, 0xFFFF);
+        receiver->code = receiver->eventCode;
+        result = func_80038E28(receiver, 8, &answer);
+        if (result != NO_ANSWER) {
+            if (IS_ERROR(result)) {
+                return result;
             }
-            if (sender) {
-                sender->result = answer.isAccepted;
-            }
+            state = answer.state;
         }
-        if (IS_ERROR(result)) {
-            state = ((u16 *)receiver->program->items[3])[event >> 8];
-            if (sender) {
-                sender->result = state != NO_STATE;
-            }
-            if (state & CODE_OF_EVENT) {
-                receiver->event = event;
-                for (i = 0; i < count; i++) {
-                    *receiver->stack++ = arguments[i];
-                }
-                func_8001D588(receiver, count, 0xFFFF);
-                receiver->code = (u32 *)receiver->program->items[1] + CODE_PLACE(state);
-                return func_80038E28(receiver, 3, NULL);
-            }
+        if (sender) {
+            sender->result = answer.isAccepted;
         }
-        if (state != NO_STATE) {
-            status = receiver->statusC;
-            if (event == 0x1800 || event == 0x2600 || event == 0x1900 || event == 0x2500) {
-                status &= ~2;
-            }
-            blocked = ((ProgramState *)receiver->program->items[4])[state].stateFlags;
-            if (receiver == D_80060A90) {
-                isBlocked = (receiver->unk108 >= 2 && receiver->unk108 <= 4 ? status | 0x402 : status) & blocked;
-            } else {
-                isBlocked = status & blocked;
-            }
-            if (!isBlocked) {
-                receiver->event = event;
-                if (event == 0x1800 || event == 0x1900) {
-                    receiver->statusA |= 0x10000;
-                }
-                func_8001D2D4(receiver, state, count, arguments);
-                return DONE;
-            }
+    }
+    if (IS_ERROR(result)) {
+        state = ((u16 *)receiver->program->items[3])[event >> 8];
+        if (sender) {
+            sender->result = state != NO_STATE;
         }
-        if (state == NO_STATE) {
+        if (state & CODE_OF_EVENT) {
+            receiver->event = event;
+            for (i = 0; i < count; i++) {
+                *receiver->stack++ = arguments[i];
+            }
+            func_8001D588(receiver, count, 0xFFFF);
+            receiver->code = (u32 *)receiver->program->items[1] + CODE_PLACE(state);
+            return func_80038E28(receiver, 3, NULL);
+        }
+    }
+    if (state != NO_STATE) {
+        status = receiver->statusC;
+        if (event == 0x1800 || event == 0x2600 || event == 0x1900 || event == 0x2500) {
+            status &= ~2;
+        }
+        blocked = ((ProgramState *)receiver->program->items[4])[state].stateFlags;
+        if (receiver == D_80060A90 && (receiver->unk108 >= 2 && receiver->unk108 <= 4)) {
+            isBlocked = (status | 0x402) & blocked;
+        } else {
+            isBlocked = status & blocked;
+        }
+        if (!isBlocked) {
+            receiver->event = event;
+            if (event == 0x1800 || event == 0x1900) {
+                receiver->statusA |= 0x10000;
+            }
+            func_8001D2D4(receiver, state, count, arguments);
             return DONE;
         }
     }
-    if (sender) {
+    if (state != NO_STATE && sender) {
         sender->result = 0;
     }
     return DONE;
 }
 
-s32 func_8001DDF4(Object *object, EventToSend *sent) {
+s32 func_8001DDF4(Object *object, void *argument) {
+    EventToSend *sent = argument;
     Vector position;
     Vector step;
     Box area;
-    Collider *collider;
     Collider *own;
-    Collider *part;
     s32 isHit;
     s32 hits;
     s32 count;
@@ -468,7 +467,9 @@ s32 func_8001DDF4(Object *object, EventToSend *sent) {
             if (PROGRAM_KIND(object) != 0x300 && PROGRAM_KIND(object) != 0x400) {
                 return DONE;
             }
-        case 1:
+        case 1: {
+            Collider *collider;
+
             if (object == sent->sender) {
                 return DONE;
             }
@@ -496,6 +497,7 @@ s32 func_8001DDF4(Object *object, EventToSend *sent) {
                 return DONE;
             }
             break;
+        }
         case 3:
             if (PROGRAM_KIND(object) != 0x300 && PROGRAM_KIND(object) != 0x400) {
                 return DONE;
@@ -529,15 +531,17 @@ s32 func_8001DDF4(Object *object, EventToSend *sent) {
             step.y = sent->sender->velocity.y / 16;
             step.z = sent->sender->velocity.z / 16;
             for (i = 0; i < count; i++) {
-                part = func_8002D0E8(object, 0, i);
-                if (!part) {
+                Collider *collider;
+
+                collider = func_8002D0E8(object, 0, i);
+                if (!collider) {
                     return DONE;
                 }
                 position.x = sent->sender->transform.position.x;
                 position.y = sent->sender->transform.position.y;
                 position.z = sent->sender->transform.position.z;
                 for (j = 0; j < 16; j++) {
-                    hits |= func_8003188C(&position, &part->box);
+                    hits |= func_8003188C(&position, &collider->box);
                     position.x += step.x;
                     position.y += step.y;
                     position.z += step.z;
@@ -548,7 +552,9 @@ s32 func_8001DDF4(Object *object, EventToSend *sent) {
                 return DONE;
             }
             break;
-        case 5:
+        case 5: {
+            Collider *collider;
+
             if (PROGRAM_KIND(object) != 0x300 && PROGRAM_KIND(object) != 0x400) {
                 return DONE;
             }
@@ -559,9 +565,9 @@ s32 func_8001DDF4(Object *object, EventToSend *sent) {
             area.min.x = sent->sender->transform.position.x - sent->sender->unk090.x;
             area.min.y = sent->sender->transform.position.y - sent->sender->unk090.y;
             area.min.z = sent->sender->transform.position.z - sent->sender->unk090.z;
-            area.max.x = sent->sender->transform.position.x + sent->sender->unk090.x;
-            area.max.y = sent->sender->transform.position.y + sent->sender->unk090.y;
-            area.max.z = sent->sender->transform.position.z + sent->sender->unk090.z;
+            area.max.x = sent->sender->unk090.x + sent->sender->transform.position.x;
+            area.max.y = sent->sender->unk090.y + sent->sender->transform.position.y;
+            area.max.z = sent->sender->unk090.z + sent->sender->transform.position.z;
             isHit = func_8003191C(&collider->box, &area);
             func_8002D85C();
             if (!isHit) {
@@ -572,6 +578,7 @@ s32 func_8001DDF4(Object *object, EventToSend *sent) {
                 return DONE;
             }
             break;
+        }
         }
     }
     sent->receiverCount++;
@@ -595,7 +602,7 @@ s32 func_8001E34C(Object *sender, s32 event, s32 condition, s32 count, s32 *argu
     sent.receiverCount = 0;
     sent.answerCount = 0;
     sent.arguments = arguments;
-    func_80019A38(func_8001997C, (ObjectCallback *)func_8001DDF4, &sent);
+    func_80019A38(func_8001997C, func_8001DDF4, &sent);
     if (sender) {
         sender->result = sent.answerCount;
     }
@@ -612,7 +619,7 @@ s32 func_8001E3BC(Object *sender, Object *receiver, s32 event, s32 condition, s3
     sent.receiverCount = 0;
     sent.answerCount = 0;
     sent.arguments = arguments;
-    func_8001997C(receiver, (ObjectCallback *)func_8001DDF4, &sent);
+    func_8001997C(receiver, func_8001DDF4, &sent);
     if (sender) {
         sender->result = sent.answerCount;
     }
@@ -689,8 +696,6 @@ s32 func_8001E78C(Object *object, OldPlace *old, DrawSettings *settings) {
     s32 pitch;
     s32 height;
     s32 step;
-    s32 count;
-    s32 i;
 
     if (!object->statusB) {
         object->statusA &= 0xF8CA207E;
@@ -720,16 +725,15 @@ s32 func_8001E78C(Object *object, OldPlace *old, DrawSettings *settings) {
                 object->velocity.z = CLAMP(object->velocity.z, -D_8005C380[13].highestSpeed,
                                            D_8005C380[13].highestSpeed);
             }
+            goto moved;
+        }
+        switch (OBJECT_KIND(object)) {
+        case 1:
+        case 8:
+        case 9:
+        case 10:
             isMoving = 0;
-        } else {
-            switch (OBJECT_KIND(object)) {
-            case 1:
-            case 8:
-            case 9:
-            case 10:
-                isMoving = 0;
-                break;
-            }
+            break;
         }
     }
     if (isMoving && D_80068E98.unk0A4 == 0x100) {
@@ -842,7 +846,10 @@ s32 func_8001E78C(Object *object, OldPlace *old, DrawSettings *settings) {
         object->velocity.x = (func_8003C2F0(object->unk090.y) >> 4) * distance >> 8;
         object->velocity.z = (func_8003C364(object->unk090.y) >> 4) * distance >> 8;
     }
+moved:
     if (object == D_80060A90) {
+        s32 i;
+
         D_8006AED8 = object->transform.position;
         for (i = 7; i > 0; i--) {
             object->body->unk4C[i] = object->body->unk4C[i - 1];
@@ -887,9 +894,9 @@ s32 func_8001E78C(Object *object, OldPlace *old, DrawSettings *settings) {
                 s32 x;
                 s32 z;
 
-                object->unk0FC = func_80044CA0(&slope, object, &D_80065C90.unk1A20, &move);
-                D_80065C90.unk1A20.unk348 = D_80060A90;
-                func_8005D968(&D_80065C90.unk1A20);
+                object->unk0FC = func_80044CA0(&slope, object, UNK1A20, &move);
+                UNK1A20->unk348 = D_80060A90;
+                func_8005D968(UNK1A20);
                 x = ABS(slope.x) >> 8;
                 z = ABS(slope.z) >> 8;
                 rotation->y = ratan2(slope.x, slope.z);
@@ -928,24 +935,21 @@ s32 func_8001E78C(Object *object, OldPlace *old, DrawSettings *settings) {
             object->velocity.z = CLAMP(object->velocity.z, -limit, limit);
         }
         if (object->statusB & 0x4000 && object->transform.position.y <= object->unk0FC) {
-            s32 isSpringing = 0;
-
             if (OBJECT_KIND(object) == 10) {
                 gravity = TICKS * 512000 / TICKS_OF_FRAME;
-                height = object->unk0FC - object->transform.position.y;
                 if (object->memory[SPRING_SPEED] >= 0 && object->velocity.y < -gravity
                     && object->unk0DC - object->landingTime >= 2) {
                     pitch = SIGNED_ANGLE(object->transform.rotation.x) / 4;
                     pitch = CLAMP(pitch, -0x2D, 0x71);
                     object->landingSpeed = object->velocity.y;
-                    object->memory[SPRING_SPEED] = object->landingSpeed * (ABS(pitch) + 0x80) >> 8;
+                    object->memory[SPRING_SPEED] = object->landingSpeed * (0x80 + ABS(pitch)) >> 8;
                     object->memory[SPRING_DEPTH] = 0;
-                    isSpringing = 1;
                 } else {
-                    isSpringing = height >= gravity / FRAMES_OF_SECOND;
+                    height = object->unk0FC - object->transform.position.y;
+                    if (height < gravity / FRAMES_OF_SECOND) {
+                        goto floor;
+                    }
                 }
-            }
-            if (isSpringing) {
                 object->landingTime = D_80068E98.frameCount;
                 object->statusA |= ON_FLOOR;
                 object->memory[SPRING_SPEED] += 0x1D292;
@@ -961,6 +965,7 @@ s32 func_8001E78C(Object *object, OldPlace *old, DrawSettings *settings) {
                     object->velocity.y = object->velocity.y * TICKS_OF_FRAME / TICKS;
                 }
             } else {
+            floor:
                 if (OBJECT_KIND(object) == 10) {
                     object->velocity.y = height * (object->unk104 * 44 / 2048000);
                     object->velocity.y = object->velocity.y * TICKS_OF_FRAME / TICKS;
@@ -1006,6 +1011,8 @@ s32 func_8001E78C(Object *object, OldPlace *old, DrawSettings *settings) {
     }
     if (object->statusB & 0x10) {
         Vector *range = &D_80068E98.unk384;
+        s32 count;
+        s32 i;
 
         if (!func_80031BD0(object, &object->transform.position, &D_80060A90->transform.position, range->x, range->y,
                            range->z)) {
@@ -1191,14 +1198,13 @@ void func_800200C8(Object *object, s32 unknown, Vector *point, Vector *result) {
 s32 func_80020184(Vector *vector, Vector *result) {
     MATRIX matrix;
     MATRIX turn;
-    Transform *view = &D_80065C90.transform;
     s32 sineZ;
     s32 cosineZ;
     s32 sineY;
     s32 cosineY;
 
-    sineZ = func_8003C2F0(-view->rotation.z);
-    cosineZ = func_8003C364(-view->rotation.z);
+    sineZ = func_8003C2F0(-CAMERA->rotation.z);
+    cosineZ = func_8003C364(-CAMERA->rotation.z);
     matrix.m[0][0] = cosineZ;
     matrix.m[0][1] = -sineZ;
     matrix.m[0][2] = 0;
@@ -1234,7 +1240,6 @@ s32 func_80020184(Vector *vector, Vector *result) {
 }
 
 s32 func_800202CC(Vector *position, Vector *result, s32 unknown) {
-    Vector *view;
     SVECTOR distance;
     Vector point;
     s32 flags;
@@ -1244,10 +1249,9 @@ s32 func_800202CC(Vector *position, Vector *result, s32 unknown) {
     point.z = position->z;
     SetRotMatrix(&D_80065C90.unk020);
     func_8004F6A4(&D_80065C70);
-    view = &D_80065C90.transform.position;
-    distance.vx = (point.x - view->x) >> 8;
-    distance.vy = (point.y - view->y) >> 8;
-    distance.vz = (point.z - view->z) >> 8;
+    distance.vx = (point.x - CAMERA->position.x) >> 8;
+    distance.vy = (point.y - CAMERA->position.y) >> 8;
+    distance.vz = (point.z - CAMERA->position.z) >> 8;
     RotTrans(&distance, result, &flags);
     result->x <<= 8;
     result->y = -(result->y << 8);
@@ -1256,7 +1260,6 @@ s32 func_800202CC(Vector *position, Vector *result, s32 unknown) {
 }
 
 s32 func_800203A4(Vector *position, Vector *result) {
-    Vector *view;
     SVECTOR distance;
     Vector point;
     s32 screen;
@@ -1271,10 +1274,9 @@ s32 func_800203A4(Vector *position, Vector *result) {
     point.z = position->z;
     SetRotMatrix(&D_80065C90.unk020);
     func_8004F6A4(&D_80065C70);
-    view = &D_80065C90.transform.position;
-    distance.vx = (point.x - view->x) >> 8;
-    distance.vy = (point.y - view->y) >> 8;
-    distance.vz = (point.z - view->z) >> 8;
+    distance.vx = (point.x - CAMERA->position.x) >> 8;
+    distance.vy = (point.y - CAMERA->position.y) >> 8;
+    distance.vz = (point.z - CAMERA->position.z) >> 8;
     RotTransPers(&distance, &screen, &depth, &flags);
     result->x = ((s16)screen - SCREEN_CENTER_X) << 8;
     result->y = (SCREEN_CENTER_Y - (screen >> 16)) << 8;
@@ -1296,8 +1298,8 @@ s32 func_8002049C(void) {
     D_80068E98.unk050 = NULL;
     D_80068E98.frameCount = 0;
     D_80068E98.unk000->body = &D_80068E98.playerBody;
-    D_80068E98.freeObjects.type = OBJECT_LIST;
-    D_80068E98.freeObjects.child = D_80068E98.objects;
+    LIST(freeObjects)->type = OBJECT_LIST;
+    *FIRST_CHILD_ADDRESS(LIST(freeObjects)) = D_80068E98.objects;
     for (i = 0; i < OBJECT_COUNT; i++) {
         object = &D_80068E98.objects[i];
         object->body = (ObjectBody *)&D_80068E98.poses[i];
@@ -1307,8 +1309,8 @@ s32 func_8002049C(void) {
         object->sibling = i < OBJECT_COUNT - 1 ? &D_80068E98.objects[i + 1] : NULL;
     }
     for (i = 0; i < OBJECT_LIST_COUNT; i++) {
-        D_80068E98.lists[i].type = OBJECT_LIST;
-        D_80068E98.lists[i].child = NULL;
+        LIST(lists[i])->type = OBJECT_LIST;
+        *FIRST_CHILD_ADDRESS(LIST(lists[i])) = NULL;
     }
     D_80068E98.unk000->type = OBJECT_FREE;
     D_80068E98.unk000->parent = NULL;
@@ -1348,8 +1350,6 @@ s32 func_80020670(Object *object, s32 progress, Vector *position) {
     s32 length;
     s32 projected;
     s32 side;
-    s32 x;
-    s32 z;
     u32 status;
 
     if (!object || !path) {
@@ -1408,9 +1408,8 @@ again:
                 progress = PROGRESS(index + 1);
                 goto again;
             }
-            projected >>= 4;
-            nearest.x = projected * ((next.x - position->x) >> 4) / length + position->x;
-            nearest.z = projected * ((next.z - position->z) >> 4) / length + position->z;
+            nearest.x = (projected >> 4) * ((next.x - position->x) >> 4) / length + position->x;
+            nearest.z = (projected >> 4) * ((next.z - position->z) >> 4) / length + position->z;
             offX = ABS(nearest.x - object->transform.position.x);
             offZ = ABS(nearest.z - object->transform.position.z);
             object->unk09C.y = LENGTH(offX, offZ);
@@ -1448,14 +1447,16 @@ again:
             object->unk090.y = ratan2(direction.x, direction.z);
         }
         if (object->statusB & 0x800) {
-            x = ABS(direction.x);
-            z = ABS(direction.z);
+            s32 x = ABS(direction.x);
+            s32 z = ABS(direction.z);
+
             object->transform.rotation.z = ratan2(direction.x, direction.z);
             object->unk090.z = -ratan2(direction.y, LENGTH(x, z));
         }
     } else if (object->statusB & 0x800) {
-        x = ABS(direction.x);
-        z = ABS(direction.z);
+        s32 x = ABS(direction.x);
+        s32 z = ABS(direction.z);
+
         object->unk090.z = ratan2(direction.y, LENGTH(x, z));
         object->transform.rotation.z = ratan2(-direction.x, -direction.z);
     }

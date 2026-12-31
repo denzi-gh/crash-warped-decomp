@@ -396,6 +396,10 @@ src/game/8001D16C.c: func_8001FAC8: trick: operation: ABS(distance) -> ((value) 
     the game makes the distance positive twice
 src/game/8001D16C.c: func_8002049C: pointer: (ObjectBody *)&D_80068E98.poses[i]
     most objects have only a pose
+src/game/8001D16C.c: func_8002049C: superfluous: condition: FIRST_CHILD_ADDRESS(LIST(freeObjects)) -> ((object)->type == OBJECT_LIST ? &((Ob#4a5a7d9c
+    macro for every parent, func_8001A844 uses it for the same list at 8001A930 to 8001A948
+src/game/8001D16C.c: func_8002049C: superfluous: condition: FIRST_CHILD_ADDRESS(LIST(lists[i])) -> ((object)->type == OBJECT_LIST ? &((Objec#f987b703
+    macro for every parent, the game counts its result alone at 80020588 and 80020598
 src/game/8001D16C.c: func_80020670: pointer: (PathPoint *)func_80032710(path, PROPERTY_POINTS, 0, 0, NULL, 2, NULL, 0, NULL) + POINT_NUM#0cc7c224
     the game shifts the index up at 80020798 and down at 8002079C, that a macro for a progress did it is assumed
 src/game/8001D16C.c: func_80020670: trick: statement: color.r = 0x80
@@ -444,8 +448,10 @@ src/game/8001D16C.c: func_8001DDF4: pointer: PROGRAM_KIND(object) -> (((ProgramH
     first item of a program is its header
 src/game/8001D16C.c: func_8001DDF4: trick: statement: return DONE
     the game loads -255 at 8001E320, the caller compares it with -25
-src/game/8001D16C.c: func_8001E78C: warning: `height' might be used uninitialized in this function: s32 height;
-    only the kind 10 reads it, and it was set for this kind
+src/game/8001D16C.c: func_8001E78C: goto: goto moved
+    the game jumps over the normal movement from 8001E88C and 8001E988, without the test at 8001E9C4
+src/game/8001D16C.c: func_8001E78C: goto: goto floor
+    an object that does not spring lands like all others, the game jumps there at 8001F648
 src/game/8001D16C.c: func_8001E78C: trick: operation: object->velocity.x * 230 >> 8
     the speed drops to 230 of 256, the game doubles at 8001E8BC and shifts by 8 at 8001E8C4
 src/game/8001D16C.c: func_8001E78C: trick: operation: object->velocity.z * 230 >> 8
