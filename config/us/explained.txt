@@ -390,32 +390,58 @@ src/game/80020F04.c: BlendInput: unknown: struct { s32 unk0; s32 unk4; s32 unk8;
     only these fields are used so far
 src/game/80020F04.c: Struct8005C634: unknown: struct { s32 mode; u8 unk004[6]; s8 unk00A; s8 unk00B; s32 unk00C; u8 unk010[0x10]; s32 unk#60ceeaa0
     only these fields are used so far
+src/game/80028D8C.c: CellRows: union: union { s8 ends[WALL_ROWS][2]; u32 words[WALL_ROWS / 2]; }
+    two rows are cleared at once
+src/game/80028D8C.c: EdgeFlags: union: union { s8 edges[12]; s32 words[3]; }
+    all edges are cleared as three words
 src/game/80028D8C.c: func_80031CF0: rest: Vector delta
     distance on the ground, height does not count
 src/game/80028D8C.c: func_80031D4C: rest: Vector delta
     distance on the ground, height does not count
 src/game/80028D8C.c: func_80028D8C: pointer: NO_ZONE -> ((Entry *)-23)
     error number in place of a zone
+src/game/80028D8C.c: func_80028ED8: warning: `axis' might be used uninitialized in this function: s32 axis;
+    a step of zero hits no side
+src/game/80028D8C.c: func_80028ED8: trick: condition: time < best
+    all three sides are compared alike
+src/game/80028D8C.c: func_80028ED8: warning: control reaches end of non-void function: }
+    no child holds the position
+src/game/80028D8C.c: func_80028ED8: pointer: (u16 *)((u8 *)space + (node & 0xFFFF))
+    a node leads to a list of child nodes
+src/game/80028D8C.c: func_80028ED8: trick: array: s32 isSplit[3]
+    stored at 0x80029470, 0x800294A8, 0x800294E0 and read again in every round
 src/game/80028D8C.c: func_800296F8: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
     first item of a zone is its header
 src/game/80028D8C.c: func_800296F8: pointer: (ZoneSpace *)neighbor->items[1]
     second item of a zone is its space
+src/game/80028D8C.c: func_80029B5C: switch: switch (effect) { case 0x30 ... 0x3F: *value = 0x1000 - D_8005C814[effect - 0x30] * 20; bre#5a0a979b
+    the range is tested again at 0x80029B68 and 0x80029B7C
+src/game/80028D8C.c: func_80029B5C: trick: condition: effect
+    tested at 0x80029B60 and again at 0x80029B68 and 0x80029B7C
+src/game/80028D8C.c: func_80029B5C: extension: case 0x30 ... 0x3F: *value = 0x1000 - D_8005C814[effect - 0x30] * 20
+    sixteen effects share one formula
+src/game/80028D8C.c: func_80029B5C: trick: statement: *value = 0
+    0x80029B74 leads to a store of zero at 0x80029B70
 src/game/80028D8C.c: func_80029C1C: pointer: (ZoneSpace *)neighbor->items[1]
     second item of a zone is its space
+src/game/80028D8C.c: func_80029E40: dead: Area area
+    filled at 0x80029F64 to 0x80029FC4 and never read
 src/game/80028D8C.c: func_80029E40: pointer: (ZoneSpace *)neighbor->items[1]
     second item of a zone is its space
-src/game/80028D8C.c: func_80029E40: pointer: COLLIDER_BOX(collider) -> (COLLIDER_KIND(collider) == 1 ? &((TurnedCollider *)(collider))->#12bf3bcb
-    the kind of a collider decides its layout
 src/game/80028D8C.c: func_80029E40: goto: goto done
     the first hit ends both searches
 src/game/80028D8C.c: func_80029E40: pointer: (Object *)found
     the search returns a node or an object
 src/game/80028D8C.c: func_80029E40: pointer: (ZoneHeader *)object->parent->zone->items[0]
     first item of a zone is its header
+src/game/80028D8C.c: func_80029E40: pointer: COLLIDER_BOX(collider) -> (COLLIDER_KIND(collider) == 1 ? &AS_TURNED(collider)->box : &(col#68626c3e
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_80029E40: trick: condition: D_80068E98.colliderCount > 0
+    tested at 0x80029FE8 and again for the loop at 0x80029FF0
+src/game/80028D8C.c: func_8002A22C: dead: Area area
+    filled at 0x8002A390 to 0x8002A3F0 and never read
 src/game/80028D8C.c: func_8002A22C: pointer: (ZoneSpace *)neighbor->items[1]
     second item of a zone is its space
-src/game/80028D8C.c: func_8002A22C: pointer: COLLIDER_BOX(collider) -> (COLLIDER_KIND(collider) == 1 ? &((TurnedCollider *)(collider))->#12bf3bcb
-    the kind of a collider decides its layout
 src/game/80028D8C.c: func_8002A22C: goto: goto done
     the first hit ends both searches
 src/game/80028D8C.c: func_8002A22C: goto: goto done
@@ -424,6 +450,8 @@ src/game/80028D8C.c: func_8002A22C: pointer: (Object *)found
     the search returns a node or an object
 src/game/80028D8C.c: func_8002A22C: trick: condition: effect > 0x3F
     both ends of the range are checked
+src/game/80028D8C.c: func_8002A22C: pointer: COLLIDER_BOX(collider) -> (COLLIDER_KIND(collider) == 1 ? &AS_TURNED(collider)->box : &(col#68626c3e
+    the kind of a collider decides its layout
 src/game/80028D8C.c: func_8002A728: trick: condition: effect > 0x3F
     both ends of the range are checked
 src/game/80028D8C.c: func_8002A7A8: pointer: (ZoneSpace *)func_800142B4(&header->neighbors[i], OPEN_AND_WAIT, 0)->items[1]
@@ -444,6 +472,44 @@ src/game/80028D8C.c: func_8002B4E8: trick: condition: (other->statusB & 0x400000
     the game compares the flag with 1
 src/game/80028D8C.c: func_8002B4E8: pointer: (ProgramHeader *)other->program->items[0]
     first item of a program is its header
+src/game/80028D8C.c: func_8002B838: trick: statement: return 0
+    its only caller drops the result, 8001D2A8
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002B9A4: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
 src/game/80028D8C.c: func_8002C230: trick: condition: status & 1
     the game tests it, though it is always set
 src/game/80028D8C.c: func_8002C604: pointer: (ZoneHeader *)object->zone->items[0]
@@ -464,6 +530,52 @@ src/game/80028D8C.c: func_8002CEA8: index: position[2]
     x, y and z as an array
 src/game/80028D8C.c: func_8002CEA8: index: position[2]
     x, y and z as an array
+src/game/80028D8C.c: func_8002D0E8: warning: `frameBox' might be used uninitialized in this function: FrameBox *frameBox;
+    only used together with a frame
+src/game/80028D8C.c: func_8002D0E8: trick: statement: kind = 0
+    an object without frames has a plain box
+src/game/80028D8C.c: func_8002D0E8: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002D0E8: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002D0E8: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002D0E8: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002D0E8: casts: func_8003148C(&AS_TURNED(collider)->box, &AS_TURNED(collider)->ownBox, &object->body->pose.#86d7608f
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002D0E8: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002D0E8: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002D0E8: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002D0E8: trick: condition: angle == 0
+    tested at 0x8002D404, the whole angle at 0x8002D40C
+src/game/80028D8C.c: extendRow: extension: static inline void extendRow(s8 *ends, s32 x) { if (x < -1) { x = -1; } if (x > WALL_ROWS) #94e27782
+    the same limits apply to every end of a line
+src/game/80028D8C.c: func_8002DA74: warning: `lastZ' might be used uninitialized in this function: s32 lastZ;
+    only read after lastX is set with it
+src/game/80028D8C.c: func_8002DA74: goto: goto nextHeight
+    this height has nothing to mark
+src/game/80028D8C.c: func_8002DA74: goto: goto nextHeight
+    this height has nothing to mark
+src/game/80028D8C.c: func_8002DA74: goto: goto nextHeight
+    this height has nothing to mark
+src/game/80028D8C.c: func_8002DA74: trick: condition: startX != endX
+    tested at 0x8002DFB8, although the last step always passes the end
+src/game/80028D8C.c: func_8002E4F0: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
+    first item of a zone is its header
+src/game/80028D8C.c: func_8002E4F0: pointer: AS_TURNED(collider) -> ((TurnedCollider *)(collider))
+    the kind of a collider decides its layout
+src/game/80028D8C.c: func_8002E4F0: pointer: (ProgramHeader *)other->program->items[0]
+    first item of a program is its header
+src/game/80028D8C.c: func_8002E4F0: trick: statement: solidBox.min.y = collider->box.min.y
+    whole box is copied, 0x8002E980 and 0x8002E9B4 store the heights
+src/game/80028D8C.c: func_8002E4F0: trick: statement: solidBox.max.y = collider->box.max.y
+    whole box is copied, 0x8002E980 and 0x8002E9B4 store the heights
+src/game/80028D8C.c: func_8002E4F0: copy: copy: x = minX
+    the steps of 8 may pass the left column
 src/game/80028D8C.c: func_8002EC2C: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
     first item of a zone is its header
 src/game/80028D8C.c: func_8002EDF0: warning: `depthX' might be used uninitialized in this function: u16 depthX;
@@ -495,13 +607,13 @@ src/game/80028D8C.c: func_8002F0F8: double: *foundX = nextX; *foundZ = farZ
 src/game/80028D8C.c: func_8002F0F8: double: *foundX = nextX; *foundZ = nearZ
     each direction tries both sides
 src/game/80028D8C.c: func_8002FDC4: trick: statement: if (D_80068E98.unk2A8 < 0) { D_80068E98.unk2A8 = 0; }
-    the game tests it, though it never happens
+    tested at 0x8002FE54, though it never happens
 src/game/80028D8C.c: func_8002FF3C: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
     first item of a zone is its header
 src/game/80028D8C.c: func_8002FF3C: trick: statement: if (D_80068E98.unk2A8 < 0) { D_80068E98.unk2A8 = 0; }
-    the game tests it, though it never happens
+    tested at 0x800301A4, though it never happens
 src/game/80028D8C.c: func_800302AC: trick: statement: if (D_80068E98.unk2A8 < 0) { D_80068E98.unk2A8 = 0; }
-    the game tests it, though it never happens
+    tested at 0x80030360, though it never happens
 src/game/80028D8C.c: func_80030388: pointer: (Entry *)-1
     compared with -1 in place of a zone
 src/game/80028D8C.c: func_80030388: pointer: (ZoneHeader *)zone->items[0]
@@ -526,12 +638,6 @@ src/game/80028D8C.c: func_80031868: pointer: (ZoneSpace *)zone->items[1]
     second item of a zone is its space
 src/game/80028D8C.c: func_80031B50: rest: Vector delta
     distance on the ground, height does not count
-src/game/80028D8C.c: func_80031BD0: goto: goto outside
-    the three axes share one end
-src/game/80028D8C.c: func_80031BD0: goto: goto outside
-    the three axes share one end
-src/game/80028D8C.c: func_80031BD0: goto: goto outside
-    the three axes share one end
 src/game/80028D8C.c: func_80032064: trick: condition: ABS(value) -> ((value) < 0 ? -(value) : (value))
     the sign is dropped before the remainder
 src/game/80028D8C.c: func_80032064: trick: operation: ABS(value) -> ((value) < 0 ? -(value) : (value))
@@ -550,14 +656,88 @@ src/game/80028D8C.c: func_800322D0: goto: goto failed
     one end for each failed read
 src/game/80028D8C.c: func_800322D0: index: buffer + SECTOR_SIZE
     end of the sector in memory
-src/game/80028D8C.c: func_800322D0: pointer: (PathRecord *)((u8 *)folder + 8 + folder->nameLength + (folder->nameLength & 1))
-    records have different lengths
 src/game/80028D8C.c: func_800322D0: goto: goto failed
     one end for each failed read
 src/game/80028D8C.c: func_800322D0: index: buffer + SECTOR_SIZE
     end of the sector in memory
 src/game/80028D8C.c: func_800322D0: pointer: (FileRecord *)((u8 *)file + file->length)
     records have different lengths
+src/game/80028D8C.c: func_800322D0: pointer: (PathRecord *)((u8 *)folder + (folder->nameLength + (folder->nameLength & 1) + 8))
+    records of ISO 9660 follow without a gap, at even addresses
+src/game/80028D8C.c: interpolate: extension: static inline s32 interpolate(s32 from, s32 to, s32 fraction) { return ((((to - from) * fra#02134e2b
+    all types are mixed by the same formula
+src/game/80028D8C.c: func_80032710: warning: `valueCount' might be used uninitialized in this function: s32 valueCount;
+    set either here or from the list of counts
+src/game/80028D8C.c: func_80032710: pointer: (PropertyBlock *)properties
+    objects and paths pass their properties without a type
+src/game/80028D8C.c: func_80032710: goto: goto next
+    the id is not in this block
+src/game/80028D8C.c: func_80032710: pointer: (u16 *)((u8 *)table + property->offset)
+    offsets count from the start of the table
+src/game/80028D8C.c: func_80032710: pointer: (s16 *)(counts + itemCount)
+    the times follow the counts
+src/game/80028D8C.c: func_80032710: pointer: (s16 *)(counts + 1)
+    the times follow the counts
+src/game/80028D8C.c: func_80032710: pointer: (u8 *)(times + itemCount)
+    the values follow the times
+src/game/80028D8C.c: func_80032710: pointer: (u8 *)(((u32)values + 3) & ~3)
+    the values begin at the next multiple of 4
+src/game/80028D8C.c: func_80032710: pointer: (u16 *)values
+    type 2 holds short numbers
+src/game/80028D8C.c: func_80032710: pointer: (u16 *)next
+    type 2 holds short numbers
+src/game/80028D8C.c: func_80032710: pointer: (s16 *)values
+    type 0x12 holds signed short numbers
+src/game/80028D8C.c: func_80032710: pointer: (s16 *)next
+    type 0x12 holds signed short numbers
+src/game/80028D8C.c: func_80032710: pointer: (u16 *)target
+    type 2 holds short numbers
+src/game/80028D8C.c: func_80032710: pointer: (s32 *)values
+    types 3 to 5 and 0x13 hold long numbers
+src/game/80028D8C.c: func_80032710: pointer: (s32 *)next
+    types 3 to 5 and 0x13 hold long numbers
+src/game/80028D8C.c: func_80032710: pointer: (s32 *)target
+    types 3 to 5 and 0x13 hold long numbers
+src/game/80028D8C.c: func_80032710: pointer: (ShortVector *)values
+    type 6 holds three short numbers
+src/game/80028D8C.c: func_80032710: pointer: (ShortVector *)next
+    type 6 holds three short numbers
+src/game/80028D8C.c: func_80032710: pointer: (ShortVector *)target
+    type 6 holds three short numbers
+src/game/80028D8C.c: func_80032710: pointer: (ShortVector *)values
+    type 6 holds three short numbers
+src/game/80028D8C.c: func_80032710: pointer: (ShortVector *)next
+    type 6 holds three short numbers
+src/game/80028D8C.c: func_80032710: pointer: (ShortVector *)target
+    type 6 holds three short numbers
+src/game/80028D8C.c: func_80032710: pointer: (ShortVector *)values
+    type 6 holds three short numbers
+src/game/80028D8C.c: func_80032710: pointer: (ShortVector *)next
+    type 6 holds three short numbers
+src/game/80028D8C.c: func_80032710: pointer: (ShortVector *)target
+    type 6 holds three short numbers
+src/game/80028D8C.c: func_80032710: pointer: (Vector *)values
+    type 7 holds three long numbers
+src/game/80028D8C.c: func_80032710: pointer: (Vector *)next
+    type 7 holds three long numbers
+src/game/80028D8C.c: func_80032710: pointer: (Vector *)target
+    type 7 holds three long numbers
+src/game/80028D8C.c: func_80032710: pointer: (Vector *)values
+    type 7 holds three long numbers
+src/game/80028D8C.c: func_80032710: pointer: (Vector *)next
+    type 7 holds three long numbers
+src/game/80028D8C.c: func_80032710: pointer: (Vector *)target
+    type 7 holds three long numbers
+src/game/80028D8C.c: func_80032710: pointer: (Vector *)values
+    type 7 holds three long numbers
+src/game/80028D8C.c: func_80032710: pointer: (Vector *)next
+    type 7 holds three long numbers
+src/game/80028D8C.c: func_80032710: pointer: (Vector *)target
+    type 7 holds three long numbers
+src/game/80028D8C.c: func_80032710: pointer: (PropertyBlock *)properties
+    objects and paths pass their properties without a type
+src/game/80028D8C.c: func_80032710: pointer: (PropertyBlock *)properties
+    objects and paths pass their properties without a type
 src/game/80028D8C.c: func_80032DF8: pointer: (u16 *)value
     the property decides the size of its values
 src/game/80028D8C.c: func_80032DF8: pointer: (s16 *)value
