@@ -56,13 +56,6 @@
 
 typedef struct {
     s32 unk00;
-    Texture texture;
-    s16 width;
-    s16 height;
-} Glyph;
-
-typedef struct {
-    s32 unk00;
     EntryReference pages;
     Glyph glyphs[1];
 } Font;
@@ -648,7 +641,7 @@ s32 func_8001C3F8(Object *object, char *text, s32 left, Font *font, Entry *page,
             if (right < area.max.x) {
                 right = area.max.x;
             }
-            if (ordering && glyph->unk00) {
+            if (ordering && WORD(glyph->color)) {
                 func_80019090(&glyph->texture, &font->pages);
                 func_800192F8(object, glyph, object->unk118, page, &area, ordering, isShaded, 0);
             }
@@ -783,13 +776,6 @@ s32 func_8001CA68(Object *object, s32 unknown) {
 void func_8001CD28(Object *object, Object *unknown, s32 index) {
     func_8001832C(1, object->animation, 0, &D_8006AEC8[index]);
     D_80060920 |= 1 << index;
-}
-
-static inline void *allocate(s32 size) {
-    void *memory = D_80061A78.current->free;
-
-    D_80061A78.current->free += size;
-    return memory;
 }
 
 void func_8001CD80(Object *camera, Object *object, ModelRequest *request, s32 index) {

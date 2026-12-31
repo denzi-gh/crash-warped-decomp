@@ -123,8 +123,6 @@ s32 func_80031CF0(Vector *a, Vector *b);
 s32 func_80031D4C(Vector *a, Vector *b);
 s32 func_80031DA8(Vector *from, Vector *to);
 s32 func_80031DDC(Vector *from, Vector *to);
-u32 *func_80032710(void *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer, s32 wanted,
-                   Property **found);
 void func_80033154(s32 unknown);
 void func_80034C0C(void);
 void func_80034C1C(s32 mode);

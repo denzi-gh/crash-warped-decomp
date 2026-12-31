@@ -51,10 +51,8 @@ typedef struct {
     u8 name[6];
 } Record;
 
-typedef struct {
-    Record best[3];
-    Record unk1B;
-} LevelRecords;
+/* three best, last one unknown */
+typedef Record LevelRecords[4];
 
 typedef struct {
     s32 version;

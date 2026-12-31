@@ -12,6 +12,8 @@ typedef struct {
     s16 z;
 } PathPoint;
 
+typedef PropertyBlock PathItem;
+
 typedef struct {
     Transform transform;
     u32 zoneName;
@@ -39,7 +41,7 @@ typedef struct {
     s32 unk0C8;
     Entry *zone;
     Entry *unk0D0;
-    void *path;
+    PathItem *path;
     void *unk0D8;
     void *unk0DC;
     s32 progress;
@@ -82,6 +84,20 @@ typedef struct {
 } DemoRecording;
 
 extern Struct80065C90 D_80065C90;
+
+#define CAMERA (&D_80065C90.transform)
+#define UNK084 (&D_80065C90.unk084)
+#define UNK1A20 (&D_80065C90.unk1A20)
+
 extern u32 D_8006B688[784];
+
+/* 32 flags for each object */
+#define SPAWN_USED(id) ((id) * 32)
+#define SPAWN_GONE(id) ((id) * 32 + 1)
+#define SPAWN_UNK2(id) ((id) * 32 + 2)
+#define SPAWN_UNK3(id) ((id) * 32 + 3)
+#define TEST_FLAG(flags, number) ((flags)[(number) / 32] & 1 << (number) % 32)
+#define SET_FLAG(flags, number) ((flags)[(number) / 32] |= 1 << (number) % 32)
+#define CLEAR_FLAG(flags, number) ((flags)[(number) / 32] &= ~(1 << (number) % 32))
 
 #endif

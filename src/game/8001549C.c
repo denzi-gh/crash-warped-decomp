@@ -75,9 +75,6 @@
 #define PROGRAM_BOX 0x22
 #define BOX_HEIGHT 0x19000
 
-#define SPAWN_FLAG(id, flag) ((id), (flag))
-#define SPAWN_USED 1
-#define SPAWN_GONE 2
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -95,16 +92,6 @@ typedef struct {
     s16 width;
     s16 height;
 } Fill;
-
-/* first item of KIND_TGEO */
-typedef struct {
-    u8 unk00[0xC];
-    EntryReference pages[PAGES_OF_ENTRY];
-    u8 unk2C[8];
-    s32 textureCount;
-    u8 unk38[8];
-    s32 pageCount;
-} ModelHeader;
 
 typedef struct {
     u32 value;
@@ -185,8 +172,6 @@ s32 func_80031A54(Vector *a, Vector *b);
 void func_80032144(void);
 s32 func_80032250(s32 a, s32 b);
 s32 func_800322D0(void);
-u32 *func_80032710(void *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer, s32 wanted,
-                   Property **found);
 s32 func_80032DF8(void *properties, s32 id, s32 position, s32 unknown, s32 *count, s32 unknown2, s32 missing);
 s32 func_80032EDC(void *properties, s32 id, s32 position, s32 unknown);
 void func_800334D0(Object *object);
@@ -240,13 +225,6 @@ s32 func_80071D38(s32 index);
 s32 func_80071DA8(s32 index);
 s32 func_80072094(s32 index);
 long ratan2(long y, long x);
-
-static inline void *allocate(s32 size) {
-    u8 *block = D_80061A78.current->free;
-
-    D_80061A78.current->free = block + size;
-    return block;
-}
 
 static inline void setShade(POLY_FT4 *quad, s32 x0, s32 y0, s32 x1, s32 y1, s32 x2, s32 y2, s32 x3, s32 y3) {
     quad->r0 = 8;
@@ -1307,7 +1285,7 @@ s32 func_80017CA8(Object *object, s32 command, s32 value) {
         return func_80071880(value);
     case 19:
         if ((u32)(value >> 8) < LEVEL_COUNT) {
-            Record *record = &D_8006B0E8[value >> 8].best[value & 0xFF];
+            Record *record = &D_8006B0E8[value >> 8][value & 0xFF];
 
             *object->stack++ = record->name[4] | record->name[5] << 8;
             *object->stack++ = record->name[0] | record->name[1] << 8 | record->name[2] << 16 | record->name[3] << 24;
@@ -1320,7 +1298,7 @@ s32 func_80017CA8(Object *object, s32 command, s32 value) {
         return object->stack[-1];
     case 20:
         if ((u32)(value >> 8) < LEVEL_COUNT) {
-            Record *record = &D_8006B0E8[value >> 8].best[value & 0xFF];
+            Record *record = &D_8006B0E8[value >> 8][value & 0xFF];
             u32 packed;
 
             packed = *--object->stack;
@@ -1925,8 +1903,6 @@ s32 func_80019ACC(Object *object, NearestSearch *search) {
     s32 distance;
     s32 argument;
     u32 state;
-    u32 status;
-    u32 blocked;
 
     if (object == search->object) {
         return 0;
@@ -1942,8 +1918,7 @@ s32 func_80019ACC(Object *object, NearestSearch *search) {
         program = object->program;
         state = ((u16 *)program->items[3])[search->event >> 8];
         if (state == STATE_NONE) {
-            status = object->statusC;
-            if ((search->event == 0x300 && !(object->unk108 >= 2 && object->unk108 <= 4) && !(status & 2))
+            if ((search->event == 0x300 && !(STATUS_C(object) & 2))
                 || (search->event == 0xA00 && !(object->stateFlags & 0x200))
                 || (search->event == 0x1D00 && !(object->stateFlags & 0x800000))) {
                 state = 0xFE;
@@ -1951,12 +1926,8 @@ s32 func_80019ACC(Object *object, NearestSearch *search) {
                 return 0;
             }
         } else {
-            if (!(state & STATE_IS_EVENT)) {
-                blocked = ((ProgramState *)program->items[4])[state].stateFlags;
-                status = object->statusC;
-                if (blocked & (object->unk108 >= 2 && object->unk108 <= 4 ? status | 0x402 : status)) {
-                    return 0;
-                }
+            if (!(state & STATE_IS_EVENT) && STATUS_C(object) & ((ProgramState *)program->items[4])[state].stateFlags) {
+                return 0;
             }
             if (state & STATE_IS_EVENT && search->event == 0xF00) {
                 argument = 0x100;
@@ -1995,8 +1966,7 @@ Object *func_80019CE4(Entry *zone, s32 index) {
     s32 *arguments;
     s32 count;
     s32 isPlayer;
-    s32 list;
-    s32 result;
+    s32 number; /* of list, then result */
     s32 i;
 
     if (zone) {
@@ -2021,25 +1991,26 @@ Object *func_80019CE4(Entry *zone, s32 index) {
                 below = D_80068E98.unk378;
             } else {
                 D_80068E98.unk37C = BOX_HEIGHT;
+                below = NULL;
                 D_80068E98.unk378 = NULL;
             }
             D_80068E98.unk380 = properties;
         }
-        if (D_8006B688[OBJECT_PROPERTY(PROPERTY_ID)] & SPAWN_FLAG(OBJECT_PROPERTY(PROPERTY_ID), SPAWN_USED)
-            || D_8006B688[OBJECT_PROPERTY(PROPERTY_ID)] & SPAWN_FLAG(OBJECT_PROPERTY(PROPERTY_ID), SPAWN_GONE)) {
+        if (TEST_FLAG(D_8006B688, SPAWN_USED(OBJECT_PROPERTY(PROPERTY_ID)))
+            || TEST_FLAG(D_8006B688, SPAWN_GONE(OBJECT_PROPERTY(PROPERTY_ID)))) {
             if (OBJECT_PROPERTY(PROPERTY_PROGRAM) == PROGRAM_BOX) {
                 D_80068E98.unk37C += BOX_HEIGHT;
             }
             return NOT_CREATED;
         }
         if (OBJECT_PROPERTY(0x342) & 1) {
-            D_8006B688[OBJECT_PROPERTY(PROPERTY_ID)] |= SPAWN_FLAG(OBJECT_PROPERTY(PROPERTY_ID), SPAWN_GONE);
+            SET_FLAG(D_8006B688, SPAWN_GONE(OBJECT_PROPERTY(PROPERTY_ID)));
             return NOT_CREATED;
         }
         if (isPlayer) {
             object = D_80068E98.unk000;
             D_80060A90 = object;
-            list = 6;
+            number = 6;
         } else {
         retry:
             object = FIRST_CHILD(LIST(freeObjects));
@@ -2056,25 +2027,25 @@ Object *func_80019CE4(Entry *zone, s32 index) {
                 }
                 return NO_FREE_OBJECT;
             }
-            list = 3;
+            number = 3;
         }
-        func_8001962C(object, LIST(lists[list]));
+        func_8001962C(object, LIST(lists[number]));
         object->unk004 = 3;
         object->id = OBJECT_PROPERTY(PROPERTY_ID) << 8;
         memset(&object->unk020, 0, sizeof(object->unk020));
         object->properties = properties;
         object->unk0F8 = func_80032EDC(properties, PROPERTY_POINTS, 0, 2) << 8;
-        arguments = (s32 *)func_80032710(properties, PROPERTY_ARGUMENTS, 0, 0, &count, 2, NULL, 0, NULL);
+        arguments = func_80032710(properties, PROPERTY_ARGUMENTS, 0, 0, &count, 2, NULL, 0, NULL);
         if (!arguments) {
             count = 0;
         }
-        result = func_8001A5C8(object, OBJECT_PROPERTY(PROPERTY_PROGRAM), OBJECT_PROPERTY(PROPERTY_KIND), count,
+        number = func_8001A5C8(object, OBJECT_PROPERTY(PROPERTY_PROGRAM), OBJECT_PROPERTY(PROPERTY_KIND), count,
                                arguments, 1);
-        if (IS_ERROR(result)) {
+        if (IS_ERROR(number)) {
             func_8001962C(object, LIST(freeObjects));
-            return (Object *)result;
+            return (Object *)number;
         }
-        D_8006B688[OBJECT_PROPERTY(PROPERTY_ID)] |= SPAWN_FLAG(OBJECT_PROPERTY(PROPERTY_ID), SPAWN_USED);
+        SET_FLAG(D_8006B688, SPAWN_USED(OBJECT_PROPERTY(PROPERTY_ID)));
         object->zone = zone;
         func_80020670(object, 0, &object->transform.position);
         if (object == D_80060A90) {
@@ -2242,7 +2213,7 @@ s32 func_8001A844(Object *object, s32 notify) {
             child = next;
         }
         func_800334D0(object);
-        D_8006B688[object->id >> 8] &= ~SPAWN_USED;
+        CLEAR_FLAG(D_8006B688, SPAWN_USED(object->id >> 8));
         object->type = OBJECT_FREE;
         if (object == D_80060A90) {
             first = FIRST_CHILD(LIST(freeObjects));
@@ -2381,7 +2352,7 @@ void func_8001AE64(Entry *zone, s32 property) {
         switch (row->unk8) {
         case 0x13C:
             id = row->value & 0xFFFF00;
-            if (!(D_8006B688[id >> 8] & SPAWN_USED) && (row->value & 0xFF) < 16) {
+            if (!TEST_FLAG(D_8006B688, SPAWN_USED(id >> 8)) && (row->value & 0xFF) < 16) {
                 row->object = func_80019CE4(
                     func_800142B4(&((ZoneHeader *)zone->items[0])->neighbors[row->value & 0xFF], OPEN_AND_WAIT, 0),
                     row->value >> 24);
@@ -2396,7 +2367,7 @@ void func_8001AE64(Entry *zone, s32 property) {
             continue;
         case 0x13B:
             id = row->value & 0xFFFF00;
-            if (D_8006B688[id >> 8] & SPAWN_USED && (row->object || (row->object = func_8001ABF8(id)))
+            if (TEST_FLAG(D_8006B688, SPAWN_USED(id >> 8)) && (row->object || (row->object = func_8001ABF8(id)))
                 && !(row->object->statusB & 0x1000000) && !(row->object->stateFlags & 0x10000)) {
                 func_8001A844(row->object, 1);
             }
