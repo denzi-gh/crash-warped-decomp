@@ -1,4 +1,5 @@
 # Functions that are built from C
+main
 func_80011FB8
 func_80011FC0
 func_80011FC8
@@ -29,6 +30,7 @@ func_80013A30
 func_80013B00
 func_80013B8C
 func_80013C54
+func_80013D04
 func_80013E64
 func_80013ECC
 func_80013EFC
