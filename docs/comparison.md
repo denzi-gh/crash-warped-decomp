@@ -67,9 +67,9 @@ flowchart LR
 | a variable breaks a rule from above | `place_c.py` |
 | all functions of a file match, but its constants or data are not one piece of the game, or nothing shows where they are | `place_c.py` |
 | two files define the same variable, or their variables are not in the order of the files | `check_variables.py` |
-| a file has another variable where a variable of another file lies | `check_variables.py` |
+| a file has another variable where a variable of another file lies. An `extern` of the main program may begin in a jump table of `WARPSCUS.BIN`, because it loads the file there | `check_variables.py` |
 | a `static` variable is used by a function or file that cannot see it | `check_variables.py` |
-| a variable is smaller than an instruction of the game needs | `check_variables.py` |
+| a variable is smaller than an instruction of the game needs, without the assembly functions that use `$gp` as their own pointer | `check_variables.py` |
 | a single byte of the game files differs | `ninja` |
 
 | Not noticed | Until |

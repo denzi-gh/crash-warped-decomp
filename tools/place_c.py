@@ -19,6 +19,7 @@ COMPILED = Path("build/us/src")
 GP, RAM_START = 0x80060878, 0x80000000
 CONSTANTS = (".rdata", ".sdata", ".data")
 UNINITIALIZED = (".sbss", ".bss")
+JUMP_TABLE = "a jump table"
 FIELDS = {
     R_MIPS_32: (0xFFFFFFFF, lambda address: address),
     R_MIPS_26: (0x03FFFFFF, lambda address: address >> 2),
@@ -222,7 +223,7 @@ class CompiledFile:
         if "$" not in place.name:
             return re.sub(r"\.\d+$", "", place.name)
         if self.patches_of(place):
-            return "a jump table"
+            return JUMP_TABLE
         return json.dumps(self.sections[place.section].content[place.start :].partition(b"\0")[0].decode("latin-1"))
 
     # Checks

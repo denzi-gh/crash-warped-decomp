@@ -4,15 +4,20 @@ from unittest import mock
 
 sys.path[:0] = [".", "tools"]
 import original
-from check_variables import Access, accesses_in, all_accesses, problems
+from check_variables import Access, Variable, accesses_in, all_accesses, contradictions, problems
 from needs_game import needs_game
+from place_c import JUMP_TABLE
 from test_comparison import SOURCES
 from test_place_c import GAME, SPLITS, START, as_if_original, compiled_text, functions_of, place, split_of
 
 FIRST = "void func_80032144(void) {}"
 SECOND = "void func_80033000(void) {}"
 SEED = "void func_80032144(void) { static int seed = 1; seed = 12345; }"
-ACCESSES = {access for path in original.SPLIT.rglob("*.s") for access in accesses_in(path.read_text())}
+ACCESSES = all_accesses()
+WITH_OTHER_BASE = {  # $gp is their own pointer
+    "func_8003CE70", "func_8003D9DC", "func_8003F754", "func_8003F770",
+    "func_8003F944", "func_80040CD4", "func_80042058", "func_80042060",
+}  # fmt: skip
 
 
 def problems_of(*texts, accesses=(), functions=None):
@@ -92,7 +97,14 @@ class SeveralFiles(unittest.TestCase):
 @needs_game
 class Split(unittest.TestCase):
     def test_every_file_counts(self):
-        self.assertEqual(all_accesses(), ACCESSES)
+        for path in original.SPLIT.rglob("*.s"):
+            for access in accesses_in(path.read_text()):
+                with self.subTest(access):
+                    self.assertEqual(access not in ACCESSES, access.function in WITH_OTHER_BASE)
+
+    def test_assembly_uses_another_base(self):
+        table = "unsigned char D_800608EC[6] = {0, 1, 0xFF, 0xFF, 0xFF, 0xFF};"
+        self.assertEqual(problems_of(table, accesses=ACCESSES), [])
 
 
 @needs_game
@@ -169,6 +181,27 @@ class StaticVariables(unittest.TestCase):
                 self.assertEqual([text for text in found if "static" in text], [])
 
 
+class LoadedFile(unittest.TestCase):
+    """The main program loads WARPSCUS.BIN there."""
+
+    def test_extern_variables_in_a_jump_table(self):
+        start, end = 0x8006EA78, 0x8006EA98
+        main, other_main = "game/8001549C", "game/80035410"
+        for name, unit, user, first, is_wrong in (
+            (JUMP_TABLE, "warpscus", main, start, False),
+            (JUMP_TABLE, "warpscus", main, start + 8, False),
+            (JUMP_TABLE, "warpscus", main, start - 4, True),
+            (JUMP_TABLE, "warpscus", "warpscus", start, True),
+            (JUMP_TABLE, other_main, main, start, True),
+            (JUMP_TABLE, other_main, "warpscus", start, True),
+            ("list", "warpscus", main, start, True),
+        ):
+            table = Variable(start, end, name, ".rdata", 0, unit, True, frozenset())
+            other = Variable(first, start + 9, "extern", None, 0, user, False, None)
+            with self.subTest(name, unit=unit, user=user, first=first):
+                self.assertEqual(len(list(contradictions([table], [other]))), is_wrong)
+
+
 class Accesses(unittest.TestCase):
     def test_index_or_not(self):
         for lines, expected in {
@@ -198,6 +231,14 @@ class Accesses(unittest.TestCase):
     def test_small_variables(self):
         text = "glabel func_80014024\n    /* 0 80014024 00000000 */  sh $v0, %gp_rel(D_80060AA8)($gp)\n"
         self.assertEqual(list(accesses_in(text)), [Access("func_80014024", 0x80060AA8, 0x80060AAA, True)])
+
+    def test_own_pointer_of_assembly(self):
+        line = "    /* 0 80014024 00000000 */  {}\n"
+        lines = "lui $v0, %hi(D_80061054)", "lw $v0, %gp_rel(D_80060AA8)($gp)", "lw $v1, %lo(D_80061054)($v0)"
+        text = "glabel func_80014024\n" + "".join(map(line.format, lines))
+        last = Access("func_80014024", 0x80061054, 0x80061058, False)
+        self.assertEqual(list(accesses_in(text, is_compiled=False)), [last])
+        self.assertEqual(list(accesses_in(text))[1:], [last])
 
 
 if __name__ == "__main__":
