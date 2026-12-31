@@ -32,6 +32,8 @@ include/objects.h: VARIABLES: pointer: (((ObjectVariables *)(object))->variables
     programs address the fields of objects by number
 include/objects.h: Struct80068E98: unknown: struct { Object *unk000; Object *objects; ObjectList lists[OBJECT_LIST_COUNT]; ObjectList f#200ca28f
     only these fields are used so far
+include/psyq.h: setlen: pointer: (((P_TAG *)(primitive))->len = (length))
+    every primitive of Sony begins with it
 src/game/80011628.c: func_8001166C: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
     first item of a zone is its header
 src/game/8001235C.c: func_8001242C: pointer: (u8 *)NO_MEMORY
@@ -156,6 +158,8 @@ src/game/8001549C.c: func_80018008: pointer: (Texture *)entry->items[4]
     item with the textures of the scenery
 src/game/8001549C.c: func_80018048: pointer: (Texture *)entry->items[3]
     item with the textures of the model
+src/game/8001549C.c: func_80018088: goto: goto found
+    80018108 skips the exit without result, 8001811C
 src/game/8001549C.c: func_80018088: trick: statement: return DONE
     every way out reports success
 src/game/8001549C.c: func_80018820: pointer: (u8 *)(((s32)memory + IMAGE_ALIGNMENT - 1) & -IMAGE_ALIGNMENT)
@@ -186,6 +190,72 @@ src/game/8001549C.c: func_80019ACC: trick: condition: state != STATE_NONE
     settled above, the game looks once more
 src/game/8001549C.c: func_80019ACC: trick: statement: return 0
     every way out returns nothing
+src/game/8001549C.c: D_8005D268: size: extern u8 D_8005D268[]
+    only its address is used, end of D_8005D120
+src/game/8001549C.c: D_8006EA78: size: extern u32 D_8006EA78[]
+    the overlay is as long as its file on the disc
+src/game/8001549C.c: D_8006EA80: size: extern u8 D_8006EA80[]
+    only its address is used, start of the heap
+src/game/8001549C.c: D_80072230: size: extern u8 D_80072230[]
+    only its address is used, end of the overlay
+src/game/8001549C.c: allocate: extension: static inline void *allocate(s32 size) { u8 *block = D_80061A78.current->free; D_80061A78.c#312dd5fd
+    takes memory from the buffer that is drawn next
+src/game/8001549C.c: setShade: extension: static inline void setShade(POLY_FT4 *quad, s32 x0, s32 y0, s32 x1, s32 y1, s32 x2, s32 y2,#4400c3f1
+    both quads of the shade are filled alike
+src/game/8001549C.c: endShade: extension: static inline void endShade(s32 frame) { if (frame >= 63) { D_80068E98.unk364 = -1; D_80068#99814516
+    both parts of the shade check the end, compares at 0x800172E8 and 0x800173DC
+src/game/8001549C.c: func_800154AC: index: (u8 *)getScratchAddr(0) + SCRATCHPAD_SIZE - 1
+    the game clears the scratchpad from its end
+src/game/8001549C.c: func_80015798: warning: `x' might be used uninitialized in this function: s32 x;
+    stays unset for type 0x12 and without an answer
+src/game/8001549C.c: func_80015798: warning: `y' might be used uninitialized in this function: s32 y;
+    stays unset for type 0x12 and without an answer
+src/game/8001549C.c: func_80015798: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
+    first item of a zone is its header
+src/game/8001549C.c: func_80016234: warning: `sectors' might be used uninitialized in this function: s32 sectors;
+    the game leaves it unset without a disc
+src/game/8001549C.c: func_80016234: goto: goto retry
+    reads the overlay again after a wrong checksum
+src/game/8001549C.c: func_80016634: warning: `lowerColor' might be used uninitialized in this function: u32 lowerColor;
+    only set when the sky has two colours
+src/game/8001549C.c: func_80016634: warning: `horizon' might be used uninitialized in this function: s32 horizon;
+    only set when the sky has two colours
+src/game/8001549C.c: func_800176A0: pointer: (u32 *)(((u32)ordering & 0xFF000000) | (*ordering & 0xFFFFFF))
+    an entry holds the lower bits of the next address
+src/game/8001549C.c: func_80017834: trick: condition: !amountBefore
+    the game sets both to zero itself
+src/game/8001549C.c: func_80017CA8: index: object->stack[-1]
+    last number on the stack is the result
+src/game/8001549C.c: func_80017CA8: index: object->stack -= 3
+    a record has three numbers on the stack
+src/game/8001549C.c: func_8001832C: warning: `sprite' might be used uninitialized in this function: Sprite *sprite;
+    other kinds have no picture
+src/game/8001549C.c: func_8001832C: pointer: (SpritesAnimation *)animation
+    the kind tells the layout
+src/game/8001549C.c: func_80018EBC: pointer: (Texture *)entry->items[4]
+    fifth item holds the textures
+src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
+    error number in place of an object
+src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
+    error number in place of an object
+src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
+    error number in place of an object
+src/game/8001549C.c: func_80019CE4: goto: goto retry
+    starts over after an object was removed
+src/game/8001549C.c: func_80019CE4: pointer: (Object *)result
+    error number in place of an object
+src/game/8001549C.c: func_80019CE4: pointer: (ProgramHeader *)object->program->items[0]
+    first item of a program is its header
+src/game/8001549C.c: func_80019CE4: index: arguments[1]
+    second argument holds the flags of a box
+src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
+    error number in place of an object
+src/game/8001549C.c: func_8001A5C8: pointer: ((u16 *)object->program->items[3])[((ProgramHeader *)object->program->items[0])->eventCount#0e8284b0
+    fourth item lists a state per kind
+src/game/8001549C.c: func_8001A5C8: pointer: (ProgramHeader *)object->program->items[0]
+    first item of a program is its header
+src/game/8001549C.c: func_8001AE64: pointer: (ZoneHeader *)zone->items[0]
+    first item of a zone is its header
 src/game/8001B0BC.c: ObjectUnk134: unknown: struct { Vector unk00; s32 unk0C; s32 unk10; s32 unk14; s32 unk18; }
     only the position and four numbers are read
 src/game/8001B0BC.c: scale_box: extension: static inline void scale_box(Object *object, Box *box, Vector *scale) { object->body->box.m#6dde9743
