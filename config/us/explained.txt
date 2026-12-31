@@ -32,6 +32,8 @@ include/objects.h: VARIABLES: pointer: (((ObjectVariables *)(object))->variables
     programs address the fields of objects by number
 include/objects.h: Struct80068E98: unknown: struct { Object *unk000; Object *objects; ObjectList lists[OBJECT_LIST_COUNT]; ObjectList f#200ca28f
     only these fields are used so far
+src/game/80011628.c: func_8001166C: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
+    first item of a zone is its header
 src/game/8001235C.c: func_8001242C: pointer: (u8 *)NO_MEMORY
     error number in place of a buffer
 src/game/8001235C.c: func_8001242C: goto: goto retry
