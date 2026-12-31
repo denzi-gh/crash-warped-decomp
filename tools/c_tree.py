@@ -14,6 +14,7 @@ sys.setrecursionlimit(20000)  # long chains of else if
 CLANG = [
     "zig", "clang", "-cc1", "-x", "c", "-triple", "mipsel-unknown-linux-gnu", "-std=gnu89", "-fno-signed-char",
     "-ffreestanding", "-ferror-limit", "0", "-Wno-everything",
+    "-Werror=vla",  # their sizes are lost
 ]  # fmt: skip
 LITERALS = ("IntegerLiteral", "CharacterLiteral", "FloatingLiteral", "StringLiteral", "UnaryExprOrTypeTraitExpr")
 INSIDE_CONSTANTS = (
@@ -26,6 +27,7 @@ INSIDE_CONSTANTS = (
     "ConstantExpr",
 )
 DIRECTIVE = re.compile(r"^[ \t]*(?:#|%:)((?:\\\r?\n|[^\n])*)", re.M)
+MARKER = re.compile(r'# (\d+) "((?:[^"\\]|\\\\)*)"[ \d]*')  # the compiler copies names
 POINTERS = re.compile(r"\((\*(?:[*\s]|const\b|volatile\b)*)")
 
 
@@ -276,10 +278,12 @@ def without_macros(file):
         lines = re.split(r"\r?\n", read(Path(folder, "out.i")))
     text, places, place = [], [], (file, 1)
     for line in lines:
-        if marker := re.match(r'# (\d+) "([^"]*)"', line):
+        if marker := MARKER.fullmatch(line):
             place = (original_path(marker[2]), int(marker[1]))
+        elif line.lstrip().startswith("#"):
+            raise Unreadable(place, "only the original compiler reads this line")
         else:
-            text.append("" if line.lstrip().startswith("#") else line)
+            text.append(line)
             places.append(place)
             place = (place[0], place[1] + 1)
     return "\n".join(text), places
@@ -371,6 +375,8 @@ def tree_of(file):
     """Preprocessed code with original places."""
     text, lines = without_macros(file)
     try:
+        if squeezed(clang(text, "-E", "-P", "-o", "-")) != squeezed(text):
+            raise Unreadable((file, 1), "is read in another way by a modern compiler")
         dump = json.loads(clang(text, "-ast-dump=json"))
         written = subprocess.run(
             [*CLANG, "-undef", *DEFINES, "-I", "include", "-ast-dump=json", file],

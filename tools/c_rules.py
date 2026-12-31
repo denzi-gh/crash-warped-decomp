@@ -73,6 +73,7 @@ UNKNOWN_NAMES = re.compile(
 )
 LOOPS = ("WhileStmt", "DoStmt", "ForStmt")
 CONDITIONS = {"IfStmt": 0, "SwitchStmt": 0, "WhileStmt": 0, "ConditionalOperator": 0, "DoStmt": 1, "ForStmt": 2}
+ASSEMBLY = ("GCCAsmStmt", "FileScopeAsmDecl", "AsmLabelAttr", "SectionAttr")  # the compiler copies their text
 EXTENSIONS = ("StmtExpr", "AddrLabelExpr", "IndirectGotoStmt", "BinaryConditionalOperator", "CompoundLiteralExpr")
 DOUBLED = 2  # before the same end
 LABELS = ("CaseStmt", "DefaultStmt", "LabelStmt")
@@ -136,13 +137,13 @@ def is_argument(node, macro):
 
 
 def assembly(tree, node):
-    if node.kind in ("GCCAsmStmt", "FileScopeAsmDecl", "AsmLabelAttr"):
+    if node.kind in ASSEMBLY:
         yield "assembly", node
 
 
 def extensions(tree, node):
     declared = node.data.get("type", {}).get("qualType", "") if node.kind in DECLARATIONS else ""
-    if node.kind in EXTENSIONS or node.kind.endswith("Attr") and node.kind != "AsmLabelAttr":
+    if node.kind in EXTENSIONS or node.kind.endswith("Attr") and node.kind not in ASSEMBLY:
         yield "extension", node
     elif "typeof" in declared or re.search(r"\[[A-Za-z(]", declared) or node.data.get("isGNURange"):
         yield "extension", node
