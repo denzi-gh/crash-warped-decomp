@@ -121,7 +121,9 @@ func_80015230 divides the sound RAM from its end downwards.
 
 | Function | What is missing |
 | --- | --- |
-| func_80014BC8 | registers of two numbers for a texture page, place of one zero |
+| func_80013050 | 8 unknown bytes on the stack |
+| func_800137AC | the address of the pages is formed at 0x800137EC, before `count` is read |
+| func_80014BC8 | copies the level number into a second register at 0x80014BFC, compares the texture slot with 8 as an unsigned number at 0x80014F6C, place of one zero at 0x80014E48 |
 
 ## Leftovers
 

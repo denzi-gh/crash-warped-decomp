@@ -137,7 +137,7 @@ s32 D_80060A8C;
 Object *D_80060A90;
 s32 D_80060A94;
 
-u8 *func_8001242C(DiscFile *file, u8 *buffer, s32 fromDisc, s32 unused);
+u8 *func_8001242C(void *source, u8 *buffer, s32 fromDisc, s32 unused);
 u32 func_80012634(u32 *data, s32 size);
 Entry *func_800142B4(EntryReference *reference, s32 flags, s32 users);
 s32 func_8001440C(EntryReference *reference, s32 users);
