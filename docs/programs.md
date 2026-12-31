@@ -15,11 +15,14 @@ there names the C function.
 | Number | Function | Task |
 | --- | --- | --- |
 | 0x1A | func_800356B8 | tests buttons |
+| 0x1C | func_80035D08 | many small tasks, see below |
 | 0x28, 0x29 | func_80035AC4, func_80035BE0 | reads a value of a property, the first value |
 | 0x30 | func_80035ABC | nothing |
 | 0x35 to 0x37 | func_80037BEC | changes the state, the last two only under a condition |
 | 0x38, 0x39 | func_80037CD8, func_80037DAC | sets the animation, only its frame |
+| 0x3A | func_80036B88 | calculates with vectors, see below |
 | 0x3C, 0x44, 0x45 | func_80037EDC, func_80038248, func_8003808C | sends an event |
+| 0x3D, 0x3E | func_800383DC | answers an event, 0x3D without accepting it |
 | 0x3F, 0x46 | func_800376F8 | creates objects |
 | 0x40 | func_80037AE4 | opens and closes entries, asks for free memory |
 | 0x41, 0x42 | func_8003780C, func_800378F8 | plays a sound, changes it |
@@ -28,6 +31,33 @@ there names the C function.
 | 0x4A to 0x4D | func_800385C0, func_8003864C, func_800386BC, func_800387A8 | opens, closes, reads and shows a video |
 | 0x4F | func_800388C8 | func_800450D4 |
 | 0x50 | func_800389C8 | direction to rotation |
+
+### Instruction 0x1C
+
+`ACTION` chooses the task, `MODE` a part of it.
+
+| Action | Task |
+| --- | --- |
+| 1, 6 | distance to another object, from the object itself or from three numbers |
+| 2 | direction to another object |
+| 3, 4 | reads and writes a field of a linked object |
+| 5 | gives a vector another length |
+| 7, 8, 10, 11 | finds an object by its id, changes and reads its bits in D_8006B688 |
+| 9 | looks for the zone of a point |
+| 12 | 23 modes, from saving the player to the timer and the type of the controller |
+| 13 | nearest object of some kinds |
+| 14 | whether a point is in the collider of an object |
+| 15 | func_80017CA8 |
+
+### Instruction 0x3A
+
+| Mode | Task |
+| --- | --- |
+| 0 | place on the path of the object |
+| 1, 7 | func_800203A4, func_800202CC |
+| 2 | velocity from an angle and a speed |
+| 3, 6 | point of the model of a linked object, 6 with its rotation |
+| 4, 5 | turns a point, 4 around a linked object |
 
 ## Operands
 
@@ -94,7 +124,10 @@ of the four direction buttons:
 | func_800356B8 | has code for a fourth way to test the buttons, held now or in the call before, but the two bits of the instruction only reach 3 | proven |
 | func_80037300 | copies three numbers without a value from the stack of the console when a program asks for a result of modes 1 to 5 | proven |
 | func_80037300 | looks for the operand twice: if it is the stack, one number is taken and then written | proven |
+| func_80036B88, func_80037300 | an instruction can name eight vectors of an object, but there are six, from 0x60 to 0xA7. The numbers 6 and 7 reach `statusA` to `stack` | proven, that a program uses them is not |
 | func_80035538 | second version of func_80035410, which leaves variables and the stack to its callers. Each finds the scratchpad in its own way | proven |
+| func_80035D08 | action 5 has a branch for lengths from 0x1000 that can never run, because longer ones than 16 are handled before | proven |
+| func_800383DC | an instruction with the condition 3 tests a value that was never set | that the code does is proven, that a program uses it is not |
 | func_80035ABC | instruction 0x30 does nothing any more | that it does nothing is proven, that it once did is assumed |
 | instruction 0x46 | if no free object is left, another one is removed for the new object | proven, func_8001A42C; it fails if none may go |
 
@@ -103,5 +136,5 @@ of the four direction buttons:
 | Function | What is missing |
 | --- | --- |
 | func_80035538 | the original reserves 16 bytes that nobody uses, and has other registers and a shared exit |
-| func_80035410, func_800383DC | open, they write to fixed places in the scratchpad |
-| func_80035D08, func_80036B88 | open |
+| func_80035410 | the same 16 bytes, exit and registers |
+| func_80036B88 | the original has 24 bytes more on the stack, and a second pointer to the scale |

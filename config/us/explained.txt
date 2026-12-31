@@ -644,6 +644,54 @@ src/game/80035410.c: func_80035538: warning: control reaches end of non-void fun
     unknown operands have no value
 src/game/80035410.c: func_800356B8: trick: statement: isPressed = (D_80065BC8.controllers[index].held & BUTTONS(instruction)) | (D_800#0b957273
     same test for this frame and the one before
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: trick: condition: wanted >= 0x1000
+    the game compares at 8003604C and jumps at 8003605C, though lengths above 16 went elsewhere at 80035F88
+src/game/80035410.c: func_80035D08: trick: statement: vector->x = x * wanted / length << 8
+    the game calculates it at 80036060 and stores it at 800360E4, but never gets there
+src/game/80035410.c: func_80035D08: trick: statement: vector->z = z * wanted / length << 8
+    the game calculates it at 800360A4 and stores it at 800360F0, but never gets there
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: (Object *)*operand
+    programs keep addresses of objects
+src/game/80035410.c: func_80035D08: pointer: (Object *)*operand
+    programs keep addresses of objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: (Vector *)operand
+    the operand is the first of three numbers
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: (Entry *)*operand
+    programs keep addresses of entries
+src/game/80035410.c: func_80035D08: pointer: (Object *)*operand
+    programs keep addresses of objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: (Entry *)*operand
+    programs keep addresses of entries
+src/game/80035410.c: func_80035D08: pointer: (Object *)*operand
+    programs keep addresses of objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: trick: condition: search.found
+    the program gets 0 if nobody is near
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 12 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
 src/game/80035410.c: func_80037300: pointer: (Vector *)find_operand(object, SECOND_OPERAND(instruction), 1)
     the operand is the first of three numbers
 src/game/80035410.c: func_80037300: pointer: (Vector *)find_operand(object, SECOND_OPERAND(instruction), 1)
@@ -664,6 +712,8 @@ src/game/80035410.c: func_80037EDC: pointer: (Object *)VARIABLES(object)[instruc
     the first eight variables are links to objects
 src/game/80035410.c: func_8003808C: pointer: (Object *)VARIABLES(object)[instruction >> 21 & 7]
     the first eight variables are links to objects
+src/game/80035410.c: func_800383DC: warning: `isMet' might be used uninitialized in this function: s32 isMet;
+    the fourth condition sets no value
 src/game/80035410.c: func_8003864C: pointer: (Video *)*find_operand(object, SECOND_OPERAND(instruction), 0)
     programs keep the address of a video
 src/game/80035410.c: func_800386BC: pointer: (Video *)*video
@@ -672,6 +722,32 @@ src/game/80035410.c: func_800387A8: pointer: (s32 *)object->program->items[5] + 
     programs give an offset into this item
 src/game/80035410.c: func_800387A8: pointer: (Video *)*--object->stack
     programs keep the address of a video
+src/game/80035410.c: func_80035410: pointer: LINK(object, operand >> 6) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035410: pointer: (s32 *)1
+    this operand is the number 1 itself
+src/game/80035410.c: func_80035410: pointer: ((s32 *)object->unk014->items[2])[number]
+    third item of a program holds its constants
+src/game/80035410.c: func_80035410: pointer: ((s32 *)object->unk010->items[2])[number]
+    third item of a program holds its constants
+src/game/80035410.c: func_80035410: warning: control reaches end of non-void function: }
+    unknown operands have no value
+src/game/80035410.c: func_80036B88: pointer: VECTORS(object)[instruction >> 12 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80036B88: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80036B88: pointer: LINK(object, instruction >> 21) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80036B88: pointer: LINK(object, instruction >> 21) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80036B88: pointer: (FramePoint *)&frame->boxes[frame->boxCount] + ID(*operand)
+    the points follow the last box of the frame
+src/game/80035410.c: func_80036B88: pointer: (FramePoint *)&other->boxes[other->boxCount] + ID(*operand)
+    the points follow the last box of the frame
+src/game/80035410.c: func_80036B88: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80036B88: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
 src/warpscus.c: func_8006EED0: pointer: (VideoPalette *)item
     the kind of an item decides its layout
 src/warpscus.c: func_8006EED0: pointer: (VideoFrame *)item

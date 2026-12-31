@@ -5,18 +5,26 @@
 #include "pages.h"
 #include "psyq.h"
 #include "sound.h"
+#include "timer.h"
 #include "video.h"
 
-#define ABS(value) ((value) < 0 ? -(value) : (value))
 #define SIGN_EXTEND(value, bits) ((s32)((value) << (32 - (bits))) >> (32 - (bits)))
 
-#define VECTORS(object) (&(object)->transform.position)
+/* six vectors in a row */
+#define VECTORS(object) ((Vector *)&(object)->transform)
 
 #define FIRST_OPERAND(instruction) ((instruction) >> 12 & 0xFFF)
 #define SECOND_OPERAND(instruction) ((instruction) & 0xFFF)
 #define VARIABLE(instruction) ((instruction) >> 12 & 0x3F)
 #define EVENT_ARGUMENTS(instruction) ((instruction) >> 18 & 7)
 #define CODE(instruction) ((instruction) >> 24)
+#define ACTION(instruction) ((instruction) >> 20 & 0xF)
+#define MODE(instruction) SIGN_EXTEND((instruction) >> 15, 5)
+#define UNSIGNED_MODE(instruction) ((instruction) >> 15 & 0x1F)
+#define LINK(object, number) ((Object *)VARIABLES(object)[(number) & 7])
+
+#define ANGLE_MASK 0xFFF /* 0x1000 is one turn */
+#define ID(number) ((u32)(number) >> 8)
 
 #define VARIABLE_STACK 0x1F
 #define OPERAND_VARIABLE 0xE00
@@ -31,7 +39,6 @@
 
 #define CODE_CREATE_NEEDED 0x46
 
-#define MAX_ARGUMENTS 16
 
 #define STOPS_AT_NEW_STATE 2
 #define STOPS_AT_ANIMATION 4
@@ -68,10 +75,62 @@ enum {
     LOAD_ENTRY
 };
 
+#define SPAWN(number) (D_8006B688[ID(number)])
+
+typedef struct {
+    u8 x;
+    u8 z;
+    u8 y;
+} FramePoint;
+
+extern Vector D_8005C1A4;
+extern s32 D_80060AC0;
+
 s32 D_80060A20 = 0;
 s32 *D_80060A24 = (s32 *)getScratchAddr(16);
 s32 D_80060A28 = 0;
 
+void func_80012F7C(s32 index);
+s32 func_80017CA8(Object *object, s32 unknown, s32 unknown2);
+s32 func_8001962C(Object *object, Object *parent);
+Object *func_80019844(Object *object, ObjectSearch *search, s32 argument);
+Object *func_80019AAC(Object *object, s32 id);
+s32 func_80019ACC(Object *object, NearestSearch *search);
+void func_8001AAC8(void);
+Object *func_8001ABF8(s32 id);
+void func_8001B0BC(Object *object, Vector *scale);
+void func_8001B630(Object *object, DrawSettings *settings);
+s32 func_8001D5E8(Object *object, u32 *unknown);
+void func_8001FFF0(Vector *point, Vector *position, Vector *rotation, Vector *scale, s32 unknown, Vector *result);
+void func_800200C8(Object *object, s32 unknown, Vector *point, Vector *result);
+s32 func_800202CC(Vector *position, Vector *result, s32 unknown);
+s32 func_800203A4(Vector *position, Vector *result);
+s32 func_80020670(Object *object, s32 progress, Vector *position);
+void func_80020F68(s32 number);
+void func_80021008(s32 number);
+Entry *func_80028D8C(Entry *zone, Vector *position);
+Collider *func_8002D0E8(Object *object, s32 unknown, s32 index);
+void func_8002D85C(void);
+void func_8002FCA0(s32 mode);
+void func_8002FF3C(Object *object, LevelState *state, s32 isNew, s32 mode);
+void func_800302AC(s32 levelNumber, s32 index, s32 isRestart, s32 isKept);
+void func_80030388(LevelState *state);
+s32 func_8003188C(Vector *position, Box *box);
+s32 func_80031A54(Vector *a, Vector *b);
+s32 func_80031B50(Vector *a, Vector *b);
+s32 func_80031C74(Vector *a, Vector *b);
+s32 func_80031CF0(Vector *a, Vector *b);
+s32 func_80031D4C(Vector *a, Vector *b);
+s32 func_80031DA8(Vector *from, Vector *to);
+s32 func_80031DDC(Vector *from, Vector *to);
+u32 *func_80032710(void *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer, s32 wanted,
+                   Property **found);
+void func_80033154(s32 unknown);
+void func_80034C0C(void);
+void func_80034C1C(s32 mode);
+void func_80072194(void);
+s32 func_8003C2F0(s32 angle);
+s32 func_8003C364(s32 angle);
 Entry *func_800142B4(EntryReference *reference, s32 flags, s32 users);
 s32 func_8001440C(EntryReference *reference, s32 users);
 s32 func_800145A0(void);
@@ -151,6 +210,50 @@ static inline s32 end_event(Object *object, u32 instruction, s32 flags) {
         object->stack--;
     }
     return 0;
+}
+
+s32 *func_80035410(Object *object, u32 operand) {
+    s32 *numbers = (s32 *)getScratchAddr(16);
+    Object *linked;
+    u32 number;
+
+    if (operand & 0x800) {
+        if (operand & 0x400) {
+            linked = LINK(object, operand >> 6);
+            if (!linked) {
+                return NULL;
+            }
+            return &VARIABLES(linked)[operand & 0x3F];
+        }
+        if (operand & 0x200) {
+            if (operand & 0x100) {
+                if (operand & 0x80) {
+                    if (operand == OPERAND_NONE) {
+                        return NULL;
+                    }
+                    if (operand == OPERAND_ONE) {
+                        return (s32 *)1;
+                    }
+                } else {
+                    return &object->frame[SIGN_EXTEND(operand, 7)];
+                }
+            } else {
+                D_80060A20 = !D_80060A20;
+                numbers[D_80060A20] = SIGN_EXTEND(operand, 8) << 4;
+                return &numbers[D_80060A20];
+            }
+        } else {
+            D_80060A20 = !D_80060A20;
+            numbers[D_80060A20] = SIGN_EXTEND(operand, 9) << 8;
+            return &numbers[D_80060A20];
+        }
+    } else {
+        number = operand & 0x3FF;
+        if (operand & 0x400) {
+            return &((s32 *)object->unk014->items[2])[number];
+        }
+        return &((s32 *)object->unk010->items[2])[number];
+    }
 }
 
 s32 *func_80035538(Object *object, u32 operand, s32 isWritten) {
@@ -288,6 +391,452 @@ void func_80035BE0(Object *object, u32 instruction) {
 
     if (target) {
         *target = object->properties ? func_80032DF8(object->properties, id >> 8, 0, 0, NULL, 2, 0) : 0;
+    }
+}
+
+void func_80035D08(Object *object, u32 instruction) {
+    s32 *operand = find_operand(object, SECOND_OPERAND(instruction), 0);
+    s32 mode = MODE(instruction);
+
+    switch (ACTION(instruction)) {
+    case 1:
+    case 6: {
+        Vector *from = ACTION(instruction) == 6 ? (Vector *)operand : &object->transform.position;
+        Vector *to;
+
+        if (mode & 8) {
+            to = &D_8005C1A4;
+        } else {
+            to = &LINK(object, instruction >> 12)->transform.position;
+        }
+        switch (mode & 7) {
+        case 0:
+        case 4:
+            *object->stack++ = func_80031A54(from, to);
+            break;
+        case 1:
+            *object->stack++ = func_80031C74(from, to);
+            break;
+        case 2:
+        case 6:
+            *object->stack++ = func_80031B50(from, to);
+            break;
+        case 3:
+            *object->stack++ = func_80031CF0(from, to);
+            break;
+        case 7:
+            *object->stack++ = func_80031D4C(from, to);
+            break;
+        }
+        break;
+    }
+    case 5: {
+        s32 wanted = *--object->stack >> 8;
+        Vector *vector = (Vector *)operand;
+        s32 x = vector->x >> 8;
+        s32 z = vector->z >> 8;
+        s32 y;
+        s32 length;
+
+        if (mode & 1) {
+            length = func_8003D9DC(x * x + z * z);
+        } else {
+            y = vector->y >> 8;
+            length = func_8003D9DC(x * x + y * y + z * z);
+            if (length) {
+                vector->y = y * wanted / length << 8;
+            } else {
+                vector->y = 0;
+            }
+        }
+        if (wanted > 16) {
+            length /= 16;
+            if (length) {
+                vector->x = x * wanted / 16 / length << 8;
+                vector->z = z * wanted / 16 / length << 8;
+            } else {
+                vector->x = vector->z = 0;
+            }
+        } else if (length == 0) {
+            vector->x = vector->z = 0;
+        } else if (wanted >= 0x1000) {
+            vector->x = x * wanted / length << 8;
+            vector->z = z * wanted / length << 8;
+        } else {
+            vector->x = vector->x * wanted / length;
+            vector->z = vector->z * wanted / length;
+        }
+        break;
+    }
+    case 2:
+        if ((object->unk120 & 0xFF) != 6 && (object->unk120 & 0xFF) != 7) {
+            *object->stack++ =
+                func_80031DA8(mode & 1 ? &D_8005C1A4 : &LINK(object, instruction >> 12)->transform.position,
+                              (Vector *)operand);
+        } else {
+            *object->stack++ = func_80031DDC(&LINK(object, instruction >> 12)->transform.position, (Vector *)operand);
+        }
+        break;
+    case 3:
+        *object->stack++ = VARIABLES(LINK(object, instruction >> 12))[ID(*operand)];
+        break;
+    case 4:
+        VARIABLES(LINK(object, instruction >> 12))[ID(*operand)] = *--object->stack;
+        break;
+    case 7:
+        if (operand) {
+            if (*operand && SPAWN(*operand) & 1) {
+                Object *found;
+                s32 i = 3;
+
+                do {
+                    found = func_80019844(LIST(lists[i++]), (ObjectSearch *)func_80019AAC, *operand);
+                } while (!found && i < 5);
+                *object->stack++ = (s32)found;
+            } else {
+                *object->stack++ = 0;
+            }
+        }
+        break;
+    case 8:
+        if (operand) {
+            if (mode) {
+                SPAWN(*operand) &= ~2;
+            } else {
+                SPAWN(*operand) |= 2;
+            }
+        }
+        break;
+    case 10:
+        if (operand) {
+            switch (mode) {
+            case 0:
+                SPAWN(*operand) &= ~4;
+                break;
+            case 1:
+                SPAWN(*operand) |= 4;
+                break;
+            case 4:
+                func_80021008(*operand);
+            case 2:
+                SPAWN(*operand) &= ~8;
+                break;
+            case 5:
+                func_80020F68(*operand);
+            case 3:
+                SPAWN(*operand) |= 8;
+                break;
+            case 9:
+                SPAWN(*operand) |= 1;
+                break;
+            case 8:
+                SPAWN(*operand) &= ~1;
+                break;
+            }
+        }
+        break;
+    case 11:
+        switch (mode) {
+        case 1:
+            *object->stack++ = operand ? !(SPAWN(*operand) & 2) : 0;
+            break;
+        case 2:
+            *object->stack++ = operand ? SPAWN(*operand) & 4 : 0;
+            break;
+        case 3:
+            *object->stack++ = operand ? SPAWN(*operand) & 8 : 0;
+            break;
+        }
+        break;
+    case 9: {
+        Entry *zone;
+
+        if (!operand) {
+            zone = D_80065C90.zone;
+        } else {
+            zone = func_80028D8C(D_80065C90.zone, (Vector *)operand);
+        }
+        if (!IS_ERROR(zone)) {
+            LINK(object, instruction >> 12)->zone = zone;
+        }
+        break;
+    }
+    case 12:
+        switch (UNSIGNED_MODE(instruction)) {
+        case 0:
+            func_8002FF3C(object, &D_80065C90.states[*operand >> 8 & 0xFF], 0, (u32)*operand >> 16);
+            break;
+        case 1:
+            func_80030388(&D_80065C90.states[ID(*operand)]);
+            break;
+        case 2:
+            switch (instruction >> 12 & 7) {
+            case 0:
+                func_8001962C(object, LIST(lists[ID(*operand)]));
+                break;
+            case 1:
+                func_8001962C(object, (Object *)*operand);
+                break;
+            }
+            break;
+        case 3:
+            func_80033154(*operand);
+            break;
+        case 4:
+            ((Object *)*operand)->zone = D_80065C90.unk0D0;
+            break;
+        case 5:
+            func_80034C0C();
+            break;
+        case 6:
+            func_80034C1C(*operand);
+            break;
+        case 7:
+            func_8001AAC8();
+            break;
+        case 8: {
+            Vector *position = &LINK(object, instruction >> 12)->transform.position;
+            s32 distance = func_80031CF0(position, (Vector *)operand);
+
+            *object->stack++ = ratan2(position->y - ((Vector *)operand)->y, distance);
+            break;
+        }
+        case 9:
+            D_80060AC0 = ID(*operand);
+            break;
+        case 10:
+            func_80012F7C(ID(*operand));
+            break;
+        case 11:
+            switch (instruction >> 12 & 7) {
+            case 0:
+                func_8002FCA0(1);
+                break;
+            case 1:
+                func_8002FCA0(0);
+                break;
+            }
+            break;
+        case 12:
+            *operand = D_8003AE8C;
+            break;
+        case 13:
+            D_8003AE8C = *operand;
+            break;
+        case 14:
+            LINK(object, instruction >> 12)->unk014 = (Entry *)*operand;
+            break;
+        case 15:
+            *object->stack++ = (s32)((Object *)*operand)->unk014;
+            break;
+        case 16:
+            LINK(object, instruction >> 12)->unk010 = (Entry *)*operand;
+            break;
+        case 17:
+            *object->stack++ = (s32)((Object *)*operand)->unk010;
+            break;
+        case 20: {
+            ControllerData *data = &D_80065BC8.controllers[0].data;
+            s32 kind = 0;
+
+            if (data->status == 0) {
+                kind = data->type;
+                if ((kind == 0x53 || kind == 0x73) && operand) {
+                    operand[0] = data->stickX;
+                    operand[1] = data->stickY;
+                }
+            }
+            *object->stack++ = kind;
+            break;
+        }
+        case 18: {
+            s32 count;
+            s32 argument = 1;
+            s16 *numbers = (s16 *)func_80032710(object->properties, 0x287, 0, 0, &count, 2, NULL, 0, NULL);
+            Object *receiver;
+            u32 *spawn;
+            s32 i;
+
+            if (numbers) {
+                for (i = 0; i < count; i++) {
+                    spawn = &D_8006B688[numbers[i]];
+                    if (*spawn & 1) {
+                        receiver = func_8001ABF8(numbers[i] << 8);
+                        if (receiver) {
+                            func_8001DB38(object, receiver, 0x300, 1, &argument);
+                        }
+                    } else if (!(*spawn & 2)) {
+                        func_8001DB38(object, D_80060A90, 0x4800, 0, NULL);
+                        *spawn |= 2;
+                    }
+                }
+            }
+            break;
+        }
+        case 21: {
+            DrawSettings settings;
+
+            func_8001B0BC(object, &object->transform.scale);
+            func_8001B630(object, &settings);
+            break;
+        }
+        case 22:
+            func_80072194();
+            break;
+        case 23:
+            func_800302AC(D_80061030.unk014->levelNumber, D_80068E98.unk2A4, 0, D_80068E98.unk314);
+            break;
+        }
+        break;
+    case 13: {
+        NearestSearch search;
+
+        search.programs = UNSIGNED_MODE(instruction);
+        search.object = LINK(object, instruction >> 12);
+        search.distance = 0x7FFFFFFF;
+        search.found = NULL;
+        search.event = *operand;
+        func_80019844(LIST(lists[4]), (ObjectSearch *)func_80019ACC, (s32)&search);
+        if (UNSIGNED_MODE(instruction) & 0x17) {
+            func_80019844(LIST(lists[3]), (ObjectSearch *)func_80019ACC, (s32)&search);
+        }
+        if (search.found) {
+            *object->stack++ = (s32)search.found;
+        } else {
+            *object->stack++ = 0;
+        }
+        break;
+    }
+    case 14: {
+        Object *linked = LINK(object, instruction >> 12);
+        Collider *collider;
+
+        if (((u32)linked & 0xFF800003) != 0x80000000 || !(collider = func_8002D0E8(linked, 0, -2))) {
+            *object->stack++ = 0;
+        } else {
+            *object->stack++ = func_8003188C((Vector *)operand, &collider->box);
+            func_8002D85C();
+        }
+        break;
+    }
+    case 15:
+        object->result = func_80017CA8(object, UNSIGNED_MODE(instruction), *operand);
+        break;
+    }
+}
+
+void func_80036B88(Object *object, u32 instruction) {
+    Vector *source = &VECTORS(object)[instruction >> 12 & 7];
+    s32 *operand = find_operand(object, SECOND_OPERAND(instruction), 0);
+    Vector position;
+    Vector point;
+    Vector size;
+    Vector rotation;
+    Vector *scale;
+    Object *linked;
+    Frame *frame;
+    Frame *other;
+    FramePoint *place;
+
+    switch (instruction >> 18 & 7) {
+    case 0:
+        if (operand && object->properties) {
+            position = *source;
+            func_80020670(object, *operand, &position);
+            *source = position;
+            object->unk0FC = source->y;
+        }
+        break;
+    case 2:
+        source->x = (func_8003C2F0(object->unk090.y & ANGLE_MASK) >> 4) * *operand >> 8;
+        if ((object->unk120 & 0xFF) != 6 && (object->unk120 & 0xFF) != 7) {
+            source->z = (func_8003C364(object->unk090.y & ANGLE_MASK) >> 4) * *operand >> 8;
+        } else {
+            source->y = (func_8003C364(object->unk090.y & ANGLE_MASK) >> 4) * *operand >> 8;
+        }
+        object->unk104 = *operand;
+        break;
+    case 4:
+    case 5: {
+        Vector *target;
+        Object *parent;
+        s32 flat;
+
+        point.z = *operand;
+        point.y = *--object->stack;
+        point.x = *--object->stack;
+        target = &VECTORS(object)[instruction >> 15 & 7];
+        if ((instruction >> 18 & 7) == 4) {
+            parent = LINK(object, instruction >> 21);
+            flat = (point.z >> 2) * func_8003C364(-parent->transform.rotation.x) >> 12;
+            target->y =
+                ((point.z >> 2) * func_8003C2F0(-parent->transform.rotation.x) >> 10) + parent->transform.position.y;
+            target->x = (flat * func_8003C2F0(parent->transform.rotation.y) >> 10) + parent->transform.position.x;
+            target->z = (flat * func_8003C364(parent->transform.rotation.y) >> 10) + parent->transform.position.z;
+        } else {
+            func_8001FFF0(&point, source, &object->unk090, NULL, 0, target);
+        }
+        break;
+    }
+    case 3:
+    case 6:
+        linked = LINK(object, instruction >> 21);
+        if (linked->animation && *(u8 *)linked->animation == 1) {
+            frame = linked->body->pose.frames[0];
+            other = linked->body->pose.frames[1];
+            scale = (Vector *)linked->body->pose.model->items[0];
+            place = (FramePoint *)&frame->boxes[frame->boxCount] + ID(*operand);
+            point.x = (frame->x + place->x * 32) << 8;
+            point.y = (frame->y + place->y * 32) << 8;
+            point.z = (frame->z + place->z * 32) << 8;
+            if (frame != other) {
+                place = (FramePoint *)&other->boxes[other->boxCount] + ID(*operand);
+                point.x += (other->x + place->x * 32) << 8;
+                point.y += (other->y + place->y * 32) << 8;
+                point.z += (other->z + place->z * 32) << 8;
+                point.x >>= 1;
+                point.y >>= 1;
+                point.z >>= 1;
+            }
+            if ((instruction >> 18 & 7) == 3) {
+                memset(&rotation, 0, sizeof(rotation));
+                func_8001FFF0(&point, &linked->transform.position, &rotation, scale, 0, source);
+            } else {
+                func_800200C8(linked, 0, &point, source);
+                size.x = scale->x * linked->transform.scale.x >> 12;
+                size.y = scale->y * linked->transform.scale.y >> 12;
+                size.z = scale->z * linked->transform.scale.z >> 12;
+                if (frame != other) {
+                    source->x += (frame->unk08 + other->unk08) * size.x >> 5;
+                    source->y += (frame->unk0A + other->unk0A) * size.y >> 5;
+                    source->z += (frame->unk0C + other->unk0C) * size.z >> 5;
+                } else {
+                    source->x += frame->unk08 * size.x >> 4;
+                    source->y += frame->unk0A * size.y >> 4;
+                    source->z += frame->unk0C * size.z >> 4;
+                }
+            }
+        }
+        break;
+    case 1: {
+        Vector *target;
+        s32 depth;
+
+        target = &VECTORS(object)[instruction >> 15 & 7];
+        func_800203A4(source, target);
+        if (*operand) {
+            depth = target->z >> 8;
+            if (depth) {
+                operand[0] = operand[0] * 280 / depth;
+                operand[1] = operand[1] * 280 / depth;
+                operand[2] = operand[2] * 280 / depth;
+            }
+        }
+        break;
+    }
+    case 7:
+        func_800202CC(source, &VECTORS(object)[instruction >> 15 & 7], 0);
+        break;
     }
 }
 
@@ -546,6 +1095,61 @@ s32 func_80038248(Object *object, u32 instruction, s32 flags) {
         object->result = 0;
     }
     return end_event(object, instruction, flags);
+}
+
+s32 func_800383DC(Object *object, u32 instruction, s32 flags, EventAnswer *answer) {
+    s32 action = instruction >> 22 & 3;
+    u32 condition = instruction >> 20 & 3;
+    s32 isMet;
+    s32 count;
+    s32 result;
+    s32 i;
+
+    *getScratchAddr(18) = flags;
+    if (!(flags & 8)) {
+        return -14;
+    }
+    switch (condition) {
+    case 0:
+        isMet = 1;
+        break;
+    case 1:
+        isMet = *find_variable(object, instruction >> 14 & 0x3F, 0);
+        break;
+    case 2:
+        isMet = !*find_variable(object, instruction >> 14 & 0x3F, 0);
+        break;
+    }
+    if (isMet) {
+        flags |= 0x20;
+        answer->isAccepted = CODE(instruction) != 0x3D;
+        *getScratchAddr(18) = flags;
+        switch (action) {
+        case 2:
+            result = func_8001D5E8(object, NULL);
+            if (IS_ERROR(result)) {
+                return result;
+            }
+            answer->state = 0xFF;
+            return DONE;
+        case 1:
+            count = instruction >> 10 & 0xF;
+            for (i = count - 1; i >= 0; i--) {
+                answer->arguments[i] = *--object->stack;
+            }
+            answer->count = count;
+            result = func_8001D5E8(object, NULL);
+            if (IS_ERROR(result)) {
+                return result;
+            }
+            answer->state = instruction & 0x3FF;
+            return DONE;
+        }
+    } else if (action == 0) {
+        object->code += SIGN_EXTEND(instruction, 10);
+        object->stack -= instruction >> 10 & 0xF;
+    }
+    return 0;
 }
 
 void func_800385C0(Object *object, u32 instruction) {
