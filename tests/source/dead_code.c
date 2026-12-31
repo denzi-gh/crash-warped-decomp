@@ -415,3 +415,499 @@ s32 nothing_at_all(s32 count) {
     (void)0; /* effect */
     return count * 3;
 }
+
+extern volatile u32 D_8003AE8C; /* volatile */
+extern Vector D_8005A000;
+
+s32 copy_of_fields(Vector *from) {
+    Vector spare; /* dead */
+
+    spare.x = from->x << 8;
+    spare.y = from->y << 8;
+    spare.z = from->z << 8;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_of_all(Vector *from) {
+    Vector spare = *from; /* dead */
+
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_of_global(s32 count) {
+    Vector spare; /* dead */
+
+    spare = D_8005A000;
+    return func_8003C2F0(count);
+}
+
+s32 copy_in_table(Vector *from) {
+    s32 spare[2]; /* dead */
+
+    spare[0] = from->x;
+    spare[1] = from->y;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_of_two(Vector *from) {
+    Vector spare; /* unused */
+
+    spare.x = from->x;
+    spare.y = from->y;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_with_constant(Vector *from) {
+    Vector spare; /* unused */
+
+    spare.x = from->x;
+    spare.y = from->y;
+    spare.z = 0;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_of_variables(s32 x, s32 y, s32 z) {
+    Vector spare; /* unused */
+
+    spare.x = x;
+    spare.y = y;
+    spare.z = z;
+    return func_8003C2F0(x);
+}
+
+s32 copy_of_itself(Vector *from) {
+    Vector spare; /* unused */
+
+    spare.x = from->x;
+    spare.y = from->y + spare.x;
+    spare.z = from->z;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_of_one(Vector *from) {
+    s32 spare = from->x; /* unused */
+
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_with_sum(Vector *from) {
+    Vector spare = *from; /* unused */
+
+    spare.x += from->y;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_of_time(s32 count) {
+    u32 time = D_8003AE8C; /* unread */
+
+    return func_8003C2F0(count);
+}
+
+s32 copy_of_own_volatile(s32 count) {
+    volatile s32 spare = count; /* unused, volatile */
+    s32 other = spare; /* unused */
+
+    return func_8003C2F0(count);
+}
+
+s32 copy_in_parameter(Vector *from, Vector spare) { /* unused */
+    spare = *from;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_of_own(Vector *from) {
+    Vector own;
+    Vector spare; /* unused */
+
+    own.x = from->x;
+    own.y = from->y;
+    own.z = from->z;
+    spare = own;
+    return func_8003C2F0(own.x + own.y + own.z);
+}
+
+s32 address_of_time(s32 count) {
+    volatile u32 *spare = &D_8003AE8C; /* unused, volatile */
+
+    return func_8003C2F0(count);
+}
+
+s32 copy_of_addresses(s32 count) {
+    Vector *spare[2]; /* unused */
+
+    spare[0] = &D_8005A000;
+    spare[1] = &D_8005A000;
+    return func_8003C2F0(count);
+}
+
+extern s32 D_8005A010[4];
+
+s32 copy_of_tables(s32 count) {
+    s32 *spare[2]; /* unused */
+
+    spare[0] = D_8005A010;
+    spare[1] = D_8005A010;
+    return func_8003C2F0(count);
+}
+
+typedef struct {
+    volatile u32 *count; /* volatile */
+} Timer;
+
+s32 copy_of_place(Timer *timer) {
+    volatile u32 *spare = timer->count; /* unused, volatile */
+
+    return func_8003C2F0(*timer->count);
+}
+
+s32 copy_in_loop(Vector *from, s32 count) {
+    s32 total = 0;
+
+    while (count) { /* once */
+        Vector spare = *from; /* dead */
+
+        total += from->y;
+        count = 0;
+    }
+    return total;
+}
+
+s32 copy_beside_address(Vector *from, s32 count) { /* address */
+    Vector spare = *from; /* dead */
+    s32 high = 0x8006;
+    s32 *place = (s32 *)(high << 16); /* pointer */
+
+    return *place + count;
+}
+
+s32 copy_behind_end(Vector *from) {
+    Vector spare; /* unused */
+
+    return func_8003C2F0(from->x);
+    spare = *from;
+}
+
+typedef struct {
+    u32 low : 8;
+    u32 high : 24;
+} Packed;
+
+s32 copy_in_register(Packed *from) {
+    Packed spare = *from; /* unused */
+
+    return func_8003C2F0(from->low);
+}
+
+s32 copy_somewhere(Vector *from, s32 count) {
+    s32 spare[4]; /* unused */
+
+    spare[count] = from->x;
+    return func_8003C2F0(from->x);
+}
+
+typedef union { /* union */
+    s32 small;
+    s32 space[4];
+} Either;
+
+s32 copy_in_union(Vector *from) {
+    Either spare; /* unused */
+
+    spare.small = from->x;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_in_steps(Vector *from) {
+    s32 spare[4]; /* unused */
+    s32 i;
+
+    for (i = 0; i < 2; i++) { /* trick */
+        spare[i] = from->x;
+    }
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_in_list(Vector *from) {
+    Vector spare = {from->x, 5, 6}; /* unused */
+
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_of_first(Vector *from) {
+    s32 spare[4] = {from->x}; /* unused */
+
+    return func_8003C2F0(from->x);
+}
+
+s32 time_in_struct(s32 count) {
+    Vector spare; /* unused */
+
+    spare.x = D_8003AE8C;
+    return func_8003C2F0(count);
+}
+
+s32 time_in_table(s32 count) {
+    u32 spare[2] = {D_8003AE8C}; /* unused */
+
+    return func_8003C2F0(count);
+}
+
+s32 copy_of_nothing(Vector *from) {
+    Vector spare; /* unused */
+
+    spare.x = from->x * 0 + 5;
+    spare.y = from->y & 0;
+    spare.z = from->z ^ from->z;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_of_argument(s32 x, s32 y) {
+    s32 spare[2]; /* unused */
+
+    spare[0] = *&x;
+    spare[1] = *&y;
+    return func_8003C2F0(x);
+}
+
+s32 copy_twice(Vector *from) {
+    s32 spare[2]; /* unused */
+
+    spare[0] = from->x;
+    spare[0] = from->y;
+    return func_8003C2F0(from->x);
+}
+
+typedef struct {
+    Vector position;
+    s32 sizes[2];
+} Space;
+
+s32 copy_of_nested(Space *from) {
+    Space spare; /* dead */
+
+    spare.position = from->position;
+    spare.sizes[0] = from->sizes[0];
+    spare.sizes[1] = from->sizes[1];
+    return func_8003C2F0(from->sizes[0]);
+}
+
+s32 copy_on_top(Vector *from) {
+    s32 spare[2]; /* unused */
+
+    spare[0] += from->x;
+    spare[1] += from->y;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_behind_table(Vector *from) {
+    s32 spare[2]; /* unused */
+
+    spare[0] = from->x;
+    spare[1] = from->y;
+    spare[7] = from->z; /* offset */
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_with_shift(Vector *from, s32 shift) {
+    s32 spare[2]; /* unused */
+
+    spare[0] = from->x << shift;
+    spare[1] = from->y << shift;
+    return func_8003C2F0(from->x);
+}
+
+s32 whole_copy_twice(Vector *from) {
+    Vector spare; /* unused */
+
+    spare = *from;
+    spare = from[1];
+    return func_8003C2F0(from->x);
+}
+
+typedef struct {
+    s32 value;
+} One;
+
+extern One D_8005B010[8];
+extern s32 D_8005B030[8];
+
+s32 copy_that_steers(One *from, s32 count) {
+    s32 offset = count * 4;
+    s32 total = from[count].value;
+    One spare = D_8005B010[offset]; /* unused */
+
+    if (total > offset) {
+        total = D_8005B010[count].value + D_8005A000.z;
+        from[1].value = offset;
+    }
+    return total * count;
+}
+
+s32 table_that_steers(One *from, s32 count) {
+    s32 offset = count * 4;
+    s32 total = from[count].value;
+    s32 spare[1]; /* unused */
+
+    spare[0] = D_8005B030[offset];
+    if (total > offset) {
+        total = D_8005B030[count] + D_8005A000.z;
+        from[1].value = offset;
+    }
+    return total * count;
+}
+
+s32 copy_without_store(One *from, s32 count) {
+    One spare = from[1]; /* unused */
+
+    from[2].value = count;
+    if (from[1].value > 5) {
+        from[3].value = from[1].value;
+    }
+    return from[1].value;
+}
+
+s32 copy_behind_condition(Object *from, s32 count) {
+    Object spare; /* unused */
+
+    return func_8003C2F0(from->type);
+    if (count) { /* superfluous */
+        spare = *from;
+    }
+} /* warning */
+
+typedef struct {
+    s32 first;
+    s32 second;
+} Two;
+
+s32 copies_in_branches(Vector *from, s32 count) {
+    Vector spare; /* unused */
+
+    if (count) { /* trick */
+        spare = *from;
+    } else {
+        spare = from[1];
+    }
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_with_hidden_part(Two *from) {
+    Two spare; /* unused */
+
+    spare.first = from->first;
+    return func_8003C2F0(from->first);
+    spare.second = from->second;
+}
+
+s32 copy_with_two_shifts(Vector *from) {
+    s32 spare[2]; /* unused */
+
+    spare[0] = from->x << 16 << 16;
+    spare[1] = from->y << 16 << 16;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_with_own_index(Vector *from) {
+    s32 spare[2]; /* unused */
+
+    spare[0] = from->x;
+    spare[1] = from[spare[0]].y;
+    return func_8003C2F0(from->x);
+}
+
+s32 copy_with_own_field(Two *from) {
+    Two spare; /* unused */
+
+    spare.first = from->first;
+    spare.second = from[spare.first].second;
+    return func_8003C2F0(from->first);
+}
+
+s32 copy_in_saved_register(One *from, s32 count) {
+    s32 total;
+    s32 offset = count * 4;
+    One spare = D_8005B010[count]; /* unused */
+
+    total = func_8003C2F0(count);
+    total += func_8003C2F0(offset);
+    D_8005B010[count].value = total;
+    total = func_8003C2F0(total);
+    return total + D_8005B010[count].value;
+}
+
+s32 table_in_saved_register(One *from, s32 count) {
+    s32 total;
+    s32 offset = count * 4;
+    s32 spare[1]; /* unused */
+
+    spare[0] = D_8005B010[count].value;
+    total = func_8003C2F0(count);
+    total += func_8003C2F0(offset);
+    D_8005B010[count].value = total;
+    total = func_8003C2F0(total);
+    return total + D_8005B010[count].value;
+}
+
+typedef struct {
+    u8 red, green, blue, code;
+} Color;
+
+s32 copy_of_color(Color *from) {
+    Color spare; /* dead */
+
+    spare.red = from->red;
+    spare.green = from->green;
+    spare.blue = from->blue;
+    spare.code = from->code;
+    return func_8003C2F0(from->red);
+}
+
+s32 copy_with_brackets(Two *from) {
+    Two spare; /* dead */
+
+    spare.first = (from)->first;
+    spare.second = ((from))->second;
+    return func_8003C2F0(from->first);
+}
+
+s32 copy_of_unnamed(Two *from) {
+    struct { /* unused */
+        s32 first;
+        s32 second;
+    } spare;
+
+    spare.first = from->first;
+    spare.second = from->second;
+    return func_8003C2F0(from->first);
+}
+
+s32 copy_with_own_type(Vector *from) {
+    struct Local {
+        s32 x, y;
+    };
+    struct Local spare; /* unused */
+
+    spare.x = from->x;
+    spare.y = from->y;
+    return func_8003C2F0(from->x);
+}
+
+struct Same {
+    s32 x, y;
+};
+
+s32 copy_with_type_twice(One *from, s32 count) {
+    struct Same {
+        s32 value;
+    };
+    s32 total;
+    s32 offset = count * 4;
+    struct Same spare; /* unused */
+
+    spare.value = D_8005B010[count].value;
+    total = func_8003C2F0(count);
+    total += func_8003C2F0(offset);
+    D_8005B010[count].value = total;
+    total = func_8003C2F0(total);
+    return total + D_8005B010[count].value;
+}

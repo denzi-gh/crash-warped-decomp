@@ -60,7 +60,7 @@ A shorter calculation is found by trying one hundred sets of numbers. The modern
 | `once` | `do { ... } while (0)`, `while (1) { ...; return x; }`, `for (i = 0; i < 1; i++)` |
 | `condition` | `if (0)`, `if (1)`, `x \|\| 1` |
 | `effect` | `x = x`, `x;`, `if (x) {}` |
-| `unused` | variables that nobody needs, such as arrays that fill the stack |
+| `unused` | variables that nobody needs, such as arrays that fill the stack, except `dead` and `unread` |
 | `offset` | `*(s32 *)((u8 *)object + 0x14)`, `((s32 *)object)[5]`, `*(s32 *)(data + 4)`, also through a `void *`: a struct describes it |
 | `address` | `*(s32 *)0x80060A90`, also when it is calculated |
 | `name` | `iVar1`, `local_18`, `temp_v0`, `var_s1`, `arg0`, `new_var`, types such as `uint` and `undefined4` |
@@ -77,7 +77,7 @@ A shorter calculation is found by trying one hundred sets of numbers. The modern
 | memory | `pointer`, `index`, `size`, `hardware`, `union`, `unknown`, `rest`, `casts` |
 | control | `goto`, `switch`, `option`, `block`, `comma`, `assignment`, `truth` |
 | doubled | `double` |
-| variables | `register`, `volatile`, `const`, `unread`, `number`, `void` |
+| variables | `register`, `volatile`, `const`, `unread`, `dead`, `number`, `void` |
 | compiler | `extension`, `prototype`, `warning` (`-Wall -W` of Sony's compiler) |
 
 | Not reported | Why |
@@ -100,6 +100,15 @@ src/game/80011F68.c: func_80012000: goto: goto out
 | the same line twice | needs two |
 | reason without its place | error |
 | reason with words such as compiler, match, same bytes, needed, permuter, register allocation | error |
+
+| Local variable that nobody reads | Rule |
+| --- | --- |
+| struct or array, every number is copied exactly once from memory, at most shifted once by a constant | `dead` |
+| single number from a `volatile` variable | `unread` |
+| any result of a call, any `static` variable | `unread` |
+| anything else, also a copy that Sony's compiler keeps in a register or never stores, or whose type has no name or stands inside the function | `unused`, forbidden |
+
+A reason for `dead` names the instructions of the game that make the copy.
 
 ## Macros
 

@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from itertools import takewhile
 
 from c_tree import bare, code_of, outermost, squeezed
-from c_variables import STEPS, is_assignment, is_statement, is_void_cast, variables_at
+from c_variables import STEPS, is_assignment, is_statement, is_void_cast, part_of, target_of, variables_at
 
 FORBIDDEN = {
     "assembly": "inline assembly",
@@ -32,6 +32,7 @@ QUESTIONABLE = {
     "option": "switched by a constant",
     "unread": "result that nobody needs",
     "rest": "part of a variable that nobody needs",
+    "dead": "copy that nobody needs",
     "assignment": "assignment inside an expression",
     "comma": "comma between expressions",
     "truth": "calculation with a comparison",
@@ -870,13 +871,74 @@ def variables(tree, node):
     if node.kind != "FunctionDecl":
         return
     for variable in variables_at(tree, node).values():
-        calls = any(part.kind == "CallExpr" for write in variable.writes for part in write.walk())
         if not variable.is_needed and (variable.values or not variable.is_parameter):
-            yield "unread" if calls or variable.is_static else "unused", variable.node
+            yield rule_of_unneeded(tree, variable), variable.node
         elif not variable.is_static and variable.parts:
             used, size = used_numbers(tree, tree.full_type(variable.node), variable.parts)
             if used < size:
                 yield "rest", variable.node
+
+
+def rule_of_unneeded(tree, variable):
+    known = variables_at(tree, variable.node)
+    if variable.is_static or any(part.kind == "CallExpr" for write in variable.writes for part in write.walk()):
+        return "unread"
+    if is_number(tree.full_type(variable.node)):
+        places = [loaded_place(tree, write.children[-1], known) for write in variable.writes]
+        is_volatile = [place is not None and re.match(r"(const )?volatile [^*]*$", place.type) for place in places]
+        return "unread" if is_volatile and all(is_volatile) else "unused"
+    return "dead" if is_whole_copy(tree, variable, known) else "unused"
+
+
+def without_casts(value):
+    """Up to the load from memory."""
+    while value.kind in ("ParenExpr", "ImplicitCastExpr") and value.data.get("castKind") != "LValueToRValue":
+        value = value.children[0]
+    return value
+
+
+def loaded_place(tree, value, known):
+    """Memory that is only copied or shifted."""
+    value = without_casts(value)
+    if value.kind == "BinaryOperator" and value.operator in ("<<", ">>") and tree.value(value.children[1]) in range(32):
+        value = without_casts(value.children[0])
+    if value.data.get("castKind") != "LValueToRValue" or target_of(value.children[0], known):
+        return None
+    is_from_memory = all(is_read(part) for part in value.children[0].walk() if part.refers_to.get("id") in known)
+    return value.children[0] if is_from_memory else None
+
+
+def is_read(use):
+    """Its value, not its address."""
+    while use.parent.kind in ("MemberExpr", "ParenExpr") and not use.parent.data.get("isArrow"):
+        use = use.parent
+    return use.parent.data.get("castKind") == "LValueToRValue"
+
+
+def is_whole_copy(tree, variable, known):
+    """Every number once from memory."""
+    kind, copied = tree.full_type(variable.node), []
+    if variable.is_parameter or variable.reads or "volatile" in kind:
+        return False
+    ways = {part_of(use)[0].parent: part_of(use)[1] for use in variable.uses}
+    for write in variable.writes:
+        if write.operator not in ("", "=") or loaded_place(tree, write.children[-1], known) is None:
+            return False
+        copied.append(ways.get(write, ()))
+    return copied != [] and is_covered_once(tree, kind, copied)
+
+
+def is_covered_once(tree, kind, ways):
+    """No part twice and none missing."""
+    if () in ways:
+        return len(ways) == 1
+    if array := re.match(r"([^\[(]*)\[(\d+)\](.*)", kind):
+        parts = {str(number): array[1].rstrip() + array[3] for number in range(int(array[2]))}
+    else:
+        parts = dict(tree.fields.get(kind, ()))
+    if not parts or any(way[0] not in parts for way in ways):
+        return False
+    return all(is_covered_once(tree, parts[part], [way[1:] for way in ways if way[0] == part]) for part in parts)
 
 
 def used_numbers(tree, kind, ways):

@@ -12,7 +12,7 @@ from c_rules import (
     COMPARISONS, CONDITIONS, LOOPS, STEPS, base_of, condition_of, decided, index_of, is_expression, is_logical,
     is_named, is_number, is_ram, numbers_in, same,
 )  # fmt: skip
-from c_tree import bare, clang, closing_bracket, code_of, compile_lines, squeezed
+from c_tree import bare, clang, closing_bracket, code_of, compile_lines, outermost, squeezed
 from c_variables import is_assignment, is_statement, is_void_cast, part_of, variables_at
 from compile_c import psyq
 
@@ -453,6 +453,32 @@ def without_meaning(tree, function, compiler):
         if rule != "option":  # more can be inside
             found.append(node)
         yield rule, node, change.kind + change.note
+
+
+def is_on_stack(tree, copy, compiler):
+    """Alone in a function."""
+    kind = copy.data["type"]["qualType"]
+    has_own_types = any(node.kind in ("RecordDecl", "TypedefDecl") for node in outermost(copy).walk())
+    if "(" in kind or has_own_types:
+        return False
+    code = original_code(compiler)(without_code(tree), [f"void alone__0(void) {{ __typeof__({kind}) copy; }}"])
+    return "vars= 0" not in code["alone__0"]
+
+
+def has_stores(tree, copy, compiler):
+    """Every write of an unread variable."""
+    function = outermost(copy)
+    texts = [text_of(tree, function, (), f"{function.name}__0")]
+    for number, write in enumerate(variables_at(tree, copy)[copy.data["id"]].writes, 1):
+        start, text = write.start, "0" if is_statement(write) else ""
+        if write.kind == "VarDecl":
+            start += tree.text[write.start : write.children[0].start].rindex("=")
+        end = write.end if text or write.kind == "VarDecl" else write.children[1].start
+        texts.append(text_of(tree, function, ((start, end, text),), f"{function.name}__{number}"))
+    code = original_code(compiler)(without_code(tree), texts)
+    names = [f"{function.name}__{number}" for number in range(len(texts))]
+    unchanged, *others = [len(re.findall(r"^\ts[bhw][lr]?\t", code[name], re.M)) for name in names]
+    return all(stores < unchanged for stores in others)
 
 
 def is_inside(node, other):
