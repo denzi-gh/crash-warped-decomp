@@ -11,8 +11,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from draw_progress import PARTS, draw, without_others
-from progress import LIBRARIES, STATES, Function, rounded_down, share
+import original
+from draw_progress import DATA_STATES, PARTS, draw, new_data, without_others
+from measure_data import HIDDEN_CODE, Data
+from progress import DATA, LIBRARIES, STATES, Function, rounded_down, share
 from publish_progress import IMAGE, MEASURED, commit_image, git
 from setup import ROOT
 
@@ -27,6 +29,7 @@ LINES = {
 SYMBOL = re.compile(r"^(\w+) = (\w+);", re.ASCII | re.M)
 FOLDER = ROOT / "build/pull_request"
 SAVED = "objdiff/functions.json"
+SAVED_DATA = f"objdiff/{DATA}"
 BUILD = f"python configure.py && python tools/progress.py --save {SAVED}"
 MARK = "<!-- progress -->"
 BOT = "github-actions[bot]"
@@ -96,8 +99,15 @@ def stop_unless_plain(files):
             raise Unmeasured("lists")
 
 
-def functions_of(folder, files):
-    """Builds and measures them."""
+def saved(folder, name):
+    file = folder.resolve() / name
+    if file.resolve() != file:
+        raise ValueError(f"{name} is a link")
+    return json.loads(file.read_text())
+
+
+def progress_of(folder, files):
+    """Builds and measures them, functions and data."""
     for name, content in files.items():
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_bytes(content)
@@ -107,10 +117,8 @@ def functions_of(folder, files):
     done = subprocess.run(command, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if done.returncode:
         raise Unmeasured("build")
-    saved = folder.resolve() / SAVED
-    if saved.resolve() != saved:
-        raise ValueError(f"{SAVED} is a link")
-    return read_functions(json.loads(saved.read_text()))
+    has_data = (folder / SAVED_DATA).exists()  # not from older tools
+    return read_functions(saved(folder, SAVED)), read_data(saved(folder, SAVED_DATA) if has_data else [])
 
 
 def stop_unless_known(after, before, symbols):
@@ -146,22 +154,45 @@ def compared(old, new, is_fork):
         stop_unless_plain(new)
     shutil.rmtree(FOLDER, ignore_errors=True)
     with ThreadPoolExecutor() as pool:
-        builds = [pool.submit(functions_of, FOLDER / name, files) for name, files in (("before", old), ("after", new))]
+        builds = [pool.submit(progress_of, FOLDER / name, files) for name, files in (("before", old), ("after", new))]
     if isinstance(builds[0].exception(), Unmeasured):
         sys.exit("the build stops without the pull request too")
-    before, after = (build.result() for build in builds)
+    (before, data_before), (after, data) = (build.result() for build in builds)
     if is_fork:
         stop_unless_known(after, before, new.get(SYMBOLS, b""))
-    return {
+        if parts_of(data) != parts_of(data_before):
+            raise Unmeasured("data")
+    result = {
         name: [asdict(function) | {"percent": rounded_down(function.percent)} for function in functions]
         for name, functions in (("before", before), ("after", after))
     }
+    return result | {"data_before": [*map(asdict, data_before)], "data": [*map(asdict, data)]}
+
+
+def parts_of(data):
+    """Of every byte, the result is public."""
+    return [(address, item.category) for item in data for address in range(item.address, item.address + item.size)]
+
+
+def read(kind, items):
+    if any({*item} != {field.name for field in fields(kind)} for item in items):
+        raise ValueError("unknown field")
+    return [kind(**item) for item in items]
+
+
+def read_data(items):
+    data, end = read(Data, items), original.GAME.start
+    for item in data:
+        known = item.state in DATA_STATES and item.category in (*PARTS, LIBRARIES, HIDDEN_CODE)
+        numbers = type(item.size) is type(item.address) is int and item.size > 0
+        if not known or not numbers or not end <= item.address <= original.GAME.stop - item.size:
+            raise ValueError("unknown data")
+        end = item.address + item.size
+    return data
 
 
 def read_functions(items):
-    if any({*item} != {field.name for field in fields(Function)} for item in items):
-        raise ValueError("unknown field")
-    functions = [Function(**item) for item in items]
+    functions = read(Function, items)
     for function in functions:
         known = function.state in STATES and function.category in (*PARTS, LIBRARIES)
         numbers = type(function.size) is type(function.address) is int and 0 <= function.percent <= 100
@@ -197,14 +228,24 @@ def lost(before, after):
     return sum(function.state == "matching" and function.address not in kept for function in before)
 
 
-def text_of(before, after, image):
+def data_text(before, after):
+    if not before or not after:
+        return
+    before, after = without_others(before), without_others(after)
+    if share(before) != share(after):
+        yield from (f"Data: {share(before)} → {share(after)}", "")
+    if number := new_data(before, after):
+        yield from ("> [!WARNING]", f"> {number} byte{'s' * (number > 1)} of data matched before.", "")
+
+
+def text_of(before, after, image, data_before=(), data=()):
     """Heading and comment."""
     code_before, code = without_others(before), without_others(after)
     title = f"{share(code_before)} → {share(code)}"
     lines = [f"### Progress: {title}", "", f"![{title}]({image})", ""]
     if number := lost(code_before, code):
         lines += ["> [!WARNING]", f"> {number} function{'s' * (number > 1)} matched before.", ""]
-    return title, "\n".join([*lines, *table(before, after)])
+    return title, "\n".join([*lines, *data_text(data_before, data), *table(before, after)])
 
 
 INCOMPLETE = "It also changes files that are never taken from a fork, such as tools or macros. They are not measured."
@@ -212,6 +253,7 @@ REASON = 'python tools/container.py sh -c "python configure.py && python tools/p
 PROBLEMS = {
     "build": ("the build stops", f"`{REASON}` shows the reason."),
     "conflict": ("no numbers", "The pull request has conflicts with its base."),
+    "data": ("no numbers", "The pull request changes which functions use the data, for example with `ignore`."),
     "files": ("no numbers", "The pull request contains a link or a submodule."),
     "functions": ("no numbers", "The pull request changes where a function starts or ends."),
     "lists": ("no numbers", "A line in `matching.txt` or `symbols.txt` has another form than the others."),
@@ -233,13 +275,15 @@ def comment(result):
         text = f"### Progress: {title}\n\n{reason}"
     else:
         before, after = read_functions(result["before"]), read_functions(result["after"])
+        data_before, data = read_data(result["data_before"]), read_data(result["data"])
         FOLDER.mkdir(parents=True, exist_ok=True)
-        image = draw(after, f"pull request {number}, {head[:7]} compared with {result['base'][:7]}", before)
+        version = f"pull request {number}, {head[:7]} compared with {result['base'][:7]}"
+        image = draw(after, data, version, before, data_before)
         (FOLDER / IMAGE).write_text(image, encoding="utf-8")
         commit = commit_image(FOLDER / IMAGE, f"show the progress of pull request {number}")
         git("push", "--quiet", "--force", "origin", f"{commit}:refs/progress/{number}")
         address = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/raw/{commit}/{IMAGE}"
-        title, text = text_of(before, after, address)
+        title, text = text_of(before, after, address, data_before, data)
     if incomplete := result.get("incomplete"):
         text += f"\n\n> [!NOTE]\n> {INCOMPLETE}"
     write_comment(number, text)

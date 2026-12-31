@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 import shutil
@@ -12,6 +13,7 @@ sys.path.insert(0, "tools")
 import progress
 import publish_progress
 import pull_request
+from measure_data import Data
 from progress import Function
 from publish_progress import git
 
@@ -43,6 +45,9 @@ item = {"name": "a", "category": "game", "size": 4, "percent": percent, "state":
 if code.startswith("{"):
     item |= json.loads(code)
 json.dump([item], open("objdiff/functions.json", "w"))
+if os.path.exists("src/data.c"):
+    data = json.loads(open("src/data.c").read())
+    json.dump(data if isinstance(data, list) else [data], open("objdiff/data.json", "w"))
 sys.exit("stop" in code)
 """,
 }
@@ -61,6 +66,11 @@ def commit(files, start="main"):
     git("add", "--all")
     git("commit", "--quiet", "-m", "change")
     return git("rev-parse", "HEAD")
+
+
+def data(*states, size=10):
+    first = 0x80010000
+    return [Data("game", size, state, first + size * number) for number, state in enumerate(states)]
 
 
 def functions(*states, size=10):
@@ -185,13 +195,16 @@ class Measure(Project):
         self.assertEqual(names, ["GAME"])
 
     def test_link_instead_of_the_result(self):
-        def resolved(path):
-            return path.with_name("other") if path.name == "functions.json" else path
-
         files = {name: text.encode() for name, text in PROJECT.items()}
-        pull_request.functions_of(self.server.parent / "a", files)
-        with mock.patch("pathlib.Path.resolve", resolved), self.assertRaisesRegex(ValueError, "is a link"):
-            pull_request.functions_of(self.server.parent / "b", files)
+        files["src/data.c"] = json.dumps(vars(data("open")[0])).encode()
+        pull_request.progress_of(self.server.parent / "a", files)
+        for name in "functions.json", "data.json":
+
+            def resolved(path, link=name):
+                return path.with_name("other") if path.name == link else path
+
+            with mock.patch("pathlib.Path.resolve", resolved), self.assertRaisesRegex(ValueError, f"{name} is a link"):
+                pull_request.progress_of(self.server.parent / f"b{name}", files)
 
     def test_lists_with_other_lines(self):
         for file, line, is_right in (
@@ -227,6 +240,36 @@ class Measure(Project):
         symbols = {"config/us/symbols.txt": "b = 0x00000001;\n"}
         self.measured(symbols | {"src/a.c": json.dumps({"name": "b"})}, True)
         self.measured({"src/a.c": json.dumps({"name": "func_00000001"})}, True)
+
+    def test_data(self):
+        item = vars(data("matching")[0])
+        git("branch", "--force", "main", commit({"src/data.c": json.dumps(item | {"state": "open"})}))
+        head = commit({"src/data.c": json.dumps(item)})
+        for is_fork in False, True:
+            result = pull_request.measure("main", head, is_fork)
+            self.assertEqual([result[name][0]["state"] for name in ("data_before", "data")], ["open", "matching"])
+
+    def test_other_data_from_a_fork(self):
+        first, second = map(vars, data("open", "open"))
+        git("branch", "--force", "main", commit({"src/data.c": json.dumps([first, second])}))
+        for name, *after in (
+            ("moved", first, second | {"address": 0x80020000}),
+            ("longer", first, second | {"size": 11}),
+            ("missing", first),
+            ("more", first, second, second | {"address": 0x80020000}),
+            ("other part", first, second | {"category": "warpscus"}),
+        ):
+            head = commit({"src/data.c": json.dumps(after)})
+            with self.subTest(name):
+                self.assertNotIn("problem", pull_request.measure("main", head, False))
+                self.assertEqual(self.problem(head), "data")
+        joined = commit({"src/data.c": json.dumps([first | {"size": 20}])})
+        self.assertNotIn("problem", pull_request.measure("main", joined, True))
+
+    def test_base_without_data(self):
+        item = vars(data("matching")[0])
+        result = pull_request.measure("main", commit({"src/data.c": json.dumps(item)}), False)
+        self.assertEqual((result["data_before"], result["data"]), ([], [item]))
 
     def test_rounded_down(self):
         files = {"src/a.c": json.dumps({"percent": 99.999})}
@@ -352,8 +395,9 @@ class Comment(Project):
         pull_request.comment({"number": 7, "head": "1234567890", "base": "0987654321"} | result)
         return self.calls[1:]
 
-    def measured(self, before, after):
-        return {name: [vars(function) for function in items] for name, items in (("before", before), ("after", after))}
+    def measured(self, before, after, data_before=(), data=()):
+        lists = {"before": before, "after": after, "data_before": data_before, "data": data}
+        return {name: [vars(item) for item in items] for name, items in lists.items()}
 
     def test_image_and_text(self):
         self.comment(**self.measured(functions("open"), functions("matching")))
@@ -371,6 +415,14 @@ class Comment(Project):
         self.assertEqual((status[0], status[-1]), ("statuses/1234567890", expected))
         drawn = subprocess.run(["git", "-C", self.server, "show", "refs/progress/7:progress.svg"], capture_output=True)
         self.assertIn(b"pull request 7, 1234567 compared with 0987654<", drawn.stdout)
+        self.assertIn(b">+50.00%<", drawn.stdout)
+
+    def test_data_in_image_and_text(self):
+        same = functions("open"), functions("open")
+        (_, _, fields), _ = self.comment(**self.measured(*same, data("open", "open"), data("matching", "open")))
+        self.assertIn("\n\nData: 0.00% → 50.00%\n\nNo function changes.", fields["body"])
+        drawn = subprocess.run(["git", "-C", self.server, "show", "refs/progress/7:progress.svg"], capture_output=True)
+        self.assertIn(b">data in bytes<", drawn.stdout)
         self.assertIn(b">+50.00%<", drawn.stdout)
 
     def test_same_comment_again(self):
@@ -399,6 +451,16 @@ class Comment(Project):
         for change in *names, {"state": "<b>"}, {"category": "x"}, {"size": "1"}, {"more": 1}:
             result = self.measured(functions("open"), functions("matching"))
             result["after"][0] |= change
+            with self.subTest(change), self.assertRaises((TypeError, ValueError)):
+                self.comment(**result)
+            self.assertEqual(self.calls, [])
+
+    def test_data_that_is_text(self):
+        changes = {"state": "<b>"}, {"state": "partial"}, {"category": "x"}, {"size": "1"}, {"size": 0}
+        changes += {"size": True}, {"size": 1.0}, {"size": 1 << 40}, {"address": 0}, {"address": "1"}
+        for change in *changes, {"address": 0x80010000 + 0.0}, {"more": 1}:
+            result = self.measured(functions("open"), functions("open"), data("open"), data("open"))
+            result["data"][0] |= change
             with self.subTest(change), self.assertRaises((TypeError, ValueError)):
                 self.comment(**result)
             self.assertEqual(self.calls, [])
@@ -440,6 +502,38 @@ class Text(unittest.TestCase):
             self.assertIn(f"> [!WARNING]\n> {number} before.", text)
         self.assertNotIn("WARNING", pull_request.text_of(functions("open"), functions("matching"), "")[1])
 
+    def data_text(self, before, after):
+        return pull_request.text_of([], [], "", data(*before), data(*after))[1]
+
+    def test_data(self):
+        self.assertIn("Data: 50.00% → 100.00%\n", self.data_text(["open", "matching"], ["matching", "matching"]))
+        for before, after in ((["open"], ["open"]), ([], ["matching"]), (["matching"], [])):
+            self.assertNotIn("ata", self.data_text(before, after))
+        library = [Data("psyq", 1000, "open", 0x80020000)]
+        text = pull_request.text_of([], [], "", data("open") + library, data("matching") + library)[1]
+        self.assertIn("Data: 0.00% → 100.00%", text)
+
+    def test_places_of_data(self):
+        start, stop = 0x80010000, 0x80072278
+        for is_right, *places in (
+            (True, (start, 10), (start + 10, 10), (stop - 10, 10)),
+            (False, (start, 11), (start + 10, 10)),
+            (False, (start, 10), (start, 10)),
+            (False, (start + 10, 10), (start, 10)),
+            (False, (start - 1, 10)),
+            (False, (stop - 9, 10)),
+        ):
+            items = [vars(Data("game", size, "open", address)) for address, size in places]
+            expected = contextlib.nullcontext() if is_right else self.assertRaisesRegex(ValueError, "unknown data")
+            with self.subTest(places), expected:
+                pull_request.read_data(items)
+
+    def test_lost_data(self):
+        text = self.data_text(["matching", "open"], ["open", "matching"])
+        self.assertIn("> [!WARNING]\n> 10 bytes of data matched before.", text)
+        self.assertNotIn("Data: ", text)
+        self.assertNotIn("WARNING", self.data_text(["open"], ["matching"]))
+
 
 class PullRequest(unittest.TestCase):
     def test_newest_commit(self):
@@ -467,11 +561,12 @@ class Saved(unittest.TestCase):
     def test_file_of_progress(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder, "functions.json")
-            measured = functions("open", "matching"), {"game": "Game code"}
+            measured = functions("open", "matching"), data("open", "matching"), {"game": "Game code"}
             with mock.patch("progress.measure", return_value=measured), mock.patch("builtins.print"):
                 with mock.patch("sys.argv", ["progress.py", "--save", str(file)]):
                     progress.main()
             self.assertEqual(pull_request.read_functions(json.loads(file.read_text())), measured[0])
+            self.assertEqual(pull_request.read_data(json.loads(file.with_name("data.json").read_text())), measured[1])
 
 
 if __name__ == "__main__":

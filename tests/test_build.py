@@ -99,6 +99,12 @@ class Project(unittest.TestCase):
         self.assertIn("WARPSCUS.BIN 77 75 0 2 0 14012 2.79%", lines)
         self.assertIn("Assembly 96 26 0 0 70 52084 0.00%", lines)
         self.assertIn("Sony's libraries 409 - - - - 92196 -", lines)
+        self.assertIn("data in bytes open matching bytes matching", lines)
+        self.assertIn("Game code 6332 8 6340 0.12%", lines)
+        self.assertIn("WARPSCUS.BIN 238 0 238 0.00%", lines)
+        self.assertIn("Assembly 2196 0 2196 0.00%", lines)
+        self.assertIn("Sony's libraries - - 13008 -", lines)
+        self.assertIn("Code in between - - 2644 -", lines)
         self.assertEqual(lines[-1], f"partial: {PARTIAL} 100.0%")
 
     def test_progress_for_the_readme(self):
@@ -107,6 +113,12 @@ class Project(unittest.TestCase):
         total = texts.index("Total")
         self.assertEqual(texts[total + 1 : total + 4], ["5", "1", "499"])
         self.assertIn("Not included: 70 functions of original assembly, 409 of Sony's libraries", texts)
+        self.assertIn("Not included: 13,008 bytes of Sony's libraries, 2,644 bytes of code between the data", texts)
+        self.assertEqual(texts[texts.index("Total", total + 1) + 1 :][:2], ["8", "8,766"])
+
+    def test_progress_of_a_variable(self):
+        self.change("src/game/80028D8C.c", f'{PARTIAL}.c"\n', f'{PARTIAL}.c"\nint D_800609D4 = 1;\n')
+        self.assertRegex(self.progress(), r"Game code +6328 +12 +6340 +0\.18%")
 
     def test_new_version_next_to_the_other_files(self):
         self.run_in_project("ninja")
