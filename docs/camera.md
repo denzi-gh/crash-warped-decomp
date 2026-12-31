@@ -17,7 +17,7 @@ flowchart LR
 
 | Name | Evidence |
 | --- | --- |
-| `PathItem.zone`, `PathItem.path` | func_80021330 stores the zone in every item, and the first item of a path in the two behind it |
+| `PathItem.zone`, `PathItem.next` | func_80021330 stores the zone in every item, and the first item of a path in the two behind it. func_80032710 goes on with `next` when a block lacks the property, 0x80032DD8 |
 | `ZoneHeader.pathIndex`, `pathItemCount` | func_80021330 counts the items from there and divides the number by three |
 | `ZoneHeader.entityCount` | number of items behind the paths; Crash 1 `entity_count` |
 | `ZoneSettings` | func_800215E8 passes the zone's header plus 0x2C0 to func_80021E60 at 0x80021B04, which reads the flags and the music from there |
@@ -82,46 +82,65 @@ functions draw.
 
 That it is one variable is proven.
 
+0x80060AB0 and 0x80060AB4 are one variable, D_80060AB0. What its two numbers mean is unknown.
+
+| Evidence | Weight |
+| --- | --- |
+| func_80021084 clears both in the middle of other work, 0x800210D8 and 0x800210DC. As two variables it reaches 96.01 % in each of seven orders, as one it is identical | proof |
+| four unused bytes before it, at 0x80060AAC: the linker aligns variables from 8 bytes on to 8 | weak, the word at 0x80060AA0 is unused too |
+| func_80030388 clears only the second number, 0x800306DC | no contradiction |
+
 ### Fields with their own address
 
-The game reaches five fields through an address of their own and goes from there to the rest of the structure. Proven, by these
-instructions:
+The game puts the address of these fields into a register of its own and goes from there to the rest of the structure.
 
 | Field | Function | Instructions |
 | --- | --- | --- |
-| `unk1A20` of D_80065C90 | func_80021E94 | see above |
-| `unk19C` of D_80068E98 | func_8001AB64 | 0x8001AB98 `addiu $v1, $v1, %lo(D_80069034)`, 0x8001ABA8 `addiu $v0, $v1, -0x13C` |
+| `transform` | func_80016634 | 0x80016898 `addiu $s0, $s0, %lo(D_80065CF0)`, 0x800168B8 `lw $v0, 0x64($s0)`, which is `unk0C4` |
+| `unk084` | func_800233DC | 0x800238FC `addiu $s0, $s0, %lo(D_80065D14)` |
+| `unk1A20` | func_80021E94 | see above |
+| `unk19C` | func_8001AB64 | 0x8001AB98 `addiu $v1, $v1, %lo(D_80069034)`, 0x8001ABA8 `addiu $v0, $v1, -0x13C` |
 | | func_80030388 | 0x800306CC `addiu $v0, $v0, %lo(D_80069034)`, 0x800306D0 `addiu $a0, $v0, -0x19C` |
-| `unk208` of D_80068E98 | func_80016634 | 0x800166D8 `addiu $s1, $s0, %lo(D_800690A0)`, 0x80016790 `lw $v0, -0x184($s1)` |
-| `unk20C` of D_80068E98 | func_8002FDC4 | 0x8002FE9C `addiu $v0, $v0, %lo(D_800690A4)`, 0x8002FEA0 `addiu $a0, $v0, -0x20C` |
-| `unk364` of D_80068E98 | func_80017204 | 0x80017308 `addiu $v0, $v0, %lo(D_800691FC)`, 0x8001730C `addiu $v0, $v0, -0x364` |
+| `unk208` | func_80016634 only | 0x800166D8 `addiu $s1, $s0, %lo(D_800690A0)`, 0x80016790 `lw $v0, -0x184($s1)` |
+| `unk20C` | func_8002FDC4 only | 0x8002FE9C `addiu $v0, $v0, %lo(D_800690A4)`, 0x8002FEA0 `addiu $a0, $v0, -0x20C` |
+| `unk364` | func_80017204 | 0x80017308 `addiu $v0, $v0, %lo(D_800691FC)`, 0x8001730C `addiu $v0, $v0, -0x364` |
 | | func_80016634 | 0x800169DC `addiu $s1, $v1, %lo(D_800691FC)`, 0x80016A1C `addiu $a0, $s1, -0x364` |
 
-How the original wrote it is unknown. All five are plain fields here. The forms tried for `unk1A20`:
+The first three belong to D_80065C90, the others to D_80068E98.
 
-| Function | Plain field | Separate variable | Array of one, macro with a cast | Inline function | Local pointer |
-| --- | --- | --- | --- | --- | --- |
-| func_80011F68 | 99.30 % | identical | identical | identical | 87.50 % |
-| func_8001166C | 97.34 % | 98.90 % | 98.90 % | 98.90 % | 97.83 % |
-| func_8001B7A0 | 96.31 % | 96.32 % | 96.32 % | 96.32 % | 95.48 % |
-| func_8001CD80 | identical | 98.54 % | identical | identical | 96.22 % |
-| func_80021E94 | 97.57 % | 97.48 % | 99.61 % | 98.70 % | 90.99 % |
-| func_8002FDC4 | 94.37 % | 94.50 % | 94.50 % | 94.50 % | 84.29 % |
+| Fields | In the C | Why |
+| --- | --- | --- |
+| `transform`, `unk084`, `unk1A20` | `CAMERA`, `UNK084`, `UNK1A20` in `level.h`, always with `->`, as an argument or for a copy of the whole structure (`*CAMERA = *UNK084` in func_800215E8), never next to the plain field | structures that functions take by pointer. In Crash 1 the camera is a variable of its own and passed by address |
+| `unk19C`, `unk208`, `unk20C`, `unk364` | plain fields, their functions stay unfinished | single numbers: no function takes their address, there is no index and no second element. A pointer to them would only be there for the bytes |
 
-And for the four numbers of D_80068E98:
+| What | Proven |
+| --- | --- |
+| the own address | yes, by the instructions above |
+| that it belongs to the field and not to the place that uses it | measured for `unk19C` and `unk364`. For `unk208` and `unk20C` it rests on one function each |
+| that the original had a macro | no. A macro, a cast and an array of one give the same bytes |
+| a constant pointer in a header | refuted, it would leave the address in the data |
+
+The structures, measured when it was decided:
+
+| Function | Plain field | By name |
+| --- | --- | --- |
+| func_800188EC | 83.46 % | identical |
+| func_80011F68 | 99.30 % | identical |
+| func_80025188 | 96.61 % | identical |
+| func_8001166C | 97.85 % | 99.40 % |
+| func_80021E94 | 97.49 % | 99.54 % |
+
+The numbers, with the three names in both columns:
 
 | Function | Plain fields | All four through their own address |
 | --- | --- | --- |
-| func_8001166C | 98.90 % | 99.45 % |
+| func_8001166C | 99.39 % | 99.95 % |
 | func_800160D8 | 94.48 % | identical |
-| func_80016634 | 96.19 % | 98.42 % |
-| func_80017204 | 94.60 % | 98.46 % |
+| func_80016634 | 97.36 % | identical |
+| func_80017204 | 94.60 % | identical |
 | func_8001AB64 | 95.08 % | 99.56 % |
 | func_8002FDC4 | 94.50 % | identical |
-| func_80030388 | 97.52 % | 98.76 % |
-
-func_8001166C and func_8002FDC4 were measured in this table with the better form of `unk1A20`. Nothing shows arrays: there is no
-index, no loop and no second element. A constant pointer in a header is refuted, it would leave the address in the data.
+| func_80030388 | 98.00 % | 99.24 % |
 
 ## Messages
 
@@ -178,14 +197,8 @@ the camera, handles them with func_80027E68.
 
 | Function | What is missing |
 | --- | --- |
-| func_80011F68 | reaches `unk1A20` through its own address in the original |
-| func_80021084 | order of the first writes, another register for D_80068E98 |
-| func_800215E8 | the stack is 8 bytes smaller, the end of a copy is counted from the other side |
-| func_80021E94 | reaches `unk1A20` through its own address in the original, registers where it reads the map of one level |
-| func_80022EB4 | other registers for zone and path, order of the arguments of the first call |
-| func_800233DC | other registers, two addresses loaded only once, the unused difference at 0x800235FC: written plainly the compiler drops it |
+| func_800215E8 | room for 8 bytes on the stack that no instruction uses |
+| func_800233DC | other registers. The unused difference to `unk01C` at 0x800235FC is proven, that it was brought into the range of half a turn is assumed |
 | func_80024918 | the original still has the address of D_80065C90 for the last call, the C forms it again |
 | func_80024AD4 | direction of one jump at the end, room for a third place on the stack that no instruction uses |
 | func_80026464 | room for a seventh place on the stack that no instruction uses |
-| func_80027D6C | other registers for the number of arguments |
-| func_800284E8 | other registers |

@@ -478,6 +478,8 @@ src/game/8001D16C.c: func_80020670: goto: goto again
     the search goes on with the next point of the path
 src/game/8001D16C.c: func_80020670: trick: condition: CLAMP(fraction, 0, 0xFF) -> ((value) >= (high) ? (high) : (value) < (low) ? (low#43457eae
     the game asks for less than 0 at 80020C58, though the fraction is never negative there
+src/game/80020F04.c: func_80020F04: trick: operation: SET_FLAG(D_8006B688, SPAWN_UNK3(SPAWN_NUMBER(*id))) -> ((flags)[(number) / 32] |#2e74e84f
+    an object has 32 flags in the row
 src/game/80020F04.c: func_80020F68: pointer: HEADER(D_80065C90.zone) -> ((ZoneHeader *)(zone)->items[0])
     first item of a zone is its header
 src/game/80020F04.c: func_80021330: pointer: HEADER(zone) -> ((ZoneHeader *)(zone)->items[0])
@@ -518,8 +520,8 @@ src/game/80020F04.c: func_800215E8: trick: statement: if (pointNumber != D_80065
     the game sets a bit nobody tests
 src/game/80020F04.c: func_800215E8: pointer: HEADER(zone) -> ((ZoneHeader *)(zone)->items[0])
     first item of a zone is its header
-src/game/80020F04.c: func_800215E8: pointer: (PathItem *)path
-    the current path is an item of its zone
+src/game/80020F04.c: func_800215E8: trick: operation: *CAMERA
+    the whole camera is copied, one name everywhere, see docs/camera.md
 src/game/80020F04.c: func_800215E8: trick: shorter as (D_80068E98.unk0A4 == 0x600) > (flags & 2): D_80068E98.unk0A4 == 0x600 && !(flags & 2)
     two conditions of their own
 src/game/80020F04.c: func_800215E8: pointer: HEADER(neighbor) -> ((ZoneHeader *)(zone)->items[0])
@@ -568,6 +570,10 @@ src/game/80020F04.c: func_80023170: pointer: PATH(zone, neighbor->pathIndex) -> 
     every path has three items
 src/game/80020F04.c: func_80023170: goto: goto out
     the first find ends both searches
+src/game/80020F04.c: func_800233DC: trick: statement: turned = D_8005C634.unk01C - yaw
+    the game calculates it at 0x800235FC and never uses it
+src/game/80020F04.c: func_800233DC: trick: statement: if (turned > 0x800) { turned -= 0x1000; } else if (turned < -0x800) { turned += 0x1000; }
+    0x800235F0 loads an address again behind a branch, the range is assumed
 src/game/80020F04.c: func_800233DC: rest: Vector rotation
     only two of the angles are changed
 src/game/80020F04.c: func_80023B68: pointer: HEADER(D_80065C90.path->zone) -> ((ZoneHeader *)(zone)->items[0])
