@@ -15,6 +15,8 @@
 #define COMPRESSED_SECTORS(info) ((info) & 0x3F)
 #define COMPRESSED_START(info) ((info) >> 6)
 
+#define PAGE_NUMBER(index) ((index) << 1 | 1)
+
 #define TEXTURE_ROW_PAGES 4
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
@@ -50,7 +52,7 @@ EntryPlace *func_80014B04(u32 name);
 EntryPlace *func_80014B50(u32 name);
 void func_80015230(Level *level, s32 top, s32 instrumentSize, s32 pageSize, s32 count);
 void func_80015468(Level *level, s32 index);
-void func_80016234(s32 levelNumber);
+s32 func_80016234(s32 levelNumber);
 void func_80016634(s32 flag);
 s32 func_800181E0(u32 name, s32 load);
 void func_80033238(void);
@@ -328,10 +330,9 @@ void func_80012CBC(s32 number) {
         if (best != -1) {
             count = 1;
             if (D_800608A4) {
-                pageNumber = bestNumber;
-                while ((pageNumber >> 1) < D_80061030.file->pageCount - 1) {
-                    pageNumber = ((pageNumber >> 1) + 1) << 1 | 1;
-                    page = D_80061030.pagesByNumber[pageNumber >> 1];
+                while ((bestNumber >> 1) < D_80061030.file->pageCount - 1) {
+                    bestNumber = PAGE_NUMBER((bestNumber >> 1) + 1);
+                    page = D_80061030.pagesByNumber[bestNumber >> 1];
                     if (IS_ERROR(page) || page->kind != PAGE_REQUEST) {
                         break;
                     }
@@ -759,7 +760,6 @@ Page *func_80013C54(s32 number, u32 name, s32 flags, s32 users) {
 Page *func_80013D04(Page *request, s32 number, u32 name, s32 *count, s32 warn) {
     Page *last;
     Page *page;
-    s32 first;
     s32 start;
     s32 i;
 
@@ -770,10 +770,9 @@ Page *func_80013D04(Page *request, s32 number, u32 name, s32 *count, s32 warn) {
     page = &D_80061030.pages[start + *count - 1];
     if (request != NULL) {
         last = page;
-        first = request->number >> 1;
-        for (i = *count - 1; i >= 0; i--) {
-            page = &D_80061030.pages[start + i];
-            request = D_80061030.pagesByNumber[first + i];
+        number = request->number;
+        for (i = *count - 1; i >= 0; page--, i--) {
+            request = D_80061030.pagesByNumber[PAGE_NUMBER((number >> 1) + i) >> 1];
             page->number = request->number;
             if (name != NAME_NONE) {
                 page->name = name;
@@ -785,9 +784,13 @@ Page *func_80013D04(Page *request, s32 number, u32 name, s32 *count, s32 warn) {
             request->users = 0;
             page->temporaryUsers = request->temporaryUsers;
             page->unk28 = request->unk28;
-            page->unk24 = last;
             page->unk1C = *count;
-            page->state = i == *count - 1 ? STATE_WAITING : STATE_WAITING_PART;
+            page->unk24 = last;
+            if (i == *count - 1) {
+                page->state = STATE_WAITING;
+            } else {
+                page->state = STATE_WAITING_PART;
+            }
             D_80061030.pagesByNumber[page->number >> 1] = page;
         }
         return last;
@@ -1164,6 +1167,7 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
     s32 column;
     s32 row;
     s32 i;
+    s32 number = levelNumber;
 
     if (level->unk000 != 0) {
         return (s32)SUCCESS;
@@ -1179,9 +1183,9 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
     level->unkA38 = 0;
     level->unkA40 = 1;
     func_80016234(levelNumber);
-    strcpy(name, func_80012288(0, levelNumber));
+    strcpy(name, func_80012288(0, number));
     if (D_800608A4) {
-        level->file = (LevelFile *)func_8001242C(&D_8006C4D8[levelNumber], NULL, 1, 0);
+        level->file = (LevelFile *)func_8001242C(&D_8006C4D8[number], NULL, 1, 0);
     } else {
         level->file = (LevelFile *)func_8001242C((DiscFile *)name, NULL, 0, 0);
     }
@@ -1194,9 +1198,9 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
     for (i = BUCKET_COUNT - 1; i >= 0; i--) {
         level->buckets[i] = &level->places[(s32)level->buckets[i]];
     }
-    strcpy(name, func_80012288(1, levelNumber));
+    strcpy(name, func_80012288(1, number));
     if (D_800608A4) {
-        D_80061030.sector = D_8006C4D8[levelNumber].pagesSector;
+        D_80061030.sector = D_8006C4D8[number].pagesSector;
     }
     level->pagesByNumber = malloc(level->file->pageCount * sizeof(Page *));
     for (i = 0; i < level->file->pageCount; i++) {
@@ -1231,7 +1235,7 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
         level->requests[i].data = NULL;
         level->requests[i].users = 0;
     }
-    printf("%d p l%c\n", allocated, func_80012224(levelNumber));
+    printf("%d p l%c\n", allocated, func_80012224(number));
     for (i = 0; i < TEXTURE_PAGE_COUNT; i++) {
         D_80060D70[i].kind = PAGE_TEXTURE;
         column = i % TEXTURE_ROW_PAGES;

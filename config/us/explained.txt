@@ -134,10 +134,14 @@ src/game/8001235C.c: func_80013A30: pointer: (Entry *)D_80060D70[index].number
     the place gets its page number back
 src/game/8001235C.c: func_80013D04: pointer: (Page *)NO_FREE_PAGE
     error number in place of a page
+src/game/8001235C.c: func_80013D04: trick: operation: PAGE_NUMBER((number >> 1) + i) -> ((index) << 1 | 1)
+    func_80012CBC finds the same pages this way, 80012DC0
 src/game/8001235C.c: func_80014BC8: pointer: (LevelFileEnd *)&level->file->places[level->file->entryCount]
     level data follows the last place
 src/game/8001235C.c: func_80014BC8: pointer: (Entry *)D_80060D70[i].unk1C
     a loaded texture stands for its entry
+src/game/8001235C.c: func_80014BC8: copy: copy: s32 number = levelNumber
+    second register for the number at 80014BFC
 src/game/8001235C.c: func_80014BC8: trick: statement: pageSize = PAGE_SIZE
     each level sets both values
 src/game/8001235C.c: func_80014BC8: trick: statement: pageSize = PAGE_SIZE

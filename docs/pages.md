@@ -49,6 +49,7 @@ Crash 1 uses the same numbers for the same steps (`ns.c`).
 | `ENTRY_MAGIC` | 0x100 | upper half of 0x100FFFF at the start of an entry, func_8001235C; Crash 1 `MAGIC_ENTRY` |
 | `READ_MARKER` | 0x8765 | written behind the sectors of a read, func_800132F8 waits until it is gone |
 | `CHECKSUM_START` | 0x12345678 | first value of the checksum in func_80012634 |
+| `PAGE_NUMBER` | `index << 1 \| 1` | always odd, see `IS_PAGE_NUMBER`; func_80012CBC goes from the index to the number and back before it reads the table of pages (`sll` at 0x80012DBC, `sra` at 0x80012DC0). For func_80013D04 the same way back is assumed |
 | `NO_FREE_PAGE` | -12 | returned when no page fits; Crash 1 `ERROR_NO_FREE_PAGES` |
 | `NO_MEMORY` | -15 | returned when `malloc` fails; Crash 1 `ERROR_MALLOC_FAILED` |
 | `READ_FAILED` | -16 | returned when `CdReadSync` reports an error; Crash 1 `ERROR_READ_FAILED` |
@@ -115,6 +116,12 @@ func_80015230 divides the sound RAM from its end downwards.
 | 41, 42, 58, 59 | 2 of 64 KB |
 | 60 | 1 of 64 KB |
 | all others | 1 of 64 KB, shared with the rest |
+
+## Unfinished
+
+| Function | What is missing |
+| --- | --- |
+| func_80014BC8 | registers of two numbers for a texture page, place of one zero |
 
 ## Leftovers
 
