@@ -75,7 +75,6 @@ enum {
     LOAD_ENTRY
 };
 
-#define SPAWN(number) (D_8006B688[ID(number)])
 
 typedef struct {
     u8 x;
@@ -157,18 +156,13 @@ void func_8006F514(Video *video);
 long ratan2(long y, long x);
 
 static inline s32 *find_variable(Object *object, u32 number, s32 isWritten) {
-    s32 *place;
-
     if (number == VARIABLE_STACK) {
         if (!isWritten) {
-            place = --object->stack;
-        } else {
-            place = object->stack++;
+            return --object->stack;
         }
-    } else {
-        place = &VARIABLES(object)[number];
+        return object->stack++;
     }
-    return place;
+    return &VARIABLES(object)[number];
 }
 
 static inline s32 *find_operand(Object *object, u32 operand, s32 isWritten) {
@@ -213,15 +207,14 @@ static inline s32 end_event(Object *object, u32 instruction, s32 flags) {
 s32 *func_80035410(Object *object, u32 operand) {
     s32 *numbers = (s32 *)getScratchAddr(16);
     Object *linked;
-    u32 number;
 
     if (operand & 0x800) {
         if (operand & 0x400) {
             linked = LINK(object, operand >> 6);
-            if (!linked) {
-                return NULL;
+            if (linked) {
+                return &VARIABLES(linked)[operand & 0x3F];
             }
-            return &VARIABLES(linked)[operand & 0x3F];
+            return NULL;
         }
         if (operand & 0x200) {
             if (operand & 0x100) {
@@ -246,28 +239,24 @@ s32 *func_80035410(Object *object, u32 operand) {
             return &numbers[D_80060A20];
         }
     } else {
-        number = operand & 0x3FF;
-        if (operand & 0x400) {
-            return &((s32 *)object->unk014->items[2])[number];
-        }
-        return &((s32 *)object->unk010->items[2])[number];
+        return operand & 0x400 ? &((s32 *)object->unk014->items[2])[operand & 0x3FF]
+                               : &((s32 *)object->unk010->items[2])[operand & 0x3FF];
     }
 }
 
 s32 *func_80035538(Object *object, u32 operand, s32 isWritten) {
     Object *linked;
-    u32 number;
 
     if (operand & 0x800) {
         if (operand & 0x400) {
             if (operand & 0x200) {
                 return find_variable(object, operand & 0x1FF, isWritten);
             }
-            linked = (Object *)VARIABLES(object)[operand >> 6 & 7];
-            if (!linked) {
-                return NULL;
+            linked = LINK(object, operand >> 6);
+            if (linked) {
+                return &VARIABLES(linked)[operand & 0x3F];
             }
-            return &VARIABLES(linked)[operand & 0x3F];
+            return NULL;
         }
         if (operand & 0x200) {
             if (operand & 0x100) {
@@ -292,11 +281,8 @@ s32 *func_80035538(Object *object, u32 operand, s32 isWritten) {
             return &D_80060A24[D_80060A28];
         }
     } else {
-        number = operand & 0x3FF;
-        if (operand & 0x400) {
-            return &((s32 *)object->unk014->items[2])[number];
-        }
-        return &((s32 *)object->unk010->items[2])[number];
+        return operand & 0x400 ? &((s32 *)object->unk014->items[2])[operand & 0x3FF]
+                               : &((s32 *)object->unk010->items[2])[operand & 0x3FF];
     }
 }
 
@@ -483,7 +469,7 @@ void func_80035D08(Object *object, u32 instruction) {
         break;
     case 7:
         if (operand) {
-            if (*operand && SPAWN(*operand) & 1) {
+            if (*operand && TEST_FLAG(D_8006B688, SPAWN_USED(ID(*operand)))) {
                 Object *found;
                 s32 i = 3;
 
@@ -499,9 +485,9 @@ void func_80035D08(Object *object, u32 instruction) {
     case 8:
         if (operand) {
             if (mode) {
-                SPAWN(*operand) &= ~2;
+                CLEAR_FLAG(D_8006B688, SPAWN_GONE(ID(*operand)));
             } else {
-                SPAWN(*operand) |= 2;
+                SET_FLAG(D_8006B688, SPAWN_GONE(ID(*operand)));
             }
         }
         break;
@@ -509,26 +495,26 @@ void func_80035D08(Object *object, u32 instruction) {
         if (operand) {
             switch (mode) {
             case 0:
-                SPAWN(*operand) &= ~4;
+                CLEAR_FLAG(D_8006B688, SPAWN_UNK2(ID(*operand)));
                 break;
             case 1:
-                SPAWN(*operand) |= 4;
+                SET_FLAG(D_8006B688, SPAWN_UNK2(ID(*operand)));
                 break;
             case 4:
                 func_80021008(*operand);
             case 2:
-                SPAWN(*operand) &= ~8;
+                CLEAR_FLAG(D_8006B688, SPAWN_UNK3(ID(*operand)));
                 break;
             case 5:
                 func_80020F68(*operand);
             case 3:
-                SPAWN(*operand) |= 8;
+                SET_FLAG(D_8006B688, SPAWN_UNK3(ID(*operand)));
                 break;
             case 9:
-                SPAWN(*operand) |= 1;
+                SET_FLAG(D_8006B688, SPAWN_USED(ID(*operand)));
                 break;
             case 8:
-                SPAWN(*operand) &= ~1;
+                CLEAR_FLAG(D_8006B688, SPAWN_USED(ID(*operand)));
                 break;
             }
         }
@@ -536,13 +522,13 @@ void func_80035D08(Object *object, u32 instruction) {
     case 11:
         switch (mode) {
         case 1:
-            *object->stack++ = operand ? !(SPAWN(*operand) & 2) : 0;
+            *object->stack++ = operand ? !TEST_FLAG(D_8006B688, SPAWN_GONE(ID(*operand))) : 0;
             break;
         case 2:
-            *object->stack++ = operand ? SPAWN(*operand) & 4 : 0;
+            *object->stack++ = operand ? TEST_FLAG(D_8006B688, SPAWN_UNK2(ID(*operand))) : 0;
             break;
         case 3:
-            *object->stack++ = operand ? SPAWN(*operand) & 8 : 0;
+            *object->stack++ = operand ? TEST_FLAG(D_8006B688, SPAWN_UNK3(ID(*operand))) : 0;
             break;
         }
         break;
@@ -650,7 +636,7 @@ void func_80035D08(Object *object, u32 instruction) {
         case 18: {
             s32 count;
             s32 argument = 1;
-            s16 *numbers = (s16 *)func_80032710(object->properties, 0x287, 0, 0, &count, 2, NULL, 0, NULL);
+            s16 *numbers = func_80032710(object->properties, 0x287, 0, 0, &count, 2, NULL, 0, NULL);
             Object *receiver;
             u32 *spawn;
             s32 i;
@@ -730,6 +716,7 @@ void func_80036B88(Object *object, u32 instruction) {
     Vector point;
     Vector size;
     Vector rotation;
+    ModelHeader *header;
     Vector *scale;
     Object *linked;
     Frame *frame;
@@ -780,9 +767,10 @@ void func_80036B88(Object *object, u32 instruction) {
     case 6:
         linked = LINK(object, instruction >> 21);
         if (linked->animation && *(u8 *)linked->animation == 1) {
+            header = (ModelHeader *)linked->body->pose.model->items[0];
+            scale = &header->scale;
             frame = linked->body->pose.frames[0];
             other = linked->body->pose.frames[1];
-            scale = (Vector *)linked->body->pose.model->items[0];
             place = (FramePoint *)&frame->boxes[frame->boxCount] + ID(*operand);
             point.x = (frame->x + place->x * 32) << 8;
             point.y = (frame->y + place->y * 32) << 8;
@@ -991,19 +979,13 @@ void func_80037AE4(Object *object, u32 instruction) {
 s32 func_80037BEC(Object *object, u32 instruction, s32 flags) {
     s32 arguments[MAX_ARGUMENTS];
     s32 count = instruction >> 10 & 0xF;
-    u32 blocked;
-    u32 status;
-    s32 isBlocked;
     s32 result;
     s32 i;
 
     for (i = count - 1; i >= 0; i--) {
         arguments[i] = *--object->stack;
     }
-    status = object->statusC;
-    blocked = ((ProgramState *)object->program->items[4])[instruction & 0x3FF].stateFlags;
-    isBlocked = (object->unk108 >= 2 && object->unk108 <= 4 ? status | 0x402 : status) & blocked;
-    if (!isBlocked) {
+    if (!(STATUS_C(object) & ((ProgramState *)object->program->items[4])[instruction & 0x3FF].stateFlags)) {
         result = func_8001D2D4(object, instruction & 0x3FF, count, arguments);
         if (!IS_ERROR(result) && flags & STOPS_AT_NEW_STATE) {
             return result;
@@ -1180,7 +1162,7 @@ void func_800388C8(Object *object, u32 instruction) {
     s32 *unknown = find_operand(object, FIRST_OPERAND(instruction), 0);
     s32 *unknown2 = find_operand(object, SECOND_OPERAND(instruction), 0);
 
-    *object->stack++ = func_800450D4(unknown, unknown2, &D_80065C90.unk1A20);
+    *object->stack++ = func_800450D4(unknown, unknown2, UNK1A20);
 }
 
 void func_800389C8(Object *object, u32 instruction) {

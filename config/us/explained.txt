@@ -1054,7 +1054,7 @@ src/game/80032FC8.c: func_80034310: goto: goto started
     jump back at 80034860, the follower was started
 src/game/80032FC8.c: func_80034310: goto: goto stop
     a sound that ended can still be stopped
-src/game/80035410.c: find_variable: extension: static inline s32 *find_variable(Object *object, u32 number, s32 isWritten) { s32 *place; i#036d15d7
+src/game/80035410.c: find_variable: extension: static inline s32 *find_variable(Object *object, u32 number, s32 isWritten) { if (number ==#7fe37666
     the same steps stand in many instructions
 src/game/80035410.c: find_operand: extension: static inline s32 *find_operand(Object *object, u32 operand, s32 isWritten) { if ((operand #69a07aed
     the same steps stand in many instructions
@@ -1062,13 +1062,13 @@ src/game/80035410.c: mirror: extension: static inline void mirror(Object *object
     both animation instructions share it
 src/game/80035410.c: end_event: extension: static inline s32 end_event(Object *object, u32 instruction, s32 flags) { if (!(object->sta#3083a48b
     the three event instructions share it
-src/game/80035410.c: func_80035538: pointer: (Object *)VARIABLES(object)[operand >> 6 & 7]
+src/game/80035410.c: func_80035538: pointer: LINK(object, operand >> 6) -> ((Object *)VARIABLES(object)[(number) & 7])
     the first eight variables are links to objects
 src/game/80035410.c: func_80035538: pointer: (s32 *)1
     this operand is the number 1 itself
-src/game/80035410.c: func_80035538: pointer: ((s32 *)object->unk014->items[2])[number]
+src/game/80035410.c: func_80035538: pointer: ((s32 *)object->unk014->items[2])[operand & 0x3FF]
     third item of a program holds its constants
-src/game/80035410.c: func_80035538: pointer: ((s32 *)object->unk010->items[2])[number]
+src/game/80035410.c: func_80035538: pointer: ((s32 *)object->unk010->items[2])[operand & 0x3FF]
     third item of a program holds its constants
 src/game/80035410.c: func_80035538: warning: control reaches end of non-void function: }
     unknown operands have no value
@@ -1114,6 +1114,12 @@ src/game/80035410.c: func_80035D08: trick: condition: search.found
     the program gets 0 if nobody is near
 src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
     the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: trick: operation: TEST_FLAG(D_8006B688, SPAWN_USED(ID(*operand))) -> ((flags)[(number) / 32] & 1 <#a627734b
+    an object has 32 flags in the row
+src/game/80035410.c: func_80035D08: trick: operation: CLEAR_FLAG(D_8006B688, SPAWN_USED(ID(*operand))) -> ((flags)[(number) / 32] &= ~#bd668647
+    an object has 32 flags in the row
+src/game/80035410.c: func_80035D08: trick: operation: TEST_FLAG(D_8006B688, SPAWN_GONE(ID(*operand))) -> ((flags)[(number) / 32] & 1 <#a1a0ddbe
+    an object has 32 flags in the row
 src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 12 & 7]
     six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
 src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 15 & 7]
@@ -1156,9 +1162,9 @@ src/game/80035410.c: func_80035410: pointer: LINK(object, operand >> 6) -> ((Obj
     the first eight variables are links to objects
 src/game/80035410.c: func_80035410: pointer: (s32 *)1
     this operand is the number 1 itself
-src/game/80035410.c: func_80035410: pointer: ((s32 *)object->unk014->items[2])[number]
+src/game/80035410.c: func_80035410: pointer: ((s32 *)object->unk014->items[2])[operand & 0x3FF]
     third item of a program holds its constants
-src/game/80035410.c: func_80035410: pointer: ((s32 *)object->unk010->items[2])[number]
+src/game/80035410.c: func_80035410: pointer: ((s32 *)object->unk010->items[2])[operand & 0x3FF]
     third item of a program holds its constants
 src/game/80035410.c: func_80035410: warning: control reaches end of non-void function: }
     unknown operands have no value
