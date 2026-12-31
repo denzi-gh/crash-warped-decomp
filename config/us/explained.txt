@@ -494,10 +494,14 @@ src/game/80032FC8.c: func_80033C54: pointer: (Vector *)argument
     the command decides the type of its argument
 src/game/80032FC8.c: func_80033C54: pointer: (Vector *)argument
     the command decides the type of its argument
+src/game/80032FC8.c: func_80033C54: pointer: (Vector *)argument
+    the command decides the type of its argument
 src/game/80032FC8.c: func_80033C54: pointer: (Object *)*argument
     the command decides the type of its argument
 src/game/80032FC8.c: func_80033C54: pointer: (SoundLevels *)entry->items[1]
     second item of a sound holds its levels
+src/game/80032FC8.c: func_80033C54: dead: Vector viewPosition
+    copied to the stack at 80033FF4 to 80034008
 src/game/80032FC8.c: func_80034C1C: trick: case: case 1: case 2: default: func_800352FC(&D_8006CFC8[1], SEQUENCE_STOP, 0)
     1 and 2 are tested on their own
 src/game/80032FC8.c: func_80034D14: warning: `unknown' might be used uninitialized in this function: s32 unknown;
@@ -516,6 +520,20 @@ src/game/80032FC8.c: func_80034D14: pointer: MUSIC_HEADER(entry) -> ((MusicHeade
     first item of the music is its header
 src/game/80032FC8.c: func_80034D14: pointer: (u32 *)entry->items[2]
     third item of the music holds the sequences
+src/game/80032FC8.c: func_80034310: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
+    first item of a zone is its header
+src/game/80032FC8.c: func_80034310: goto: goto start
+    three sources give the address
+src/game/80032FC8.c: func_80034310: goto: goto start
+    three sources give the address
+src/game/80032FC8.c: func_80034310: goto: goto start
+    three sources give the address
+src/game/80032FC8.c: func_80034310: goto: goto nextSound
+    the next sound waits like a new one
+src/game/80032FC8.c: func_80034310: goto: goto started
+    jump back at 80034860, the follower was started
+src/game/80032FC8.c: func_80034310: goto: goto stop
+    a sound that ended can still be stopped
 src/game/80035410.c: find_variable: extension: static inline s32 *find_variable(Object *object, u32 number, s32 isWritten) { s32 *place; i#036d15d7
     the same steps stand in many instructions
 src/game/80035410.c: find_operand: extension: static inline s32 *find_operand(Object *object, u32 operand, s32 isWritten) { if ((operand #69a07aed
@@ -582,3 +600,15 @@ src/warpscus.c: func_80072194: hardware: STACK_START -> 0x801FFF00
     end of the memory for the new program
 src/warpscus.c: func_800708C0: pointer: ((u8 *)&header)[i]
     the game clears every byte of it
+src/warpscus.c: func_8006FFF0: index: frame += CARD_FRAME_SIZE
+    frames of the card follow each other
+src/warpscus.c: func_800708C0: option: loop: for (j = 0; j < WRITE_COUNT; j++) { frame = D_80060908->data.frames[0]; for (k = 0; k#0db0ceb2
+    counter at 80070DA0, 80070E18, 80070E1C
+src/warpscus.c: func_800708C0: index: frame += CARD_FRAME_SIZE
+    frames of the card follow each other
+src/warpscus.c: func_80070E80: unread: s32 start
+    timer read at 80070E90 before format
+src/warpscus.c: func_80070E80: unread: s32 end
+    timer read at 80070EA0 after format
+src/warpscus.c: func_80071E14: index: record[-1]
+    records below move down one place

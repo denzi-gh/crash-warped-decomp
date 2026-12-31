@@ -77,8 +77,11 @@ Entries of the kind `VIDO` hold a video. D_800721F0 is the memory for up to four
 
 | Function | Known gap in the C code |
 | --- | --- |
-| func_800708C0 | the loop that writes the frames lies in another loop that runs only once, what it counts is open |
-| func_80070E80 | the timer is read before and after `format`, but nothing uses the two numbers |
+| func_800708C0 | order of the first loads, what the loop around the frames counts is open, it runs once |
+| func_8006F64C | two error returns are assumed, the original has one (0x8006F768); start of one pointer |
+| func_8006FFF0 | place of one address, few registers |
+| func_8007060C | the length of the title is compared from a register |
+| func_80071E14 | order of one addition |
 
 ## Finds
 
@@ -86,4 +89,5 @@ Entries of the kind `VIDO` hold a video. D_800721F0 is the memory for up to four
 | --- | --- | --- |
 | 0x8006EAAC | `BESCES-00000DONGLE`: a file with this name and icon kind 3 sets D_80069074 to 42 | yes, the purpose is assumed: a card for developers |
 | 0x8006EB10 | `cdrom:\DRAGON\SPYRO.EXE;1`, started by func_80072194: the Spyro demo on the disc | yes |
+| func_80070E80 | reads the timer before and after `format`, but nothing uses the two numbers | yes, the purpose is assumed: measuring the time for tests |
 | func_80071C54 | empty, called with a key before writing and after reading | yes, the purpose is assumed: encryption that was taken out |
