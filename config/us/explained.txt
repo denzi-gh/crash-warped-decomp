@@ -1070,6 +1070,8 @@ src/game/80032FC8.c: func_80034310: goto: goto started
     jump back at 80034860, the follower was started
 src/game/80032FC8.c: func_80034310: goto: goto stop
     a sound that ended can still be stopped
+src/game/80032FC8.c: func_800352FC: warning: control reaches end of non-void function: }
+    no caller reads the result, 80035320 keeps $v0
 src/game/80035410.c: find_variable: extension: static inline s32 *find_variable(Object *object, u32 number, s32 isWritten) { if (number ==#7fe37666
     the same steps stand in many instructions
 src/game/80035410.c: find_operand: extension: static inline s32 *find_operand(Object *object, u32 operand, s32 isWritten) { if ((operand #69a07aed

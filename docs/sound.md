@@ -68,7 +68,7 @@ stateDiagram-v2
 
 | Name | Evidence |
 | --- | --- |
-| `MusicHeader` | `instruments` goes to `SsVabFakeHead`, `sequenceCount` to `SsSepOpen`. The seven entries behind are only opened and waited for, probably the samples of the instruments (assumed). `unk08 + i`: an index or a local pointer gives other code |
+| `MusicHeader` | `instruments` goes to `SsVabFakeHead`, `sequenceCount` to `SsSepOpen`. The seven entries behind are only opened and waited for, probably the samples of the instruments (assumed). `(unk08 + i)->name`: the game adds the index first, 0x80034E00 and 0x80034E98, a plain index adds it last |
 | `SEQUENCE_PLAY`, `SEQUENCE_PAUSE`, `SEQUENCE_REPLAY` | func_800352FC calls `SsSepPlay`, `SsSepPause`, `SsSepReplay` |
 | `SEQUENCE_STOP`, `SEQUENCE_VOLUME` | assumed: func_80056950 and func_80056DAC have no proven name, the second takes a volume for each side |
 
@@ -103,7 +103,6 @@ stateDiagram-v2
 
 | Function | What is missing |
 | --- | --- |
-| func_80033C54 | 40 unknown bytes on the stack |
-| func_80034310 | 64 unknown bytes on the stack, start of one pointer |
+| func_80033C54 | 40 unknown bytes on the stack, as many as a `SpuCommonAttr` has |
+| func_80034310 | 64 unknown bytes on the stack, as many as a `SpuVoiceAttr` has |
 | func_80034B8C | other registers and another order of the stores; the original reads `D_80060B04` again after it stored 16 there |
-| func_800352FC | place of one shift |

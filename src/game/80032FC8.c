@@ -167,7 +167,7 @@ void func_80034B00(s16 volume);
 void func_80035078(EntryReference *reference);
 void func_80035224(Sequence *sequence, s32 volumes, s32 index, s32 unknown);
 void func_8003529C(s16 sep, s32 closeInstruments);
-void func_800352FC(Sequence *sequence, s32 action, s32 value);
+s32 func_800352FC(Sequence *sequence, s32 action, s32 value);
 s32 func_8003AE90(s32 x, s32 z);
 s32 func_8003C364(s32 angle);
 void func_80051274(s32 isOn, u32 voices);
@@ -671,7 +671,6 @@ void func_800342B8(Voice *voice) {
 void func_80034310(void) {
     SpuVoiceAttr attributes;
     Voice *voice;
-    Sound *sound;
     Entry *entry;
     Page *page;
     Page *memory;
@@ -718,27 +717,26 @@ void func_80034310(void) {
     }
     SpuGetAllKeysStatus(D_8006CF58);
     for (i = D_80060B04, voice = &D_8006C7D8[i]; i < VOICE_COUNT; i++, voice++) {
-        sound = &voice->sound;
-        if (!sound->flags.isUsed) {
+        if (!voice->sound.flags.isUsed) {
             continue;
         }
     nextSound:
-        switch (sound->flags.source) {
+        switch (voice->sound.flags.source) {
         case SOURCE_SOUND_PAGE:
-            attributes.addr = sound->page->unk1C;
+            attributes.addr = voice->sound.page->unk1C;
             goto start;
         case SOURCE_DISC:
-            if (!func_8001440C(&sound->reference, 0)) {
+            if (!func_8001440C(&voice->sound.reference, 0)) {
                 break;
             }
-            id = func_800142B4(&sound->reference, OPEN_AND_WAIT, 0);
+            id = func_800142B4(&voice->sound.reference, OPEN_AND_WAIT, 0);
             if (IS_SOUND_ID(id)) {
                 attributes.addr = SOUND_ADDRESS(id);
                 goto start;
             }
-            sound->flags.source = SOURCE_PAGE;
+            voice->sound.flags.source = SOURCE_PAGE;
         case SOURCE_PAGE:
-            entry = func_800142B4(&sound->reference, OPEN_AND_WAIT, 0);
+            entry = func_800142B4(&voice->sound.reference, OPEN_AND_WAIT, 0);
             page = func_80015414(entry->name);
             if (page) {
                 if (page->state == STATE_FREE) {
@@ -748,7 +746,7 @@ void func_80034310(void) {
                 }
                 attributes.addr = page->unk1C;
                 page->users++;
-                sound->page = page;
+                voice->sound.page = page;
                 func_80013E64(func_8001418C(entry));
                 goto start;
             }
@@ -763,39 +761,39 @@ void func_80034310(void) {
             attributes.mask = SPU_VOICE_WDSA;
             attributes.voice = 1 << i;
             SpuSetVoiceAttr(&attributes);
-            sound->flags.source = SOURCE_NONE;
-            sound->flags.isWaiting = 0;
-            if (!sound->flags.isDelayed || !sound->delay) {
-                sound->flags.isDelayed = 1;
-                sound->delay = 1;
+            voice->sound.flags.source = SOURCE_NONE;
+            voice->sound.flags.isWaiting = 0;
+            if (!voice->sound.flags.isDelayed || !voice->sound.delay) {
+                voice->sound.flags.isDelayed = 1;
+                voice->sound.delay = 1;
             }
             break;
         }
     started:
-        if (sound->flags.isWaiting) {
+        if (voice->sound.flags.isWaiting) {
             continue;
         }
-        if (sound->flags.isDelayed) {
-            if (--sound->delay) {
+        if (voice->sound.flags.isDelayed) {
+            if (--voice->sound.delay) {
                 continue;
             }
-            sound->flags.isDelayed = 0;
+            voice->sound.flags.isDelayed = 0;
             SpuSetKey(SPU_ON, 1 << i);
             D_8006CF58[i] = SPU_ON;
         }
         if (D_8006CF58[i] == SPU_ON_ENV_OFF) {
-            if (sound->repeats >= 2) {
-                sound->repeats--;
+            if (voice->sound.repeats >= 2) {
+                voice->sound.repeats--;
                 SpuSetKey(SPU_ON, 1 << i);
                 D_8006CF58[i] = SPU_ON;
-            } else if (sound->follower.name != NAME_NONE) {
+            } else if (voice->sound.follower.name != NAME_NONE) {
                 SpuVoiceAttr followerAttributes;
 
-                if (sound->page) {
-                    func_80013E64(sound->page);
+                if (voice->sound.page) {
+                    func_80013E64(voice->sound.page);
                 }
-                address = func_80033760(sound, &sound->follower, sound->object);
-                sound->follower.name = NAME_NONE;
+                address = func_80033760(&voice->sound, &voice->sound.follower, voice->sound.object);
+                voice->sound.follower.name = NAME_NONE;
                 if (!address) {
                     goto nextSound;
                 }
@@ -812,46 +810,46 @@ void func_80034310(void) {
             }
         }
         attributes.mask = 0;
-        if (sound->flags.changesVolume) {
-            sound->volume += sound->volumeStep;
-            if (--sound->volumeSteps > 0) {
+        if (voice->sound.flags.changesVolume) {
+            voice->sound.volume += voice->sound.volumeStep;
+            if (--voice->sound.volumeSteps > 0) {
                 isChanging = 1;
             } else {
-                sound->flags.changesVolume = 0;
+                voice->sound.flags.changesVolume = 0;
             }
             attributes.mask |= SPU_VOICE_VOLL | SPU_VOICE_VOLR;
-            if ((sound->object->unk120 & 0xFF) == 6 || (sound->object->unk120 & 0xFF) == 7) {
+            if ((voice->sound.object->unk120 & 0xFF) == 6 || (voice->sound.object->unk120 & 0xFF) == 7) {
                 attributes.volume.left = attributes.volume.right =
-                    sound->volume < MAX_VOLUME ? (sound->volume < 0 ? 0 : sound->volume) : MAX_VOLUME;
+                    voice->sound.volume < MAX_VOLUME ? (voice->sound.volume < 0 ? 0 : voice->sound.volume) : MAX_VOLUME;
             } else {
-                attributes.volume = *func_8003328C(sound, &sound->position, sound->volume);
+                attributes.volume = *func_8003328C(&voice->sound, &voice->sound.position, voice->sound.volume);
             }
         }
-        if (sound->flags.changesPitch) {
-            sound->pitch += sound->pitchStep;
-            if (--sound->pitchSteps > 0) {
+        if (voice->sound.flags.changesPitch) {
+            voice->sound.pitch += voice->sound.pitchStep;
+            if (--voice->sound.pitchSteps > 0) {
                 isChanging = 1;
             } else {
-                sound->flags.changesPitch = 0;
+                voice->sound.flags.changesPitch = 0;
             }
             attributes.mask |= SPU_VOICE_PITCH;
-            attributes.pitch = sound->pitch * D_80068E98.unk21C / ONE;
+            attributes.pitch = voice->sound.pitch * D_80068E98.unk21C / ONE;
         }
-        if (sound->flags.range && (owner = sound->object)) {
+        if (voice->sound.flags.range && (owner = voice->sound.object)) {
             Vector position;
 
-            sound->objectPosition = owner->transform.position;
+            voice->sound.objectPosition = owner->transform.position;
             func_800202CC(&owner->transform.position, &position, 1);
-            sound->position = position;
+            voice->sound.position = position;
             attributes.mask |= SPU_VOICE_VOLL | SPU_VOICE_VOLR;
-            attributes.volume = *func_8003328C(sound, &sound->position, sound->volume);
+            attributes.volume = *func_8003328C(&voice->sound, &voice->sound.position, voice->sound.volume);
         }
         if (attributes.mask) {
             attributes.voice = 1 << i;
             SpuSetVoiceAttr(&attributes);
         }
     stop:
-        if (sound->flags.isStopped || (!isChanging && sound->flags.isStoppedAfterSteps)) {
+        if (voice->sound.flags.isStopped || (!isChanging && voice->sound.flags.isStoppedAfterSteps)) {
             func_800342B8(voice);
         }
     }
@@ -1055,7 +1053,7 @@ void func_8003529C(s16 sep, s32 closeInstruments) {
     }
 }
 
-void func_800352FC(Sequence *sequence, s32 action, s32 value) {
+s32 func_800352FC(Sequence *sequence, s32 action, s32 value) {
     s32 i;
 
     if (sequence) {
