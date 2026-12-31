@@ -135,7 +135,6 @@ pie showData
     title Bytes
     "Sony's libraries" : 13008
     "Game code" : 6340
-    "Code between the data" : 2644
     "Only used by assembly" : 2196
     "WARPSCUS.BIN" : 238
 ```
@@ -152,7 +151,7 @@ pie showData
 | WARPSCUS.BIN | yes | lies in this file |
 | Only used by assembly | yes | only functions from 0x80038B40 to 0x80045750 use the address. Whether it was C is not known |
 | Sony's libraries: 0x80010880 to 0x8001101C, 0x8005BBD8 to 0x8005BC58, 0x8005DDC4 to 0x80060878 | no | Sony's functions use only these addresses, `_gp`, `_stacksize`, `_ramsize` and the borders of the program. The second one is code |
-| Code between the data: 0x8005D370 to 0x8005DDC4 | no | func_8001166C and func_8001E78C call it, it ends with `jr $ra` and uses the geometry coprocessor. It is not in the numbers of the functions either |
+| 0x8005D370 to 0x8005DDC4, 2,644 bytes | no | three functions, they are in the numbers of the functions, see [assembly.md](assembly.md) |
 
 | Not in any number | Reason |
 | --- | --- |

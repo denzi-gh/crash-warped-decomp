@@ -25,6 +25,7 @@ Inline assembly and a register variable for `$zero` could also write the proofs.
 | --- | ---: | ---: | ---: | ---: |
 | 0x80011628 to 0x80038B40, C | 402 | 0 | 2 | 400 |
 | 0x80038B40 to 0x80045750, assembly | 96 | 70 | 24 | 2 |
+| 0x8005D370 to 0x8005DDC4, assembly between the data | 3 | 2 | 1 | 0 |
 
 `tests/test_assembly.py` compiles C that comes close to the proofs and checks this table.
 Sony's libraries were not searched. In `WARPSCUS.BIN` nothing is listed.
@@ -35,5 +36,8 @@ Sony's libraries were not searched. In `WARPSCUS.BIN` nothing is listed.
   `func_80038DD8`, so the border at 0x80038B40 is assumed.
 - The other 19 with only hints and the 2 that are not listed (`func_8003AE90`, `func_8003AEEC`) lie between proven
   ones. They are probably assembly too, but there is no proof.
+- `func_8001166C` calls `func_8005D370` and `func_8001E78C` calls `func_8005D968`, both lie in the data and are proven.
+  `func_8005D898` lies between them, and only these two call it. It takes its values from `$t8` and `$t9` and returns
+  one in `$s5`, so it is probably assembly too.
 - `func_80019180` and `func_800192F8` lie in the C part and are only listed for the geometry coprocessor. They were
   probably C functions. They stay assembly for now and do not count as finished.
