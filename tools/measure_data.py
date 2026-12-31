@@ -8,13 +8,9 @@ from itertools import groupby
 import original
 from place_c import COMPILED, CONSTANTS, read_unit
 
-LIBRARIES, HIDDEN_CODE = "psyq", "code"
-WITHOUT_C = {
-    range(0x80010880, 0x8001101C): LIBRARIES,
-    range(0x8005BBD8, 0x8005BC58): LIBRARIES,
-    range(0x8005D370, 0x8005DDC4): HIDDEN_CODE,
-    range(0x8005DDC4, 0x80060878): LIBRARIES,
-}
+LIBRARIES = "psyq"
+DATA_OF_LIBRARIES = range(0x80010880, 0x8001101C), range(0x8005BBD8, 0x8005BC58), range(0x8005DDC4, 0x80060878)
+CODE = range(0x8005D370, 0x8005DDC4)
 REST = range(0x8006EB2A, 0x8006EB2C), range(0x80072224, 0x80072278)  # behind the last string and variable
 
 
@@ -59,9 +55,8 @@ def users():
 
 
 def category_at(address):
-    for addresses, category in WITHOUT_C.items():
-        if address in addresses:
-            return category
+    if any(address in addresses for addresses in DATA_OF_LIBRARIES):
+        return LIBRARIES
     if original.section_at(address)[0] == "warpscus":
         return "warpscus"
     _, parts = users()[bisect_right(users(), address, key=lambda item: item[0]) - 1]
@@ -71,7 +66,7 @@ def category_at(address):
 def data_addresses():
     for (_, section), addresses in original.SECTIONS.items():
         if section in CONSTANTS:
-            yield from (address for address in addresses if not any(address in rest for rest in REST))
+            yield from (address for address in addresses if not any(address in other for other in (CODE, *REST)))
 
 
 def measure_data(units):

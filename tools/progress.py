@@ -11,7 +11,7 @@ from pathlib import Path
 import measure_data
 import original
 from find_assembly import FOLDERS, PROOF, survey
-from measure_data import HIDDEN_CODE, LIBRARIES
+from measure_data import LIBRARIES
 from place_c import COMPILED, read_unit
 
 REPORT = Path("objdiff/report.json")
@@ -87,10 +87,10 @@ def table(functions, titles):
 
 def data_table(data, titles):
     yield "data in bytes", "open", "matching", "bytes", "matching"
-    for category, title in {**titles, HIDDEN_CODE: "Code in between"}.items():
+    for category, title in titles.items():
         part = [item for item in data if item.category == category]
         sizes = [sum(item.size for item in part if item.state == state) for state in ("open", "matching")]
-        is_counted = category not in (LIBRARIES, HIDDEN_CODE)
+        is_counted = category != LIBRARIES
         yield title, *(sizes if is_counted else "--"), sum(sizes), share(part) if is_counted else "-"
 
 

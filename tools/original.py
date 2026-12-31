@@ -30,7 +30,7 @@ GAME = range(SECTIONS["main", ".rdata"].start, SECTIONS["warpscus", ".data"].sto
 INSTRUCTION = re.compile(r"/\* \w+ \w{8} (\w{8}) \*/.*")
 REFERENCE = re.compile(r"(?:%(?:hi|lo|gp_rel)\(|\bjal +)(\w+)(?: ([+-]) (0x[0-9A-F]+))?")
 VALUE = re.compile(r"/\* \w+ (\w{8}) .*?\*/ \.(\w+) ")
-LABEL = re.compile(r"^dlabel \w+\n\s+/\* (?:\w+ )?(\w{8}) |\bD_([0-9A-F]{8})\b", re.M)
+LABEL = re.compile(r"^[dg]label \w+\n\s+/\* (?:\w+ )?(\w{8}) |\bD_([0-9A-F]{8})\b", re.M)
 SIZES = {"byte": 1, "short": 2, "word": 4}
 
 
