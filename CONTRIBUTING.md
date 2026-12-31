@@ -22,7 +22,7 @@ tools.
 | --- | --- |
 | Matching | only identical bytes, 99% is `partial` |
 | Partial | welcome, it is checked too, but the game is built without it |
-| Tricks | no inline assembly, no `register ... asm`, no code that is only there for the compiler, see [docs/source.md](docs/source.md) |
+| Tricks | no inline assembly except the macros of `include/gte.h` in two functions, no `register ... asm`, no code that is only there for the compiler, see [docs/source.md](docs/source.md) |
 | Decompiler output | write the code yourself, output of Ghidra, m2c or the permuter is only a hint |
 | Names | local variables always say what they are, functions and globals get a name only with evidence, otherwise `func_80013FA8` |
 | Compiler | never change its flags to make a function match, see [docs/compiler.md](docs/compiler.md) |

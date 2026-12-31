@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path.cwd()
 sys.path.insert(0, "tools")
 
+import c_rules
 import check_source
 from c_calculations import shorter
 from c_tree import tree_of
@@ -457,6 +458,128 @@ class Explanations(Project):
         self.assertIn("one: goto: goto again", self.run_check("one.json").stdout)
         self.write("config/us/explained.txt", EXPLAINED)
         self.assertEqual(self.run_check("one.json").returncode, 0)
+
+
+class Coprocessor(Project):
+    """Macros of include/gte.h"""
+
+    GTE = (ROOT / "include/gte.h").read_text()
+
+    def setUp(self):
+        super().setUp()
+        (self.folder / "include").mkdir()
+        self.write("include/gte.h", self.GTE)
+
+    def expect_in(self, code, *places, header="gte.h", start="", function="func_80019180"):
+        text = f'{START}#include "{header}"\n{start}\nvoid {function}(Vector *place, s32 count) {{\n    {code}\n}}\n'
+        self.write("src/one.c", text)
+        output = self.run_check().stdout
+        self.assertEqual({*places}, {*re.findall(r"^(\S+: \S+): assembly: ", output, re.M)}, output)
+        self.assertNotIn(": syntax: ", output)
+
+    def line_of(self, name):
+        return next(line for line in self.GTE.splitlines() if f" {name}(" in line)
+
+    def place_of(self, name, header="include/gte.h"):
+        return f"{header}:{self.GTE.splitlines().index(self.line_of(name)) + 1}: {name}"
+
+    def test_the_macros_are_allowed(self):
+        for content in self.GTE, self.GTE.replace("\n", "\r\n"):
+            for function in "func_80019180", "func_800192F8":
+                with self.subTest(function):
+                    self.write_bytes("include/gte.h", content.encode())
+                    code = "gte_rtps(); gte_rtpt();"
+                    for name in c_rules.OWN:
+                        code += f" {name}({'place->z' if name.startswith('store') else 'count'});"
+                    self.expect_in(f"{code} set_z0(0); place->x = count;", function=function)
+                    self.expect("1 files, 0 problems", 0)
+
+    def test_every_macro_is_in_the_lists(self):
+        self.assertEqual(re.findall(r"^#define (\w+)\(", self.GTE, re.M), [*c_rules.SONY, *c_rules.OWN])
+        operands = r'"(mtc2 %0, \$\d+" : : "r"|[cm]fc2 %0, \$\d+" : "=r"|swc2 \$\d+, %0" : "=m")\(\)'
+        for name, text in c_rules.OWN.items():
+            self.assertRegex(text, f"^{operands}$", name)
+
+    def test_only_two_functions_can_use_them(self):
+        for name, operand in ("gte_rtps", ""), ("set_xy0", "count"):
+            with self.subTest(name):
+                self.expect_in(f"{name}({operand});", self.place_of(name), function="func_80012345")
+
+    def test_other_assembly_stays_forbidden(self):
+        for code in (
+            'asm("");',
+            '__asm__ volatile("nop; nop; cop2 0x0180001");',
+            '__asm__ volatile("mtc2 %0, $0" : : "r"(count));',
+            '{ register s32 kept asm("$16") = count; place->x = kept; }',
+            'set_xy0(({ asm(""); count; }));',
+        ):
+            with self.subTest(code):
+                self.expect_in(f"gte_rtps(); {code}", "src/one.c:6: func_80019180")
+
+    def test_only_one_header_can_have_them(self):
+        here = "src/one.c:6: func_80019180"
+        self.expect_in("gte_rtps();", here, header="common.h", start=self.line_of("gte_rtps"))
+        for name, header, place in (
+            ("src/gte.h", "../src/gte.h", here),
+            ("include/other.h", "other.h", self.place_of("gte_rtps", "include/other.h")),
+        ):
+            with self.subTest(name):
+                self.write(name, self.GTE)
+                self.expect_in("gte_rtps();", place, header=header)
+
+    def test_changed_macros_are_forbidden(self):
+        for name, old, new in (
+            ("gte_rtps", " volatile", ""),
+            ("gte_rtps", "0x0180001", "0x0280030"),
+            ("gte_rtps", '0001"', '0001" : : : "memory"'),
+            ("set_xy0", "$0", "$1"),
+            ("set_xy0", '$0"', '$0; nop"'),
+            ("set_xy0", "%0", "$12"),
+            ("set_xy0", "(value))", '(value) : "$12")'),
+            ("set_xy0", "(value))", "(value + 1))"),
+            ("set_xy0", "(value))", "(value value))"),
+            ("set_xy0", "(value))", "(place))"),
+            ("set_xy0", "(value) ", "(ignored) "),
+            ("set_xy0", "(value) ", "(value, place) "),
+            ("set_xy0", "(value))", '(value)); __asm__ volatile("mtc2 %0, $0" : : "r"(value))'),
+            ("set_xy0", "set_xy0", "set_own"),
+            ("set_xy0", "set_xy0", "set_z0"),
+            ("get_flags", '"=r"', '"+r"'),
+            ("store_sxy2", '"=m"(place)', ': "r"(&place)'),
+        ):
+            with self.subTest(new):
+                line = self.line_of(name).replace(old, new)
+                name = re.search(r"define (\w+)", line)[1]
+                self.write("include/gte.h", line + "\n")
+                operand = {"gte_rtps": "", "get_flags": "count", "store_sxy2": "place->x"}.get(name, "-count")
+                operand += ", count++" * ("," in line.split(")")[0])
+                self.expect_in(f"s32 value = 1; {name}({operand});", f"include/gte.h:1: {name}")
+
+    def test_no_argument_disappears(self):
+        self.write("include/gte.h", self.GTE.replace("gte_rtps()", "gte_rtps(ignored)"))
+        self.expect_in("gte_rtps(count++);", self.place_of("gte_rtps"))
+
+    def test_operands_have_no_effect(self):
+        for operand in "count++", "(count = 3)", "(count++, 3)", "count ? count++ : 3", "(&place[count++])->x", "list()":
+            with self.subTest(operand):
+                self.expect_in(f"set_xy0({operand});", "src/one.c:6: func_80019180", start="s32 list(void);")
+
+    def test_nothing_is_added_from_outside(self):
+        place = self.place_of("set_xy0")
+        self.expect_in("set_xy0(TWO);", place, start='#define TWO count), "r"(place')
+        self.expect_in("set_xy0(count);", place, start="#define volatile")
+        more = '#define volatile(text) volatile(text : : "r"(count))'
+        self.expect_in("gte_rtps();", self.place_of("gte_rtps"), start=more)
+
+    def test_hidden_assembly_is_still_found(self):
+        hidden = 'sizeof(__typeof__(({ extern int two asm("nop"); two; })))'
+        for code, line in (
+            (f"set_xy0({hidden});", 6),
+            (f"gte_rtps(); count = {hidden};", 6),
+            (f"set_xy0(\n        count\n    );\n    count = {hidden};", 9),
+        ):
+            with self.subTest(code):
+                self.expect_in(code, f"src/one.c:{line}: -")
 
 
 class Conflicts(Project):
