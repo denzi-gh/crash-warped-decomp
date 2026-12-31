@@ -4,7 +4,6 @@ import argparse
 from html import escape
 from pathlib import Path
 
-from measure_data import HIDDEN_CODE
 from progress import LIBRARIES, matching_percent, measure
 
 PARTS = {"game": "Game code", "warpscus": "WARPSCUS.BIN", "assembly": "Assembly without proof"}
@@ -85,7 +84,7 @@ def row(y, title, now, before, columns, style=""):
 
 
 def without_others(items):
-    return [item for item in items if item.category not in (LIBRARIES, HIDDEN_CODE) and item.state != "assembly"]
+    return [item for item in items if item.category != LIBRARIES and item.state != "assembly"]
 
 
 def new_functions(functions, before):
@@ -144,11 +143,8 @@ def draw(functions, data, version, before=None, data_before=None):
     if data:
         old = data_before and without_others(data_before)
         more, y = block(y + 66, "data in bytes", without_others(data), old, columns)
-        libraries, code = (
-            size_of(item for item in data if item.category == category) for category in (LIBRARIES, HIDDEN_CODE)
-        )
-        others = f"{libraries:,} bytes of Sony's libraries, {code:,} bytes of code between the data"
-        lines += [*more, text(0, y + 36, f"Not included: {others}", "quiet")]
+        libraries = size_of(item for item in data if item.category == LIBRARIES)
+        lines += [*more, text(0, y + 36, f"Not included: {libraries:,} bytes of Sony's libraries", "quiet")]
     square, version = "" if before is None else '<tspan class="new">■</tspan> ', escape(version, quote=False)
     lines.append(f'<text x="0" y="{y + 56}" class="quiet" text-anchor="start">{square}{version}</text>')
     height = y + 66

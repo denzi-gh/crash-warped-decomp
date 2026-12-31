@@ -58,5 +58,7 @@ segments:
       - [0x2B690, asm, assembly/8003AE90]
       - [0x35F50, asm, psyq/libraries]
       - [0x4C3D8, data]
+      - {start: 0x4DB70, type: asm, name: assembly/8005D370, linker_section_order: .data}
+      - [0x4E5C4, data]
       - {type: bss, vram: 0x80061000, name: bss}
   - [0x51800]

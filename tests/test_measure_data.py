@@ -7,7 +7,7 @@ from unittest import mock
 sys.path.insert(0, "tools")
 import measure_data
 import original
-from measure_data import HIDDEN_CODE, LIBRARIES, REST, WITHOUT_C, Data, category_at, matching_bytes
+from measure_data import CODE, DATA_OF_LIBRARIES, LIBRARIES, REST, Data, category_at, matching_bytes
 from needs_game import needs_game
 from place_c import Mismatch
 from test_place_c import as_if_original, compiled_text, functions_of
@@ -96,30 +96,25 @@ class Owners(unittest.TestCase):
         addresses = set(measure_data.data_addresses())
         cls.used = {address: parts for address, parts in measure_data.users() if address in addresses}
 
-    def of(self, category):
-        return [addresses for addresses, name in WITHOUT_C.items() if name == category]
-
     def test_libraries_use_only_their_data(self):
         shared = {0x80010000, 0x80060880, 0x80060884, 0x8006EA78}  # borders and sizes for __SN_ENTRY_POINT
         for address, parts in self.used.items():
-            is_inside = any(address in addresses for addresses in self.of(LIBRARIES))
+            is_inside = any(address in addresses for addresses in DATA_OF_LIBRARIES)
             with self.subTest(hex(address)):
                 self.assertEqual("psyq" in parts, is_inside or address in shared)
 
     def test_borders_of_the_libraries(self):
         """A used address on both sides."""
         starts = {address for addresses in original.SECTIONS.values() for address in (addresses.start, addresses.stop)}
-        for addresses in WITHOUT_C:
+        for addresses in DATA_OF_LIBRARIES:
             self.assertIn(addresses.start, self.used.keys() | starts)
             self.assertIn(addresses.stop, self.used.keys() | starts)
 
-    def test_hidden_code(self):
-        (code,) = self.of(HIDDEN_CODE)
-        for file, address in ("80011628", code.start), ("8001D16C", 0x8005D968):
-            text = (original.SPLIT / f"main/game/{file}.s").read_text()
-            self.assertRegex(text, rf"jal +func_{address:08X}\n")
-        words = original.content_at(code.stop - 8, 8)
-        self.assertEqual(words, bytes.fromhex("0800e003 4000bd27"))  # jr $ra
+    def test_functions_are_no_data(self):
+        functions = [f for path in original.SPLIT.rglob("*.s") for f in original.functions_of(path).values()]
+        code = {address for f in functions for address in range(f.address, f.address + len(f.code))}
+        self.assertLessEqual(set(CODE), code)
+        self.assertFalse(code.intersection(measure_data.data_addresses()))
 
     def test_nothing_uses_the_rest(self):
         stops = {addresses.stop for addresses in original.SECTIONS.values()}
@@ -151,7 +146,7 @@ class Owners(unittest.TestCase):
         for address, expected in {
             0x80010000: "game", 0x80010880: LIBRARIES, 0x8005BBD8: LIBRARIES, 0x8005BC58: "game",
             0x8005C91B: "game", 0x8005C91C: "assembly", 0x8005D11F: "assembly", 0x8005D120: "game",
-            0x8005D268: "game", 0x8005D370: HIDDEN_CODE, 0x8005DDC3: HIDDEN_CODE, 0x8005DDC4: LIBRARIES,
+            0x8005D268: "game", 0x8005D36F: "assembly", 0x8005DDC4: LIBRARIES,
             0x80060878: "game", 0x80060880: "game", 0x800608C0: "game", 0x800608DC: "assembly",
             0x8006EA78: "warpscus", 0x80072220: "warpscus",
         }.items():  # fmt: skip
@@ -171,7 +166,7 @@ class Measure(unittest.TestCase):
             data = self.measured(files)
             covered = [address for item in data for address in range(item.address, item.address + item.size)]
             self.assertEqual(covered, list(measure_data.data_addresses()))
-        self.assertEqual(len(covered), 4124 + 19616 + 448 + 180 + 144 - 2 - 84)
+        self.assertEqual(len(covered), 4124 + 19616 - 2644 + 448 + 180 + 144 - 2 - 84)
 
     def test_only_c_is_matching(self):
         self.assertEqual({item.state for item in self.measured({})}, {"open"})

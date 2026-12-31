@@ -4,6 +4,7 @@ import unittest
 import rabbitizer
 
 sys.path.insert(0, "tools")
+import original
 import psyq_object
 from find_assembly import HINT, PROOF, reasons, survey
 from needs_game import needs_game
@@ -94,9 +95,13 @@ class Reasons(unittest.TestCase):
 @needs_game
 class Game(unittest.TestCase):
     def test_table_of_the_document(self):
-        expected = {"game": (402, 0, 2), "assembly": (96, 70, 24)}
-        for folder, counts in expected.items():
-            rows = [{kind for kind, _ in reasons} for _, _, reasons in survey(f"asm/us/main/{folder}")]
+        found = [row for folder in ("game", "assembly") for row in survey(f"asm/us/main/{folder}")]
+        for addresses, counts in {
+            range(0x80011628, 0x80038B40): (402, 0, 2),
+            range(0x80038B40, 0x80045750): (96, 70, 24),
+            range(0x8005D370, 0x8005DDC4): (3, 2, 1),
+        }.items():
+            rows = [{kind for kind, _ in reasons} for name, _, reasons in found if original.address_of(name) in addresses]
             proven = sum(PROOF in kinds for kinds in rows)
             self.assertEqual((len(rows), proven, sum(kinds == {HINT} for kinds in rows)), counts)
         self.assertFalse([name for name, _, reasons in survey("asm/us/warpscus") if reasons])

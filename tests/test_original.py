@@ -60,10 +60,10 @@ class Game(unittest.TestCase):
         }.items():  # fmt: skip
             self.assertEqual(original.section_at(address), expected)
 
-    def test_every_function_is_in_the_code(self):
-        for path in original.SPLIT.rglob("*.s"):
-            for name, function in original.read_functions(path.read_text()).items():
-                self.assertEqual(original.section_at(function.address)[1], ".text", name)
+    def test_only_three_functions_are_outside_of_the_code(self):
+        found = [item for path in original.SPLIT.rglob("*.s") for item in original.functions_of(path).items()]
+        others = [name for name, function in found if original.section_at(function.address)[1] != ".text"]
+        self.assertEqual(others, ["func_8005D370", "func_8005D898", "func_8005D968"])
 
     def test_constants_of_a_file(self):
         for file, start, end in ("main/data/game/8001235C", 0x80010068, 0x80010230), \
@@ -81,6 +81,7 @@ class Game(unittest.TestCase):
             0x800608AE: False, 0x8005C654 + 4: True, 0x8005C638: True,  # zeros behind
             0x8006090C: False,  # only WARPSCUS uses it
             0x80060878: False, 0x8006EB2C: False,
+            0x8005D370: False, 0x8005D36C: True,  # in front of a function
         }.items():  # fmt: skip
             with self.subTest(hex(end)):
                 self.assertEqual(original.is_longer(end), expected)

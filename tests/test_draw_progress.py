@@ -8,7 +8,7 @@ from itertools import accumulate, pairwise
 sys.path[:0] = [".", "tools"]
 import configure
 import draw_progress
-from measure_data import HIDDEN_CODE, Data
+from measure_data import Data
 from progress import LIBRARIES, Function, data_table, table
 
 TAG = "{http://www.w3.org/2000/svg}"
@@ -150,14 +150,13 @@ class DataBlock(unittest.TestCase):
         places = {"".join(text.itertext()): text.get("x") for text in image.iter(f"{TAG}text")}
         self.assertEqual((places["1"], places["100.00%"]), (places["5"], places["25.00%"]))
 
-    def test_libraries_and_code_are_no_data(self):
+    def test_libraries_do_not_count(self):
         items = [("game", 1, "matching"), ("game", 3, "open")]
-        others = [(LIBRARIES, 1000, "open"), (HIDDEN_CODE, 20, "open"), (LIBRARIES, 234, "open")]
+        others = [(LIBRARIES, 1000, "open"), (LIBRARIES, 234, "open")]
         alone, together = (drawing(self.CODE, data=data(*some)) for some in (items, items + others))
         self.assertEqual(second_bar(alone), second_bar(together))
         self.assertEqual(lines(alone)[4:7], lines(together)[4:7])
-        text = "Not included: 1,234 bytes of Sony's libraries, 20 bytes of code between the data"
-        self.assertEqual(lines(together)[7], [text])
+        self.assertEqual(lines(together)[7], ["Not included: 1,234 bytes of Sony's libraries"])
 
     def test_functions_stay_the_same(self):
         alone, together = drawing(self.CODE), drawing(self.CODE, data=data(("game", 9, "matching")))
@@ -167,13 +166,13 @@ class DataBlock(unittest.TestCase):
 
     def test_same_percentages_as_the_table(self):
         items = [(part, 1, "matching") for part in draw_progress.DATA_PARTS]
-        items += [(part, 2, "open") for part in (*draw_progress.DATA_PARTS, LIBRARIES)] + [(HIDDEN_CODE, 5, "open")]
+        items += [(part, 2, "open") for part in (*draw_progress.DATA_PARTS, LIBRARIES)]
         titles = draw_progress.DATA_PARTS | {LIBRARIES: "Sony"}
         rows = {title: row for title, *row in data_table(data(*items), titles)}
         for title, *row in lines(drawing(self.CODE, data=data(*items)))[5:8]:
             opened, matching, _, percent = rows[title]
             self.assertEqual(row, [str(matching), str(opened), percent])
-        self.assertEqual((rows["Sony"], rows["Code in between"]), (["-", "-", 2, "-"], ["-", "-", 5, "-"]))
+        self.assertEqual(rows["Sony"], ["-", "-", 2, "-"])
 
     def test_everything_lies_in_the_image(self):
         image = drawing(self.CODE, data=data(*((part, 1, "open") for part in draw_progress.DATA_PARTS)))

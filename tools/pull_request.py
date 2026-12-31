@@ -13,7 +13,7 @@ from pathlib import Path
 
 import original
 from draw_progress import DATA_STATES, PARTS, draw, new_data, without_others
-from measure_data import HIDDEN_CODE, Data
+from measure_data import Data
 from progress import DATA, LIBRARIES, STATES, Function, rounded_down, share
 from publish_progress import IMAGE, MEASURED, commit_image, git
 from setup import ROOT
@@ -183,7 +183,7 @@ def read(kind, items):
 def read_data(items):
     data, end = read(Data, items), original.GAME.start
     for item in data:
-        known = item.state in DATA_STATES and item.category in (*PARTS, LIBRARIES, HIDDEN_CODE)
+        known = item.state in DATA_STATES and item.category in (*PARTS, LIBRARIES)
         numbers = type(item.size) is type(item.address) is int and item.size > 0
         if not known or not numbers or not end <= item.address <= original.GAME.stop - item.size:
             raise ValueError("unknown data")

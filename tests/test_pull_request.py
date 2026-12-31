@@ -513,6 +513,11 @@ class Text(unittest.TestCase):
         text = pull_request.text_of([], [], "", data("open") + library, data("matching") + library)[1]
         self.assertIn("Data: 0.00% → 100.00%", text)
 
+    def test_parts_of_data(self):
+        for category in "game", "warpscus", "assembly", "psyq":
+            item = Data(category, 10, "open", 0x80010000)
+            self.assertEqual(pull_request.read_data([vars(item)]), [item])
+
     def test_places_of_data(self):
         start, stop = 0x80010000, 0x80072278
         for is_right, *places in (
