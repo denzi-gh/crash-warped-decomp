@@ -19,8 +19,8 @@
 #define COLLIDER_BOX(collider) \
     (COLLIDER_KIND(collider) == 1 ? &AS_TURNED(collider)->box : &(collider)->box)
 
-#define IS_LEAF(node) ((node) & 1 || !((node) & 0xFFFF))
-#define IS_MODEL(animation) (*(u8 *)(animation) == 1)
+#define IS_LEAF(node) ((node) & 1 || !(node))
+#define IS_MODEL(animation) (((ModelAnimation *)(animation))->kind == ANIMATION_MODEL)
 #define SCALED(value, scale) (((value) >> 8) * (scale) >> 4)
 #define DEFAULT_SIZE(scale) ((scale) * 200 >> 4)
 
@@ -33,11 +33,49 @@
 #define NO_CELLS 0xFE21FE21 /* 33 to -2, two rows */
 #define NO_CELL 12345
 
+#define EXTEND_ROW(ends, value, x) { \
+        value = x; \
+        if (value < -1) { \
+            value = -1; \
+        } \
+        if (value > WALL_ROWS) { \
+            value = WALL_ROWS; \
+        } \
+        if (value < (ends)[0]) { \
+            (ends)[0] = value; \
+        } \
+        if (value > (ends)[1]) { \
+            (ends)[1] = value; \
+        } \
+    }
+
 #define PROPERTY_TYPE 0x1F
 #define PROPERTY_TIMES 0x20
 #define PROPERTY_COUNTS 0x40
 
+#define SKIP_ITEMS() { \
+    if (item > 0) { \
+        if (counts) { \
+            i = 0; \
+            skipped = 0; \
+            do { \
+                skipped += *counts++; \
+                i++; \
+            } while (i < item); \
+        } else { \
+            skipped = valueCount * item; \
+        } \
+        skipped += index; \
+    } else { \
+        skipped = index; \
+    } \
+    if (skipped) { \
+        values += skipped * property->size; \
+    } \
+}
+
 #define COUNT(array) (sizeof(array) / sizeof((array)[0]))
+#define ID(number) ((u32)(number) >> 8)
 #define ATTEMPT_BITS(index) ((index) % 8 * 4)
 #define ATTEMPTS(level, index) (D_8006C2D8[level][(index) / 8] >> ATTEMPT_BITS(index) & 0xF)
 
@@ -52,6 +90,15 @@ typedef struct {
     s16 y;
     s16 z;
 } ShortVector;
+
+typedef struct {
+    u16 nodes[8];
+} NodeChildren;
+
+typedef union {
+    u32 value;
+    NodeChildren *children;
+} NodeContent;
 
 typedef struct {
     s32 min;
@@ -108,11 +155,6 @@ typedef union {
     s32 words[3];
 } EdgeFlags;
 
-typedef union {
-    s8 ends[WALL_ROWS][2];
-    u32 words[WALL_ROWS / 2];
-} CellRows;
-
 extern WallOffset D_8005C074[0x98];
 extern s32 D_8005C7D4[16];
 extern u8 D_8005C814[16];
@@ -163,7 +205,7 @@ void func_8002157C(Entry *zone);
 void func_800215E8(Entry *zone, PathItem *path, s32 progress, s32 flags);
 void func_80026038(void);
 void func_80027D6C(s32 unknown, s32 *arguments);
-u32 func_80028ED8(ZoneSpace *space, u32 node, Area *area, Vector *position, Vector *step, s32 level);
+u32 func_80028ED8(ZoneSpace *space, u16 node, Area *area, Vector *position, Vector *step, s32 level);
 void func_8002AF70(Object *object, ZoneQuery *query, s32 *position, s32 *move);
 s32 func_8002B9A4(Collider *collider, Box *box, s32 isTop, s32 isInside, s32 best, s32 limit, Vector *downhill);
 void func_8002CEA8(Object *object, ZoneQuery *query, s32 *position, s32 *step, s32 *result);
@@ -230,16 +272,23 @@ Entry *func_80028D8C(Entry *zone, Vector *position) {
     return NO_ZONE;
 }
 
-u32 func_80028ED8(ZoneSpace *space, u32 node, Area *area, Vector *position, Vector *step, s32 level) {
+u32 func_80028ED8(ZoneSpace *space, u16 node, Area *area, Vector *position, Vector *step, s32 level) {
+    NodeContent content;
+
     if (IS_LEAF(node)) {
-        u32 content = node & 0xFFFF;
+        content.value = node;
+    } else {
+        content.children = (NodeChildren *)((u32)space + node);
+    }
+
+    if (IS_LEAF(node)) {
         Vector side;
         s32 best;
         s32 time;
         s32 axis;
 
-        if (!content) {
-            best = 0x7FFFFFFF;
+        best = 0x7FFFFFFF;
+        if (!content.value) {
             if (step->x > 0) {
                 side.x = area->position.x + area->size.x;
             } else {
@@ -278,7 +327,6 @@ u32 func_80028ED8(ZoneSpace *space, u32 node, Area *area, Vector *position, Vect
             position->y += best * step->y >> 8;
             position->z += best * step->z >> 8;
         } else {
-            best = 0x80000000;
             if (step->x < 0) {
                 side.x = area->position.x + area->size.x;
             } else {
@@ -294,6 +342,7 @@ u32 func_80028ED8(ZoneSpace *space, u32 node, Area *area, Vector *position, Vect
             } else {
                 side.z = area->position.z;
             }
+            best = 0x80000000;
             if (step->x) {
                 time = ((side.x - (position->x - step->x)) << 8) / step->x;
                 if (time > best) {
@@ -330,10 +379,9 @@ u32 func_80028ED8(ZoneSpace *space, u32 node, Area *area, Vector *position, Vect
                 break;
             }
         }
-        return content;
+        return content.value;
     } else {
-        u16 *children = (u16 *)((u8 *)space + (node & 0xFFFF));
-        s32 isSplit[3];
+        Vector isSplit;
         Area child;
         s32 index;
         s32 x;
@@ -341,28 +389,28 @@ u32 func_80028ED8(ZoneSpace *space, u32 node, Area *area, Vector *position, Vect
         s32 z;
         u32 result;
 
-        isSplit[0] = level < space->depthX;
-        if (isSplit[0]) {
+        isSplit.x = level < space->depthX;
+        if (isSplit.x) {
             child.size.x = area->size.x / 2;
         } else {
             child.size.x = area->size.x;
         }
-        isSplit[1] = level < space->depthY;
-        if (isSplit[1]) {
+        isSplit.y = level < space->depthY;
+        if (isSplit.y) {
             child.size.y = area->size.y / 2;
         } else {
             child.size.y = area->size.y;
         }
-        isSplit[2] = level < space->depthZ;
-        if (isSplit[2]) {
+        isSplit.z = level < space->depthZ;
+        if (isSplit.z) {
             child.size.z = area->size.z / 2;
         } else {
             child.size.z = area->size.z;
         }
         index = 0;
-        for (x = 0; x < (isSplit[0] ? 2 : 1); x++) {
-            for (y = 0; y < (isSplit[1] ? 2 : 1); y++) {
-                for (z = 0; z < (isSplit[2] ? 2 : 1); z++) {
+        for (x = 0; x < (isSplit.x ? 2 : 1); x++) {
+            for (y = 0; y < (isSplit.y ? 2 : 1); y++) {
+                for (z = 0; z < (isSplit.z ? 2 : 1); z++, index++) {
                     child.position.x = area->position.x + (x ? child.size.x : 0);
                     child.position.y = area->position.y + (y ? child.size.y : 0);
                     child.position.z = area->position.z + (z ? child.size.z : 0);
@@ -370,12 +418,12 @@ u32 func_80028ED8(ZoneSpace *space, u32 node, Area *area, Vector *position, Vect
                         && child.position.z < position->z && child.position.x + child.size.x >= position->x
                         && child.position.y + child.size.y >= position->y
                         && child.position.z + child.size.z >= position->z) {
-                        result = func_80028ED8(space, children[index], &child, position, step, level + 1);
+                        result = func_80028ED8(space, content.children->nodes[index], &child, position, step,
+                                               level + 1);
                         if (result) {
                             return result;
                         }
                     }
-                    index++;
                 }
             }
         }
@@ -652,7 +700,7 @@ done:
     return found;
 }
 
-u32 func_8002A22C(Object *object, Vector *position, s32 flags, s32 isSmooth) {
+u32 func_8002A22C(Object *object, Vector *source, s32 flags, s32 isSmooth) {
     s32 highest = LOWEST;
     u32 found = 0;
     Object *highestObject = NULL;
@@ -660,6 +708,7 @@ u32 func_8002A22C(Object *object, Vector *position, s32 flags, s32 isSmooth) {
     Area area;
     Vector start;
     Vector raised;
+    Vector *position;
     ZoneHeader *header;
     Collider *collider;
     Object *other;
@@ -673,7 +722,7 @@ u32 func_8002A22C(Object *object, Vector *position, s32 flags, s32 isSmooth) {
     if (!(object->statusB & 0x4000000) || (flags & 4 && !(object->parent->statusB & 0x4000000))) {
         return 0;
     }
-    raised = *position;
+    raised = *source;
     position = &raised;
     position->y += 25000;
     header = (ZoneHeader *)D_80065C90.zone->items[0];
@@ -740,8 +789,8 @@ u32 func_8002A22C(Object *object, Vector *position, s32 flags, s32 isSmooth) {
         if (highestObject) {
             if (flags & 1) {
                 if (!found || highest >= position->y) {
-                    found = (u32)highestObject;
                     position->y = highest;
+                    found = (u32)highestObject;
                     isObject = 1;
                 }
             } else if (flags & 2) {
@@ -1208,8 +1257,11 @@ s32 func_8002B9A4(Collider *collider, Box *box, s32 isTop, s32 isInside, s32 bes
     Vector *corner;
     Vector *next;
     Vector *previous;
+    Point *outlinePoint;
     s32 *indexes;
     s32 margin;
+    s32 distanceX;
+    s32 distanceZ;
     s32 cross;
     s32 centerX;
     s32 centerY;
@@ -1227,40 +1279,40 @@ s32 func_8002B9A4(Collider *collider, Box *box, s32 isTop, s32 isInside, s32 bes
             margin = collider->object->unk128;
         }
         if (isInside && (box->min.y > collider->box.max.y || box->max.y < collider->box.min.y)) {
-            return LOWEST;
+            break;
         }
         if (isTop) {
             if ((best != LOWEST && collider->box.max.y < best) || (limit != LOWEST && limit < collider->box.max.y)) {
-                return LOWEST;
+                break;
             }
         } else {
             if ((best != LOWEST && best < collider->box.min.y) || (limit != LOWEST && collider->box.min.y < limit)) {
-                return LOWEST;
+                break;
             }
         }
         if (box->max.x - margin < collider->box.min.x || collider->box.max.x < box->min.x + margin
             || box->max.z - margin < collider->box.min.z || collider->box.max.z < box->min.z + margin) {
-            return LOWEST;
+            break;
         }
         return isTop ? collider->box.max.y : collider->box.min.y;
     case 1:
         if (isInside && (box->min.y > AS_TURNED(collider)->box.max.y || box->max.y < AS_TURNED(collider)->box.min.y)) {
-            return LOWEST;
+            break;
         }
         if (isTop) {
             if ((best != LOWEST && AS_TURNED(collider)->box.max.y < best)
                 || (limit != LOWEST && limit < AS_TURNED(collider)->box.min.y)) {
-                return LOWEST;
+                break;
             }
         } else {
             if ((best != LOWEST && best < AS_TURNED(collider)->box.min.y)
                 || (limit != LOWEST && AS_TURNED(collider)->box.max.y < limit)) {
-                return LOWEST;
+                break;
             }
         }
         if (box->max.x < AS_TURNED(collider)->box.min.x || box->min.x > AS_TURNED(collider)->box.max.x
             || box->max.z < AS_TURNED(collider)->box.min.z || box->min.z > AS_TURNED(collider)->box.max.z) {
-            return LOWEST;
+            break;
         }
         corners[0].x = corners[1].x = corners[4].x = corners[5].x = AS_TURNED(collider)->ownBox.min.x;
         corners[2].x = corners[3].x = corners[6].x = corners[7].x = AS_TURNED(collider)->ownBox.max.x;
@@ -1276,17 +1328,21 @@ s32 func_8002B9A4(Collider *collider, Box *box, s32 isTop, s32 isInside, s32 bes
             face[1] = &corners[*indexes++];
             face[2] = &corners[*indexes++];
             face[3] = &corners[*indexes++];
-            cross = ((face[1]->z - face[0]->z) >> 7) * ((face[2]->x - face[0]->x) >> 7)
-                - ((face[1]->x - face[0]->x) >> 7) * ((face[2]->z - face[0]->z) >> 7);
+            distanceZ = (face[1]->z - face[0]->z) >> 7;
+            distanceX = (face[2]->x - face[0]->x) >> 7;
+            cross = distanceZ * distanceX;
+            distanceX = (face[1]->x - face[0]->x) >> 7;
+            distanceZ = (face[2]->z - face[0]->z) >> 7;
+            cross -= distanceX * distanceZ;
             if (isTop ? cross >= 0 : cross <= 0) {
                 continue;
             }
             centerX = (face[0]->x + face[1]->x + face[2]->x + face[3]->x) >> 2;
             centerZ = (face[0]->z + face[1]->z + face[2]->z + face[3]->z) >> 2;
-            for (j = 0; j < 4; j++) {
+            for (j = 0, outlinePoint = outline; j < 4; j++, outlinePoint++) {
                 corner = face[j];
-                outline[j].x = (corner->x - centerX) >> 7;
-                outline[j].z = (corner->z - centerZ) >> 7;
+                outlinePoint->x = (corner->x - centerX) >> 7;
+                outlinePoint->z = (corner->z - centerZ) >> 7;
             }
             point.x = (((box->min.x + box->max.x) >> 1) - centerX) >> 7;
             point.z = (((box->min.z + box->max.z) >> 1) - centerZ) >> 7;
@@ -1294,10 +1350,10 @@ s32 func_8002B9A4(Collider *collider, Box *box, s32 isTop, s32 isInside, s32 bes
                 continue;
             }
             centerY = (face[0]->y + face[1]->y + face[2]->y + face[3]->y) >> 2;
-            for (j = 0; j < 4; j++) {
-                faceCorners[j].x = outline[j].x;
-                faceCorners[j].z = outline[j].z;
-                faceCorners[j].y = (face[j]->y - centerY) >> 7;
+            for (j = 0, corner = faceCorners, outlinePoint = outline; j < 4; j++, corner++, outlinePoint++) {
+                corner->x = outlinePoint->x;
+                corner->z = outlinePoint->z;
+                corner->y = (face[j]->y - centerY) >> 7;
             }
             y = func_80030F88(point.x, point.z, faceCorners);
             if (y == LOWEST) {
@@ -1305,19 +1361,19 @@ s32 func_8002B9A4(Collider *collider, Box *box, s32 isTop, s32 isInside, s32 bes
             }
             y = (y << 7) + centerY;
             if (isInside && (box->max.y < y || y < box->min.y)) {
-                return LOWEST;
+                break;
             }
             if (isTop) {
                 if ((best != LOWEST && y < best) || (limit != LOWEST && limit < y)) {
-                    return LOWEST;
+                    break;
                 }
                 if (downhill) {
                     lowestIndex = 0;
                     lowest = face[0]->y;
-                    for (j = 1; j < 4; j++) {
-                        if (face[j]->y < lowest) {
-                            lowest = face[j]->y;
-                            lowestIndex = j;
+                    for (i = 1; i < 4; i++) {
+                        if (face[i]->y < lowest) {
+                            lowest = face[i]->y;
+                            lowestIndex = i;
                         }
                     }
                     downhill->y = lowest - centerY;
@@ -1342,7 +1398,7 @@ s32 func_8002B9A4(Collider *collider, Box *box, s32 isTop, s32 isInside, s32 bes
                 }
             } else {
                 if ((best != LOWEST && best < y) || (limit != LOWEST && y < limit)) {
-                    return LOWEST;
+                    break;
                 }
             }
             return y;
@@ -1413,10 +1469,11 @@ s32 func_8002C230(Object *object, Vector *position, Vector *next, ZoneQuery *que
         query->floor = 0;
         landingY = LOWEST;
     } else {
-        y = floorY;
         if (floorY == LOWEST) {
             y = solidY;
             status = 1;
+        } else {
+            y = floorY;
         }
         query->floor = y;
         landingY = y + 1;
@@ -1556,7 +1613,6 @@ void func_8002CAE4(Object *object, Vector *position, Vector *next, ZoneQuery *qu
     s32 argument;
     s32 y;
     s32 limit;
-    s32 nextY;
 
     y = func_8002C604(object, next, query, &nodesY,
                       object->statusA & 0x100000 && object->body->unk4C[0] & 0x100000 && object->body->unk4C[1] & 0x100000
@@ -1575,14 +1631,11 @@ void func_8002CAE4(Object *object, Vector *position, Vector *next, ZoneQuery *qu
         if (OBJECT_KIND(object) == 2) {
             next->y = func_8001FD08(position->y, MIN(limit, next->y), 20000);
         } else {
-            nextY = position->y;
-            if (nextY >= next->y) {
-                nextY = next->y;
+            if (position->y < next->y) {
+                next->y = MAX(limit, position->y);
+            } else {
+                next->y = MAX(limit, next->y);
             }
-            if (nextY < limit) {
-                nextY = limit;
-            }
-            next->y = nextY;
             if (next->y + object->body->box.max.y > nodesY) {
                 next->y = nodesY - object->body->box.max.y - 1;
             }
@@ -1688,12 +1741,12 @@ Collider *func_8002D0E8(Object *object, s32 unknown, s32 index) {
     if (index == -2 && IS_MODEL(object->animation)) {
         index = 0;
     }
-    frame = NULL;
     if (index < 0 || !object->animation || !IS_MODEL(object->animation)) {
+        frame = NULL;
         kind = 0;
     } else {
         frame = object->body->pose.frames[0];
-        if ((u32)index >= frame->boxCount) {
+        if (index >= frame->boxCount) {
             return NULL;
         }
         frameBox = &frame->boxes[index];
@@ -1714,101 +1767,102 @@ Collider *func_8002D0E8(Object *object, s32 unknown, s32 index) {
         next = (s32 *)(collider + 1);
         break;
     }
-    if (next >= &D_80068E98.colliderMemory[COLLIDER_WORDS]) {
-        return NULL;
-    }
-    D_80068E98.nextCollider = next;
-    D_80068E98.colliders[D_80068E98.colliderCount] = collider;
-    D_80068E98.colliderCount++;
-    collider->object = object;
-    collider->kind = kind;
-    if (!frame) {
-        collider->box.min.x = object->transform.position.x - DEFAULT_SIZE(ABS(object->transform.scale.x));
-        collider->box.max.x = object->transform.position.x + DEFAULT_SIZE(ABS(object->transform.scale.x));
-        collider->box.min.y = object->transform.position.y - DEFAULT_SIZE(object->transform.scale.y);
-        collider->box.max.y = object->transform.position.y + DEFAULT_SIZE(object->transform.scale.y);
-        collider->box.min.z = object->transform.position.z - DEFAULT_SIZE(object->transform.scale.z);
-        collider->box.max.z = object->transform.position.z + DEFAULT_SIZE(object->transform.scale.z);
-    } else {
-        switch (kind) {
-        case 1:
-            AS_TURNED(collider)->ownBox = frame->boxes[index].box;
-            AS_TURNED(collider)->position.x = object->transform.position.x;
-            AS_TURNED(collider)->position.y = object->transform.position.y;
-            AS_TURNED(collider)->position.z = object->transform.position.z;
-            func_8003148C(&AS_TURNED(collider)->box, &AS_TURNED(collider)->ownBox, &object->body->pose.matrix,
-                          &AS_TURNED(collider)->position);
-            break;
-        case 0:
-            angle = object->transform.rotation.y & ANGLE_MASK;
-            if (angle == 0 && object->transform.rotation.y == 0 && object->transform.rotation.x == 0
-                && object->transform.scale.x == 0x1000) {
-                center.x = object->transform.position.x + frameBox->position.x;
-                center.y = object->transform.position.y + frameBox->position.y;
-                center.z = object->transform.position.z + frameBox->position.z;
-            } else {
-                offset.x = frameBox->position.x;
-                offset.y = frameBox->position.y;
-                offset.z = frameBox->position.z;
-                func_8001FFF0(&offset, &object->transform.position, &object->transform.rotation,
-                              &object->transform.scale, 0, &center);
-            }
-            shape = &frame->boxes[index].box;
-            scale.x = ABS(object->transform.scale.x);
-            scale.y = object->transform.scale.y;
-            scale.z = object->transform.scale.z;
-            bounds.min.x = SCALED(shape->min.x, scale.x);
-            bounds.min.y = SCALED(shape->min.y, scale.y);
-            bounds.min.z = SCALED(shape->min.z, scale.z);
-            bounds.max.x = SCALED(shape->max.x, scale.x);
-            bounds.max.y = SCALED(shape->max.y, scale.y);
-            bounds.max.z = SCALED(shape->max.z, scale.z);
-            if (angle < 0x200 || angle > 0xE00) {
-                collider->box.min.x = center.x + bounds.min.x;
-                collider->box.min.y = center.y + bounds.min.y;
-                collider->box.min.z = center.z + bounds.min.z;
-                collider->box.max.x = center.x + bounds.max.x;
-                collider->box.max.y = center.y + bounds.max.y;
-                collider->box.max.z = center.z + bounds.max.z;
-            } else if (angle < 0x600) {
-                collider->box.min.x = center.x + bounds.min.z;
-                collider->box.max.x = center.x + bounds.max.z;
-                collider->box.min.y = center.y + bounds.min.y;
-                collider->box.max.y = center.y + bounds.max.y;
-                collider->box.min.z = center.z - bounds.max.x;
-                collider->box.max.z = center.z - bounds.min.x;
-            } else if (angle < 0xA00) {
-                collider->box.min.x = center.x + bounds.min.x;
-                collider->box.max.x = center.x + bounds.max.x;
-                collider->box.min.y = center.y + bounds.min.y;
-                collider->box.max.y = center.y + bounds.max.y;
-                collider->box.min.z = center.z - bounds.max.z;
-                collider->box.max.z = center.z - bounds.min.z;
-            } else {
-                collider->box.min.x = center.x - bounds.max.z;
-                collider->box.max.x = center.x - bounds.min.z;
-                collider->box.min.y = center.y + bounds.min.y;
-                collider->box.max.y = center.y + bounds.max.y;
-                collider->box.min.z = center.z + bounds.min.x;
-                collider->box.max.z = center.z + bounds.max.x;
-            }
-            switch (OBJECT_KIND(D_80060A90)) {
-            case 9:
-            case 11:
-                collider->box.min.x -= 30000;
-                collider->box.min.z -= 30000;
-                collider->box.max.x += 30000;
-                collider->box.max.z += 30000;
+    if (next < &D_80068E98.colliderMemory[COLLIDER_WORDS]) {
+        D_80068E98.nextCollider = next;
+        D_80068E98.colliders[D_80068E98.colliderCount] = collider;
+        D_80068E98.colliderCount++;
+        collider->object = object;
+        collider->kind = kind;
+        if (!frame) {
+            collider->box.min.x = object->transform.position.x - DEFAULT_SIZE(ABS(object->transform.scale.x));
+            collider->box.max.x = object->transform.position.x + DEFAULT_SIZE(ABS(object->transform.scale.x));
+            collider->box.min.y = object->transform.position.y - DEFAULT_SIZE(object->transform.scale.y);
+            collider->box.max.y = object->transform.position.y + DEFAULT_SIZE(object->transform.scale.y);
+            collider->box.min.z = object->transform.position.z - DEFAULT_SIZE(object->transform.scale.z);
+            collider->box.max.z = object->transform.position.z + DEFAULT_SIZE(object->transform.scale.z);
+        } else {
+            switch (kind) {
+            case 1:
+                AS_TURNED(collider)->ownBox = frame->boxes[index].box;
+                AS_TURNED(collider)->position.x = object->transform.position.x;
+                AS_TURNED(collider)->position.y = object->transform.position.y;
+                AS_TURNED(collider)->position.z = object->transform.position.z;
+                func_8003148C(&AS_TURNED(collider)->box, &AS_TURNED(collider)->ownBox, &object->body->pose.matrix,
+                              &AS_TURNED(collider)->position);
                 break;
-            case 14:
-                collider->box.min.x -= 100000;
-                collider->box.min.z -= 100000;
-                collider->box.max.x += 100000;
-                collider->box.max.z += 100000;
+            case 0:
+                angle = object->transform.rotation.y & ANGLE_MASK;
+                if (angle == 0 && object->transform.rotation.y == 0 && object->transform.rotation.x == 0
+                    && object->transform.scale.x == 0x1000) {
+                    center.x = object->transform.position.x + frameBox->position.x;
+                    center.y = object->transform.position.y + frameBox->position.y;
+                    center.z = object->transform.position.z + frameBox->position.z;
+                } else {
+                    offset.x = frameBox->position.x;
+                    offset.y = frameBox->position.y;
+                    offset.z = frameBox->position.z;
+                    func_8001FFF0(&offset, &object->transform.position, &object->transform.rotation,
+                                  &object->transform.scale, 0, &center);
+                }
+                shape = &frame->boxes[index].box;
+                scale.x = ABS(object->transform.scale.x);
+                scale.y = object->transform.scale.y;
+                scale.z = object->transform.scale.z;
+                bounds.min.x = SCALED(shape->min.x, scale.x);
+                bounds.min.y = SCALED(shape->min.y, scale.y);
+                bounds.min.z = SCALED(shape->min.z, scale.z);
+                bounds.max.x = SCALED(shape->max.x, scale.x);
+                bounds.max.y = SCALED(shape->max.y, scale.y);
+                bounds.max.z = SCALED(shape->max.z, scale.z);
+                if (angle < 0x200 || angle > 0xE00) {
+                    collider->box.min.x = center.x + bounds.min.x;
+                    collider->box.min.y = center.y + bounds.min.y;
+                    collider->box.min.z = center.z + bounds.min.z;
+                    collider->box.max.x = center.x + bounds.max.x;
+                    collider->box.max.y = center.y + bounds.max.y;
+                    collider->box.max.z = center.z + bounds.max.z;
+                } else if (angle < 0x600) {
+                    collider->box.min.x = center.x + bounds.min.z;
+                    collider->box.max.x = center.x + bounds.max.z;
+                    collider->box.min.y = center.y + bounds.min.y;
+                    collider->box.max.y = center.y + bounds.max.y;
+                    collider->box.min.z = center.z - bounds.max.x;
+                    collider->box.max.z = center.z - bounds.min.x;
+                } else if (angle < 0xA00) {
+                    collider->box.min.x = center.x + bounds.min.x;
+                    collider->box.max.x = center.x + bounds.max.x;
+                    collider->box.min.y = center.y + bounds.min.y;
+                    collider->box.max.y = center.y + bounds.max.y;
+                    collider->box.min.z = center.z - bounds.max.z;
+                    collider->box.max.z = center.z - bounds.min.z;
+                } else {
+                    collider->box.min.x = center.x - bounds.max.z;
+                    collider->box.max.x = center.x - bounds.min.z;
+                    collider->box.min.y = center.y + bounds.min.y;
+                    collider->box.max.y = center.y + bounds.max.y;
+                    collider->box.min.z = center.z + bounds.min.x;
+                    collider->box.max.z = center.z + bounds.max.x;
+                }
+                switch (OBJECT_KIND(D_80060A90)) {
+                case 9:
+                case 11:
+                    collider->box.min.x -= 30000;
+                    collider->box.min.z -= 30000;
+                    collider->box.max.x += 30000;
+                    collider->box.max.z += 30000;
+                    break;
+                case 14:
+                    collider->box.min.x -= 100000;
+                    collider->box.min.z -= 100000;
+                    collider->box.max.x += 100000;
+                    collider->box.max.z += 100000;
+                    break;
+                }
                 break;
             }
-            break;
         }
+    } else {
+        return NULL;
     }
     return collider;
 }
@@ -1903,28 +1957,12 @@ void func_8002D990(s32 minX, s32 minZ, s32 maxX, s32 maxZ, s32 isWall) {
     }
 }
 
-static inline void extendRow(s8 *ends, s32 x) {
-    if (x < -1) {
-        x = -1;
-    }
-    if (x > WALL_ROWS) {
-        x = WALL_ROWS;
-    }
-    if (x < ends[0]) {
-        ends[0] = x;
-    }
-    if (x > ends[1]) {
-        ends[1] = x;
-    }
-}
-
 void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 isFirst) {
     Vector corners[8];
     Vector lines[12];
-    CellRows rows;
+    s8 rows[WALL_ROWS * 2];
     Vector *point;
-    u32 *words;
-    s8(*ends)[2];
+    s8 *ends;
     u32 *row;
     s32 top;
     s32 middle;
@@ -1948,7 +1986,7 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
     s32 diagonal;
     s32 error;
     s32 distance;
-    s32 swapped;
+    s32 value;
     s32 firstRow;
     s32 i;
 
@@ -1983,9 +2021,10 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
         if (count < 3) {
             goto nextHeight;
         }
-        minX = maxX = lines[0].x;
-        minZ = maxZ = lines[0].z;
-        point = &lines[1];
+        point = lines;
+        minX = maxX = point->x;
+        minZ = maxZ = point->z;
+        point++;
         for (i = count * 2 - 2; i >= 0; i--) {
             if (point->x < minX) {
                 minX = point->x;
@@ -2019,9 +2058,11 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
             minX = minZ = 0;
             maxZ = maxX = WALL_ROWS - 1;
         }
-        words = rows.words;
+        value = NO_CELLS;
+        ends = rows;
         for (i = WALL_ROWS / 2 - 1; i >= 0; i--) {
-            *words++ = NO_CELLS;
+            *(u32 *)ends = value;
+            ends += 4;
         }
         point = lines;
         for (i = count - 1; i >= 0; i--) {
@@ -2032,12 +2073,12 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
             endZ = WALL_CELL(point->z - position->z) + WALL_CENTER;
             point++;
             if (endZ < startZ) {
-                swapped = startZ;
+                value = startZ;
                 startZ = endZ;
-                endZ = swapped;
-                swapped = startX;
+                endZ = value;
+                value = startX;
                 startX = endX;
-                endX = swapped;
+                endX = value;
             }
             if (startZ > maxZ || endZ < minZ) {
                 continue;
@@ -2046,15 +2087,15 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
             width = endX - startX;
             if (depth == 0) {
                 if (startZ >= 0 && startZ < WALL_ROWS) {
-                    ends = &rows.ends[startZ];
-                    extendRow(*ends, startX);
-                    extendRow(*ends, endX);
+                    ends = &rows[startZ * 2];
+                    EXTEND_ROW(ends, value, startX);
+                    EXTEND_ROW(ends, value, endX);
                 }
                 if (isFirst) {
                     if (endX < startX) {
-                        swapped = startX;
+                        value = startX;
                         startX = endX;
-                        endX = swapped;
+                        endX = value;
                     }
                     if (startX > maxX || endX < minX) {
                         continue;
@@ -2100,9 +2141,9 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
                 if (firstRow < 0) {
                     firstRow = 0;
                 }
-                ends = &rows.ends[firstRow];
+                ends = &rows[firstRow * 2];
                 if (startZ >= 0 && startZ < WALL_ROWS) {
-                    extendRow(*ends, startX);
+                    EXTEND_ROW(ends, value, startX);
                 }
                 distance = 0;
                 lastX = NO_CELL;
@@ -2126,8 +2167,8 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
                     } else {
                         error += diagonal;
                         if (startZ >= 0 && startZ < WALL_ROWS) {
-                            extendRow(*ends, startX);
-                            ends++;
+                            EXTEND_ROW(ends, value, startX);
+                            ends += 2;
                         }
                         startX += step;
                         if (startX == endX + step) {
@@ -2138,7 +2179,7 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
                             break;
                         }
                         if (startZ >= 0 && startZ < WALL_ROWS) {
-                            extendRow(*ends, startX);
+                            EXTEND_ROW(ends, value, startX);
                         }
                     }
                 }
@@ -2159,13 +2200,13 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
                 if (firstRow < 0) {
                     firstRow = 0;
                 }
-                ends = &rows.ends[firstRow];
+                ends = &rows[firstRow * 2];
                 distance = 0;
                 lastX = NO_CELL;
                 do {
                     if (startZ >= 0 && startZ < WALL_ROWS) {
-                        extendRow(*ends, startX);
-                        ends++;
+                        EXTEND_ROW(ends, value, startX);
+                        ends += 2;
                     }
                     if (isFirst && startX >= minX && startX <= maxX) {
                         if (--distance <= 0) {
@@ -2190,12 +2231,9 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
                 func_8002D944(lastX - WALL_CENTER, lastZ - WALL_CENTER);
             }
         }
-        ends = rows.ends;
-        row = D_80060ADC;
-        for (i = WALL_ROWS - 1; i >= 0; i--) {
-            minX = (*ends)[0];
-            maxX = (*ends)[1];
-            ends++;
+        for (i = WALL_ROWS - 1, ends = rows, row = D_80060ADC; i >= 0; i--) {
+            minX = *ends++;
+            maxX = *ends++;
             if (maxX >= -1) {
                 if (minX < 0 && maxX >= 0) {
                     minX = 0;
@@ -2203,7 +2241,7 @@ void func_8002DA74(TurnedCollider *collider, Box *bounds, Vector *position, s32 
                 if (maxX >= WALL_ROWS && minX < WALL_ROWS) {
                     maxX = WALL_ROWS - 1;
                 }
-                if (minX >= 0 && minX < WALL_ROWS && maxX >= 0 && maxX < WALL_ROWS) {
+                if ((minX >= 0 && minX < WALL_ROWS) && (maxX >= 0 && maxX < WALL_ROWS)) {
                     *row |= (u32)-1 >> minX & (u32)-1 << (WALL_ROWS - 1 - maxX);
                 }
             }
@@ -2351,11 +2389,11 @@ void func_8002EC2C(Vector *position, Vector *next, Object *object, ZoneQuery *qu
         for (i = 127; i >= 0; i--) {
             D_80060AD8[i] = 0;
         }
-        func_8003B874(query, &query->nodesBox, object->unk108 >= 2 && object->unk108 <= 4 ? 2 : object->statusC & 2,
+        func_8003B874(query, &query->nodesBox, STATUS_C(object) & 2,
                       object->transform.position.y + D_800609C0, object->transform.position.y + 0x3200,
                       position->y + object->body->box.max.y, position->x, position->z);
-        if (D_80068E98.unk084 & 0x4000000 && D_80065C90.unk1A20.unk378 & 0x20000
-            && (!(D_80065C90.unk1A20.unk378 & 0x40000) || object->stateFlags & 0x2000000)) {
+        if (D_80068E98.unk084 & 0x4000000 && UNK1A20->unk378 & 0x20000
+            && (!(UNK1A20->unk378 & 0x40000) || object->stateFlags & 0x2000000)) {
             func_8002F678(position, 0, 0x40);
         }
     }
@@ -2448,9 +2486,14 @@ s32 func_8002F0F8(Vector *position, s32 x, s32 z, s32 *foundX, s32 *foundZ, Obje
     WallOffset *offset = D_8005C074;
     s32 offsetX;
     s32 offsetZ;
-    s32 nextX;
+    s32 farX;
+    s32 nearX;
     s32 farZ;
     s32 nearZ;
+    s32 turnedFarX;
+    s32 turnedNearX;
+    s32 turnedFarZ;
+    s32 turnedNearZ;
     s32 i;
 
     if (func_8002EDA8(x, z) || ((ZoneHeader *)D_80065C90.zone->items[0])->settings.flags & 0x100000) {
@@ -2462,53 +2505,53 @@ s32 func_8002F0F8(Vector *position, s32 x, s32 z, s32 *foundX, s32 *foundZ, Obje
         offsetX = offset->x;
         offsetZ = offset->z;
         offset++;
-        nextX = x + offsetX;
+        farX = x + offsetX;
         farZ = z + offsetZ;
-        if (func_8002EDA8(nextX, farZ)) {
-            *foundX = nextX;
+        if (func_8002EDA8(farX, farZ)) {
+            *foundX = farX;
             *foundZ = farZ;
             return tries + 2;
         }
         nearZ = z - offsetZ;
-        if (func_8002EDA8(nextX, nearZ)) {
-            *foundX = nextX;
+        if (func_8002EDA8(farX, nearZ)) {
+            *foundX = farX;
             *foundZ = nearZ;
             return tries + 2;
         }
-        nextX = x - offsetX;
-        if (func_8002EDA8(nextX, farZ)) {
-            *foundX = nextX;
+        nearX = x - offsetX;
+        if (func_8002EDA8(nearX, farZ)) {
+            *foundX = nearX;
             *foundZ = farZ;
             return tries + 2;
         }
-        if (func_8002EDA8(nextX, nearZ)) {
-            *foundX = nextX;
+        if (func_8002EDA8(nearX, nearZ)) {
+            *foundX = nearX;
             *foundZ = nearZ;
             return tries + 2;
         }
         if (offsetX != offsetZ) {
-            nextX = x + offsetZ;
-            farZ = z + offsetX;
-            if (func_8002EDA8(nextX, farZ)) {
-                *foundX = nextX;
-                *foundZ = farZ;
+            turnedFarX = x + offsetZ;
+            turnedFarZ = z + offsetX;
+            if (func_8002EDA8(turnedFarX, turnedFarZ)) {
+                *foundX = turnedFarX;
+                *foundZ = turnedFarZ;
                 return tries + 2;
             }
-            nearZ = z - offsetX;
-            if (func_8002EDA8(nextX, nearZ)) {
-                *foundX = nextX;
-                *foundZ = nearZ;
+            turnedNearZ = z - offsetX;
+            if (func_8002EDA8(turnedFarX, turnedNearZ)) {
+                *foundX = turnedFarX;
+                *foundZ = turnedNearZ;
                 return tries + 2;
             }
-            nextX = x - offsetZ;
-            if (func_8002EDA8(nextX, farZ)) {
-                *foundX = nextX;
-                *foundZ = farZ;
+            turnedNearX = x - offsetZ;
+            if (func_8002EDA8(turnedNearX, turnedFarZ)) {
+                *foundX = turnedNearX;
+                *foundZ = turnedFarZ;
                 return tries + 2;
             }
-            if (func_8002EDA8(nextX, nearZ)) {
-                *foundX = nextX;
-                *foundZ = nearZ;
+            if (func_8002EDA8(turnedNearX, turnedNearZ)) {
+                *foundX = turnedNearX;
+                *foundZ = turnedNearZ;
                 return tries + 2;
             }
         }
@@ -2576,7 +2619,6 @@ void func_8002F678(Vector *position, s32 unknown, s32 unknown2) {
     WallMap *map;
     u32 *walls;
     u32 wall;
-    u32 leftWall;
     s32 size;
     s32 distance;
     s32 firstRow;
@@ -2585,20 +2627,20 @@ void func_8002F678(Vector *position, s32 unknown, s32 unknown2) {
     s32 right;
     s32 front;
     s32 back;
+    s32 center;
     s32 row;
-    s32 z;
     s32 i;
 
     name[3] = func_80012224(D_80061030.unk004);
     reference.name = func_800120AC(name);
     map = (WallMap *)func_800142B4(&reference, OPEN_AND_WAIT, 0)->items[0];
     size = map->cellSize;
-    row = ((position->z - map->position.z) >> 8) / size;
+    center = ((position->z - map->position.z) >> 8) / size;
     distance = (position->x - map->position.x) >> 8;
     walls = map->walls[0];
-    firstRow = row - 1;
-    lastRow = row + 1;
-    for (i = 1; i >= 0; i--) {
+    firstRow = center - 1;
+    lastRow = center + 1;
+    for (i = 0; i < 2; i++) {
         for (row = firstRow; row <= lastRow; row++) {
             if ((walls[row * 3] & 0x1FFF) + 3 < distance / size) {
                 walls++;
@@ -2611,15 +2653,14 @@ void func_8002F678(Vector *position, s32 unknown, s32 unknown2) {
         back = WALL_CELL(((row + 1) * size << 8) + map->position.z - position->z) + WALL_CENTER;
         wall = walls[row * 3];
         if (wall != -1) {
-            leftWall = wall >> 16;
-            left = (leftWall & 0x1FFF) + (leftWall & 0x4000 ? 1 : 0);
+            left = (wall >> 16 & 0x1FFF) + (wall >> 16 & 0x4000 ? 1 : 0);
             left = WALL_CELL((left * size << 8) + map->position.x - position->x) + WALL_CENTER;
             right = (wall & 0x1FFF) - (wall & 0xC000 ? 0 : 1);
             right = WALL_CELL(((right * size + size / 2) << 8) + map->position.x - position->x) + WALL_CENTER;
-            for (z = front; z <= back; z++) {
-                if (leftWall & 0x4000) {
+            for (i = front; i <= back; i++) {
+                if (wall >> 16 & 0x4000) {
                     left--;
-                } else if (!(leftWall & 0x8000)) {
+                } else if (!(wall >> 16 & 0x8000)) {
                     left++;
                 }
                 if (wall & 0x4000) {
@@ -2627,8 +2668,8 @@ void func_8002F678(Vector *position, s32 unknown, s32 unknown2) {
                 } else if (!(wall & 0x8000)) {
                     right++;
                 }
-                func_8002D944(left, z);
-                func_8002D944(right, z);
+                func_8002D944(left, i);
+                func_8002D944(right, i);
             }
         }
     }
@@ -2705,8 +2746,6 @@ void func_8002FCA0(s32 mode) {
     if (mode) {
         func_8002FC50();
         D_80068E98.unk26C = 0;
-        D_80068E98.unk0B0 = 99;
-        D_80068E98.unk1C4 = 99;
         D_80068E98.unk210 = 0;
         D_80068E98.unk074 = 0;
         D_80068E98.unk0F0 = 0;
@@ -2734,6 +2773,8 @@ void func_8002FCA0(s32 mode) {
         D_80068E98.unk334 = 0;
         D_80068E98.unk338 = 0;
         D_80068E98.unk174 = -1;
+        D_80068E98.unk0B0 = 99;
+        D_80068E98.unk1C4 = 99;
         D_80068E98.unk1C8 = 0;
         D_80068E98.unk0C0 = D_80068E98.unk0DC;
         D_80068E98.unk088 = 0;
@@ -2793,12 +2834,12 @@ void func_8002FDC4(s32 isNew) {
         D_80068E98.unk208 = 0x120;
     }
     D_80060920 = 0;
-    if (D_80068E98.unk084 & 0x20000001 && D_80065C90.unk1A20.unk378 & 0x1000000 && D_80061030.unk014->levelNumber != 14
+    if (D_80068E98.unk084 & 0x20000001 && UNK1A20->unk378 & 0x1000000 && D_80061030.unk014->levelNumber != 14
         && D_80061030.unk014->levelNumber != 28) {
         for (i = 63; i >= 0; i--) {
-            D_80065C90.unk1A20.unk140[i] = 0;
+            UNK1A20->unk140[i] = 0;
         }
-        D_80065C90.unk1A20.unk138 = 0;
+        UNK1A20->unk138 = 0;
     }
 }
 
@@ -2823,8 +2864,10 @@ void func_8002FF3C(Object *object, LevelState *state, s32 isNew, s32 mode) {
         if ((object->unk120 & 0xFF) != 6 && (object->unk120 & 0xFF) != 7) {
             state->transform.position = object->transform.position;
         }
-        if (D_80068E98.unk174 > 0) {
-            state->transform.position = D_80068E98.unk1F8;
+        if (D_80068E98.unk174 >= 0) {
+            if (D_80068E98.unk174 != 0) {
+                state->transform.position = D_80068E98.unk1F8;
+            }
         }
         state->transform.rotation.x = 0;
         state->transform.rotation.y = 0;
@@ -2884,8 +2927,7 @@ void func_80030388(LevelState *state) {
     EntryReference reference;
     ZoneHeader *header;
     Entry *zone;
-    Object *player;
-    void *path;
+    PathItem *path;
     s32 flags;
     s32 i;
 
@@ -2912,16 +2954,16 @@ void func_80030388(LevelState *state) {
         D_8006B688[i] = state->spawns[i];
     }
     if (!isRestart && D_80068E98.unk174 > 0) {
-        D_8006B688[D_80068E98.unk174 >> 8] &= ~2;
-        D_8006B688[D_80068E98.unk174 >> 8] |= 8;
+        CLEAR_FLAG(D_8006B688, SPAWN_GONE(ID(D_80068E98.unk174)));
+        SET_FLAG(D_8006B688, SPAWN_UNK3(ID(D_80068E98.unk174)));
     }
     for (i = 0; i < SPAWN_COUNT; i++) {
-        D_8006B688[i] &= ~1;
+        CLEAR_FLAG(D_8006B688, SPAWN_USED(i));
     }
     func_80020F04(D_80061030.unk014->levelNumber);
     reference.name = state->zoneName;
     zone = func_800142B4(&reference, OPEN_AND_WAIT, 1);
-    path = zone->items[state->pathIndex * 3 + ((ZoneHeader *)zone->items[0])->pathIndex];
+    path = (PathItem *)zone->items[state->pathIndex * 3 + ((ZoneHeader *)zone->items[0])->pathIndex];
     flags = 0x1A;
     if (!isRestart) {
         flags = 0x1B;
@@ -2932,17 +2974,16 @@ void func_80030388(LevelState *state) {
         func_8001A42C(LIST(lists[6]), 0, 0, 0, NULL, 1);
     }
     D_80060A90->transform = state->transform;
-    player = D_80060A90;
-    player->zone = D_80065C90.zone;
-    player->landingTime = 0;
-    player->velocity.x = 0;
-    player->velocity.y = 0;
-    player->velocity.z = 0;
-    player->unk104 = 0;
-    player->unk090.y = player->transform.rotation.y;
-    if (player->collider) {
-        player->collider->collider = NULL;
-        player->collider = NULL;
+    D_80060A90->zone = D_80065C90.zone;
+    D_80060A90->landingTime = 0;
+    D_80060A90->velocity.x = 0;
+    D_80060A90->velocity.y = 0;
+    D_80060A90->velocity.z = 0;
+    D_80060A90->unk104 = 0;
+    D_80060A90->unk090.y = D_80060A90->transform.rotation.y;
+    if (D_80060A90->collider) {
+        D_80060A90->collider->collider = NULL;
+        D_80060A90->collider = NULL;
     }
     D_80068E98.unk19C = 0;
     D_80068E98.unk068 = 0;
@@ -2987,12 +3028,17 @@ void func_800307EC(void) {
 }
 
 void func_800307F4(void) {
+    s32 value;
+    ObjectBody *body;
+
     D_80068E98.unk204 = 2;
     D_80060A60 = D_80060A88->frames;
     func_80032154(D_80060A88->seed);
+    value = D_80060A88->unk00C;
     D_80061A78.drawn->unk0010 = D_80060A88->unkC7C;
-    D_80068E98.unk19C = D_80060A88->unk00C;
-    D_80060A90->body->box = D_80060A88->playerBox;
+    body = D_80060A90->body;
+    D_80068E98.unk19C = value;
+    body->box = D_80060A88->playerBox;
     D_80068E98.unk174 = -1;
     func_80030388(&D_80060A88->state);
     func_8003079C();
@@ -3046,30 +3092,31 @@ s32 func_80030AD8(s32 y, Vector *corners, Vector *lines) {
     Vector *points[4];
     Vector crossings[12]; /* y says whether crossed */
     EdgeFlags isUsed;
-    s32 *index = D_8005C824[0];
-    Vector *crossing = crossings;
+    s32 *index;
+    Vector *crossing;
     Vector *firstCrossing;
     Vector *point;
     Vector *next;
     Vector *firstPoint;
     s8 *edge;
+    s8 *usedFlag;
     s32 count;
     s32 ratio;
     s32 previous;
-    s32 edgeIndex;
     s32 face;
     s32 i;
 
-    for (face = 0; face < 4; face++) {
+    crossing = crossings;
+    for (face = 0, index = D_8005C824[0]; face < 4; face++) {
         points[0] = &corners[*index++];
         points[1] = &corners[*index++];
         points[2] = &corners[*index++];
         points[3] = &corners[*index++];
         point = points[0];
-        for (i = 0; i < 3; i++) {
+        for (i = 0; i < 3; i++, point = next) {
             crossing->y = 0;
             next = points[i + 1];
-            if (next->y >= point->y) {
+            if (point->y <= next->y) {
                 if (y > point->y && y < next->y) {
                     ratio = ((y - point->y) << 8) / (next->y - point->y);
                     crossing->x = ((next->x - point->x) * ratio >> 8) + point->x;
@@ -3083,21 +3130,18 @@ s32 func_80030AD8(s32 y, Vector *corners, Vector *lines) {
                 crossing->y = 1;
             }
             crossing++;
-            point = next;
         }
     }
     isUsed.words[0] = isUsed.words[1] = isUsed.words[2] = 0;
     count = 0;
-    index = D_8005C824[0];
-    for (face = 0; face < 6; face++) {
+    for (face = 0, index = D_8005C824[0]; face < 6; face++) {
         points[0] = &corners[*index++];
         points[1] = &corners[*index++];
         points[2] = &corners[*index++];
         points[3] = &corners[*index++];
         firstCrossing = NULL;
         firstPoint = NULL;
-        edge = D_8005C904[face];
-        for (i = 0; i < 4; i++) {
+        for (i = 0, edge = D_8005C904[face]; i < 4; i++) {
             crossing = &crossings[*edge++];
             point = points[i];
             if (crossing->y == 1) {
@@ -3121,11 +3165,11 @@ s32 func_80030AD8(s32 y, Vector *corners, Vector *lines) {
                 } else {
                     previous = (i - 1) & 3;
                     if (points[previous]->y == y) {
-                        edgeIndex = D_8005C904[face][previous];
-                        if (isUsed.edges[edgeIndex]) {
+                        usedFlag = &isUsed.edges[D_8005C904[face][previous]];
+                        if (*usedFlag) {
                             goto nextFace;
                         }
-                        isUsed.edges[edgeIndex] = 1;
+                        *usedFlag = 1;
                     }
                     *lines++ = *firstPoint;
                     *lines++ = *point;
@@ -3229,6 +3273,7 @@ s32 func_8003116C(Point *point, Point *corners) {
     s32 count;
     s32 isSwapped;
     s32 value;
+    s32 swap;
     s32 i;
 
     minX = maxX = corners->x;
@@ -3255,86 +3300,88 @@ s32 func_8003116C(Point *point, Point *corners) {
     if (pointX < minX || pointX > maxX || pointZ < minZ || pointZ > maxZ) {
         return 0;
     }
-    if (minX == maxX || minZ == maxZ) {
-        return 1;
-    }
-    count = 0;
-    crossing = crossings;
-    x = corners->x;
-    z = corners->z;
-    for (i = 0; i < 4; i++) {
-        corner = &corners[(i + 1) & 3];
-        nextX = corner->x;
-        nextZ = corner->z;
-        if (z == pointZ) {
-            if (nextZ == z) {
+    if (minX != maxX && minZ != maxZ) {
+        count = 0;
+        crossing = crossings;
+        x = corners->x;
+        z = corners->z;
+        for (i = 0; i < 4; i++, x = nextX, z = nextZ) {
+            corner = &corners[(i + 1) & 3];
+            nextX = corner->x;
+            nextZ = corner->z;
+            if (z == pointZ) {
+                if (nextZ == z) {
+                    *crossing++ = nextX;
+                    count++;
+                }
+                *crossing++ = x;
+                count++;
+            } else if (nextZ == pointZ) {
                 *crossing++ = nextX;
                 count++;
-            }
-            *crossing++ = x;
-            count++;
-        } else if (nextZ == pointZ) {
-            *crossing++ = nextX;
-            count++;
-        } else if (z < nextZ) {
-            if (nextZ >= pointZ && z <= pointZ) {
-                ratio = ((pointZ - z) << 12) / (nextZ - z);
-                value = (ratio * (nextX - x) >> 12) + x;
+            } else {
+                if (z < nextZ) {
+                    if (nextZ < pointZ || z > pointZ) {
+                        continue;
+                    }
+                    ratio = ((pointZ - z) << 12) / (nextZ - z);
+                    value = (ratio * (nextX - x) >> 12) + x;
+                } else {
+                    if (nextZ > pointZ || z < pointZ) {
+                        continue;
+                    }
+                    ratio = ((pointZ - nextZ) << 12) / (z - nextZ);
+                    value = (ratio * (x - nextX) >> 12) + nextX;
+                }
                 *crossing++ = value;
                 count++;
             }
-        } else if (nextZ <= pointZ && z >= pointZ) {
-            ratio = ((pointZ - nextZ) << 12) / (z - nextZ);
-            value = (ratio * (x - nextX) >> 12) + nextX;
-            *crossing++ = value;
-            count++;
         }
-        x = nextX;
-        z = nextZ;
-    }
-    do {
-        isSwapped = 0;
-        crossing = crossings;
-        for (i = count - 1; i > 0; i--) {
-            value = crossing[0];
-            if (crossing[1] < value) {
-                crossing[0] = crossing[1];
-                crossing[1] = value;
-                isSwapped = 1;
+        do {
+            isSwapped = 0;
+            crossing = crossings;
+            for (i = count - 1; i > 0; i--) {
+                swap = crossing[0];
+                if (crossing[1] < swap) {
+                    crossing[0] = crossing[1];
+                    crossing[1] = swap;
+                    isSwapped = 1;
+                }
+                crossing++;
             }
-            crossing++;
+        } while (isSwapped);
+        crossing = crossings;
+        if (count > 1) {
+            value = crossing[0];
+            while (count > 1 && crossing[1] == value) {
+                crossing++;
+                count--;
+            }
         }
-    } while (isSwapped);
-    crossing = crossings;
-    if (count > 1) {
-        value = crossing[0];
-        while (count > 1 && crossing[1] == value) {
-            crossing++;
-            count--;
+        if (count > 2) {
+            last = &crossing[count - 2];
+            value = last[1];
+            while (count > 2 && last[0] == value) {
+                last--;
+                count--;
+            }
         }
+        if (count == 1) {
+            if (pointX == crossing[0]) {
+                return 1;
+            }
+        } else {
+            do {
+                if (pointX >= crossing[0] && pointX <= crossing[1]) {
+                    return 1;
+                }
+                count -= 2;
+                crossing += 2;
+            } while (count > 0);
+        }
+        return 0;
     }
-    if (count > 2) {
-        last = &crossing[count - 2];
-        value = last[1];
-        while (count > 2 && last[0] == value) {
-            last--;
-            count--;
-        }
-    }
-    if (count == 1) {
-        if (pointX != crossing[0]) {
-            return 0;
-        }
-        return 1;
-    }
-    do {
-        if (pointX >= crossing[0] && pointX <= crossing[1]) {
-            return 1;
-        }
-        count -= 2;
-        crossing += 2;
-    } while (count > 0);
-    return 0;
+    return 1;
 }
 
 void func_8003148C(Box *result, Box *box, MATRIX *matrix, Vector *position) {
@@ -3654,7 +3701,7 @@ s32 func_800322D0(void) {
         goto failed;
     }
     folder = (PathRecord *)buffer;
-    for (i = 3; i >= 0; i--) {
+    for (i = 0; i < 4; i++) {
         folders[i] = -1;
     }
     j = 0;
@@ -3669,7 +3716,7 @@ s32 func_800322D0(void) {
             folders[name[1] - '0'] = folderSector;
         }
         j++;
-        folder = (PathRecord *)((u8 *)folder + (folder->nameLength + (folder->nameLength & 1) + 8));
+        folder = (PathRecord *)((u8 *)folder + (folder->nameLength + 8 + (folder->nameLength & 1)));
         if (j >= 128) {
             break;
         }
@@ -3734,8 +3781,8 @@ static inline s32 interpolate(s32 from, s32 to, s32 fraction) {
     return ((((to - from) * fraction >> 7) + 1) >> 1) + from;
 }
 
-void *func_80032710(PropertyBlock *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer, s32 wanted,
-                   Property **found) {
+void *func_80032710(PropertyBlock *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer,
+                    s32 wanted, Property **found) {
     PropertyTable *table;
     Property *items;
     Property *property;
@@ -3753,11 +3800,11 @@ void *func_80032710(PropertyBlock *properties, s32 id, s32 position, s32 index, 
     s32 item;
     s32 time;
     s32 skipped;
-    s32 fraction;
-    s32 type;
     s32 start;
     s32 duration;
     s32 passed;
+    s32 fraction;
+    s32 type;
     s32 from;
     s32 to;
     s32 i;
@@ -3780,7 +3827,7 @@ void *func_80032710(PropertyBlock *properties, s32 id, s32 position, s32 index, 
                 high = middle - 1;
             }
             if (high < low) {
-                goto next;
+                goto nextBlock;
             }
         }
         if (found) {
@@ -3852,23 +3899,7 @@ void *func_80032710(PropertyBlock *properties, s32 id, s32 position, s32 index, 
                     if (count) {
                         *count = valueCount;
                     }
-                    skipped = index;
-                    if (item > 0) {
-                        if (counts) {
-                            i = 0;
-                            skipped = 0;
-                            do {
-                                skipped += *counts++;
-                                i++;
-                            } while (i < item);
-                        } else {
-                            skipped = valueCount * item;
-                        }
-                        skipped += index;
-                    }
-                    if (skipped) {
-                        values += skipped * property->size;
-                    }
+                    SKIP_ITEMS();
                     target = (u8 *)buffer;
                     if (item != property->itemCount - 1 && (!counts || valueCount == counts[1])) {
                         next = values + valueCount * property->size;
@@ -3957,14 +3988,14 @@ void *func_80032710(PropertyBlock *properties, s32 id, s32 position, s32 index, 
                                 }
                                 break;
                             }
-                            return (u32 *)buffer;
+                            return buffer;
                         }
                     }
                     i = amount * property->size;
                     while (i--) {
                         *target++ = *values++;
                     }
-                    return (u32 *)buffer;
+                    return buffer;
                 }
             }
         }
@@ -3977,29 +4008,12 @@ void *func_80032710(PropertyBlock *properties, s32 id, s32 position, s32 index, 
         if (count) {
             *count = valueCount;
         }
-        skipped = index;
-        if (item > 0) {
-            if (counts) {
-                i = 0;
-                skipped = 0;
-                do {
-                    skipped += *counts++;
-                    i++;
-                } while (i < item);
-            } else {
-                skipped = valueCount * item;
-            }
-            skipped += index;
-        }
-        if (skipped) {
-            values += skipped * property->size;
-        }
-        return (u32 *)values;
+        SKIP_ITEMS();
+        return values;
     }
-next:
+nextBlock:
     if (properties->next) {
-        return func_80032710(properties->next, id, position, index, count, mode, buffer, wanted,
-                             found);
+        return func_80032710(properties->next, id, position, index, count, mode, buffer, wanted, found);
     }
     return NULL;
 }

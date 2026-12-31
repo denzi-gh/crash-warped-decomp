@@ -45,7 +45,8 @@ The space of a zone is a tree. A node has 16 bits, a leaf has the lowest bit set
 | `IS_LEAF` | func_80028ED8 ends at such a node, all others lead to a list of child nodes |
 | `TurnedCollider.ownBox`, `position` | func_8002D0E8 copies the box of the frame and the position of the object, func_8003148C turns it into `box` |
 | `downhill` | func_8002B9A4 returns the way from the centre of a face to its lowest edge |
-| `CellRows` | func_8002DA74 keeps the first and the last cell for each row of walls and clears two rows at once |
+| `NO_CELLS`, `EXTEND_ROW` | func_8002DA74 keeps the first and the last cell for each row of walls in two bytes and clears two rows at once |
+| `NodeContent`, `NodeChildren` | func_80028ED8 keeps the value of a leaf or the address of the child nodes, at most two along each of the three axes |
 | `EdgeFlags` | func_80030AD8 notes which of the 12 edges of a box are used and clears four at once |
 | `LevelFileEnd.programs` | func_8002FA1C opens the entries 0, 3, 4, 5, 9, 29 and 34 of it at the start of a level and starts objects with program 4 before |
 | `Property.size`, `itemCount` | func_80032710 multiplies both to find the data of an item |
@@ -72,8 +73,9 @@ Sony's code for changing sound attributes from music is not in the game.
 | Function | What is missing |
 | --- | --- |
 | func_8002A7A8, func_8002C230, func_8002EC2C | the game reserves 24, 24 and 48 bytes that nobody uses |
-| func_80028ED8 | the game tests twice whether the node is a leaf, 0x80028F1C and 0x80028F34 |
-| func_80030388 | the game reads `statusA` of the player at 0x80030688 and does not use it, and shifts the spawn number without its sign |
+| func_8002FDC4 | the game reaches `unk20C` through its own address at 0x8002FE9C |
+| func_80030388 | the game reads `statusA` of the player at 0x80030688 and does not use it, and reaches `unk19C` through its own address at 0x800306C4 |
+| func_80032710 | start time and passed time share one register at 0x800329B8 and 0x800329C4, why is open |
 
 ## Finds
 
@@ -95,4 +97,5 @@ Sony's code for changing sound attributes from music is not in the game.
 | func_80031E84 | calculates one sine and one cosine that nobody reads, 0x80031F48 and 0x80031F50 | yes |
 | func_80029B5C | tests the range of the effect twice, 0x80029B60 and then 0x80029B68 with 0x80029B7C | yes |
 | func_8002FF3C | compares the mode with 2 at 0x800301CC and again at 0x80030258, though it does not change in between | yes |
+| func_8002FF3C | tests at 0x80030070 whether the spawn number is below zero and at 0x80030078 whether it is zero, for the same step | yes |
 | func_8002DA74 | tests at 0x8002DFB8 whether the last step hit the end of a line, which cannot happen | yes |
