@@ -600,3 +600,15 @@ src/warpscus.c: func_80072194: hardware: STACK_START -> 0x801FFF00
     end of the memory for the new program
 src/warpscus.c: func_800708C0: pointer: ((u8 *)&header)[i]
     the game clears every byte of it
+src/warpscus.c: func_8006FFF0: index: frame += CARD_FRAME_SIZE
+    frames of the card follow each other
+src/warpscus.c: func_800708C0: option: loop: for (j = 0; j < WRITE_COUNT; j++) { frame = D_80060908->data.frames[0]; for (k = 0; k#0db0ceb2
+    counter at 80070DA0, 80070E18, 80070E1C
+src/warpscus.c: func_800708C0: index: frame += CARD_FRAME_SIZE
+    frames of the card follow each other
+src/warpscus.c: func_80070E80: unread: s32 start
+    timer read at 80070E90 before format
+src/warpscus.c: func_80070E80: unread: s32 end
+    timer read at 80070EA0 after format
+src/warpscus.c: func_80071E14: index: record[-1]
+    records below move down one place

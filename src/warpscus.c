@@ -13,6 +13,7 @@
 #define GAME_CODE_LENGTH 12
 #define TITLE_COLUMNS 32
 #define TRIES 3
+#define WRITE_COUNT 1
 
 #define VIDEO_COUNT 4
 #define VIDEO_SIZE (64 * 64 + VIDEO_COLORS * sizeof(u16))
@@ -620,10 +621,12 @@ s32 func_8006F64C(void) {
                 D_800721F0.converted = buffers->converted;
                 D_800721F0.free += sizeof(VideoBuffers);
                 D_800721F0.freeSize -= sizeof(VideoBuffers);
-                return (s32)SUCCESS;
+            } else {
+                return NO_MEMORY;
             }
+        } else {
+            return NO_MEMORY;
         }
-        return NO_MEMORY;
     }
     return (s32)SUCCESS;
 }
@@ -931,6 +934,7 @@ void func_8006FFF0(void) {
     s32 blockCount;
     s32 tries;
     s32 i;
+    u8 *frame;
 
     access.file = &file;
     access.block = block;
@@ -1002,9 +1006,10 @@ void func_8006FFF0(void) {
         }
     }
     if (D_80060908->blocks[block].isOurs && !isDamaged) {
-        for (i = 0; i < SAVE_FRAMES; i++) {
+        frame = D_80060908->data.frames[0];
+        for (i = 0; i < SAVE_FRAMES; i++, frame += CARD_FRAME_SIZE) {
             for (tries = 0; tries < TRIES; tries++) {
-                if (read(file, D_80060908->data.frames[i], CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
+                if (read(file, frame, CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
                     break;
                 }
             }
@@ -1050,8 +1055,8 @@ void func_8007060C(CardHeader *header) {
     for (i = 0; i < TITLE_LENGTH; i += 2) {
         first = source[0];
         second = source[1];
-        letter = first;
         if (first <= 0x80) {
+            letter = first;
             source--;
         } else if (first == 0xA0) {
             letter = ' ';
@@ -1099,8 +1104,8 @@ void func_80070760(u8 *text, s32 length) {
     u8 letter;
 
     strcpy(letters, (char *)text);
-    source = letters;
     destination = (u16 *)text;
+    source = letters;
     for (i = 0; i < length; i++) {
         letter = *source;
         if (isFinished) {
@@ -1125,11 +1130,12 @@ void func_80070760(u8 *text, s32 length) {
         source++;
         destination++;
     }
+    source = (char *)text;
     for (i = 0; i < length; i++) {
-        letter = text[0];
-        text[0] = text[1];
-        text[1] = letter;
-        text += 2;
+        letter = source[0];
+        source[0] = source[1];
+        source[1] = letter;
+        source += 2;
     }
 }
 
@@ -1141,11 +1147,11 @@ void func_800708C0(s32 state) {
     s32 file = -1;
     CardBlock *block;
     s32 number;
-    s32 lastFile;
-    s32 tries;
     s32 result;
     s32 i;
     s32 j;
+    s32 k;
+    u8 *frame;
 
     if (D_80060908->usedBlocks > 0 && D_80060908->selectedBlock < D_80060908->usedBlocks) {
         block = &D_80060908->blocks[D_80060908->selectedBlock];
@@ -1159,20 +1165,20 @@ void func_800708C0(s32 state) {
     }
     access.file = &file;
     access.isCreated = &D_80072218;
-    access.isWritten = &D_8007221C;
     access.path = path;
+    access.isWritten = &D_8007221C;
     if (block != NULL && !block->isOurs) {
         sprintf(path, "%s%s", "bu00:", D_80060908->directory[block->directoryIndex].name);
         if (state == CARD_STATE_DELETE) {
             VSync(20);
-            for (tries = 0; tries < TRIES; tries++) {
+            for (i = 0; i < TRIES; i++) {
                 result = func_80048CC8(path);
                 VSync(20);
                 if (result == 1) {
                     break;
                 }
             }
-            if (func_8006FE28(tries, TRIES, func_8006FF00, &access)) {
+            if (func_8006FE28(i, TRIES, func_8006FF00, &access)) {
                 return;
             }
             func_800715B4(CARD_STATE_CREATE);
@@ -1185,10 +1191,12 @@ void func_800708C0(s32 state) {
     if (block != NULL && block->isOurs) {
         sprintf(path, "%s%s", "bu00:", D_80060908->directory[block->directoryIndex].name);
     } else {
-        lastFile = D_80060908->fileCount - 1;
+        i = D_80060908->fileCount - 1;
         number = 0;
-        if (lastFile >= 0 && func_800713DC(D_80060908->directory[lastFile].name)) {
-            number = (D_80060908->directory[lastFile].name[12] - '0') * 10 + D_80060908->directory[lastFile].name[13] - '0' + 1;
+        if (i >= 0 && func_800713DC(D_80060908->directory[i].name)) {
+            char *name = D_80060908->directory[i].name;
+
+            number = (name[12] - '0') * 10 + name[13] - '0' + 1;
         }
         if (number > 99) {
             number = 99;
@@ -1198,13 +1206,13 @@ void func_800708C0(s32 state) {
     if (block == NULL || !block->isOurs) {
         if (state == CARD_STATE_CREATE) {
             VSync(20);
-            for (tries = 0; tries < TRIES; tries++) {
+            for (i = 0; i < TRIES; i++) {
                 file = open(path, O_CREAT | 1 << 16);
                 if (file >= 0) {
                     break;
                 }
             }
-            if (func_8006FE28(tries, TRIES, func_8006FF00, &access)) {
+            if (func_8006FE28(i, TRIES, func_8006FF00, &access)) {
                 return;
             }
             func_80071408(&file);
@@ -1215,13 +1223,13 @@ void func_800708C0(s32 state) {
     } else if (state == CARD_STATE_CREATE) {
         func_800715B4(CARD_STATE_WRITE);
     }
-    for (tries = 0; tries < TRIES; tries++) {
+    for (i = 0; i < TRIES; i++) {
         file = open(path, O_WRONLY);
         if (file >= 0) {
             break;
         }
     }
-    if (func_8006FE28(tries, TRIES, func_8006FF00, &access)) {
+    if (func_8006FE28(i, TRIES, func_8006FF00, &access)) {
         return;
     }
     for (i = 0; i < CARD_FRAME_SIZE; i++) {
@@ -1236,34 +1244,37 @@ void func_800708C0(s32 state) {
     func_80018820(2, D_80068E98.unk1A4, 0, header.palette, icons[0], 0);
     func_80018820(2, D_80068E98.unk1A4, 0, NULL, icons[1], 0);
     func_80018820(2, D_80068E98.unk1A4, 0x100, NULL, icons[2], 0);
-    for (tries = 0; tries < TRIES; tries++) {
+    for (i = 0; i < TRIES; i++) {
         if (write(file, &header, CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
             break;
         }
     }
-    if (func_8006FE28(tries, TRIES, func_8006FF00, &access)) {
+    if (func_8006FE28(i, TRIES, func_8006FF00, &access)) {
         return;
     }
-    for (i = 0; i < CARD_ICON_COUNT; i++) {
-        for (tries = 0; tries < TRIES; tries++) {
-            if (write(file, icons[i], CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
+    for (j = 0; j < CARD_ICON_COUNT; j++) {
+        for (i = 0; i < TRIES; i++) {
+            if (write(file, icons[j], CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
                 break;
             }
         }
-        if (func_8006FE28(tries, TRIES, func_8006FF00, &access)) {
+        if (func_8006FE28(i, TRIES, func_8006FF00, &access)) {
             return;
         }
     }
     func_80071B5C();
     D_8007221C = 1;
-    for (j = 0; j < SAVE_FRAMES; j++) {
-        for (tries = 0; tries < TRIES; tries++) {
-            if (write(file, D_80060908->data.frames[j], CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
-                break;
+    for (j = 0; j < WRITE_COUNT; j++) {
+        frame = D_80060908->data.frames[0];
+        for (k = 0; k < SAVE_FRAMES; k++, frame += CARD_FRAME_SIZE) {
+            for (i = 0; i < TRIES; i++) {
+                if (write(file, frame, CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
+                    break;
+                }
             }
-        }
-        if (func_8006FE28(tries, TRIES, func_8006FF00, &access)) {
-            return;
+            if (func_8006FE28(i, TRIES, func_8006FF00, &access)) {
+                return;
+            }
         }
     }
     func_80071BD0();
@@ -1276,7 +1287,14 @@ void func_800708C0(s32 state) {
 }
 
 void func_80070E80(void) {
-    if (format("bu00:") == 1) {
+    s32 start;
+    s32 end;
+    s32 result;
+
+    start = D_8003AE8C;
+    result = format("bu00:");
+    end = D_8003AE8C;
+    if (result == 1) {
         func_80071590(CARD_FAILED);
         func_80071564(CARD_MISSING);
         func_800715B4(CARD_STATE_IDLE);
@@ -1755,6 +1773,7 @@ void func_80071E14(void) {
     s32 i;
     s32 j;
     s32 k;
+    Record *record;
 
     for (i = 0; i < LEVEL_COUNT; i++) {
         current = &D_8006B0E8[i];
@@ -1781,15 +1800,15 @@ void func_80071E14(void) {
                     }
                 }
                 if (place != -1) {
-                    for (k = 2; k > place; k--) {
-                        saved->best[k] = saved->best[k - 1];
+                    for (k = 2, record = &saved->best[2]; k > place; k--, record--) {
+                        record[0] = record[-1];
                     }
                     saved->best[place] = current->best[j];
                 }
             }
         }
-        for (k = 0; k < 3; k++) {
-            current->best[k] = saved->best[k];
+        for (j = 0; j < 3; j++) {
+            current->best[j] = saved->best[j];
         }
     }
 }
