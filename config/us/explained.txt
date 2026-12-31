@@ -252,6 +252,10 @@ src/game/8001B0BC.c: allocate: extension: static inline void *allocate(s32 size)
     used for each of the three primitives
 src/game/8001B0BC.c: func_8001CD80: pointer: (ModelAnimation *)object->animation
     the first byte tells the kind of picture
+src/game/8001D16C.c: set_vector: extension: static inline void set_vector(Vector *vector, s32 x, s32 y, s32 z) { vector->x = x; vector-#76502641
+    three numbers are set in each case
+src/game/8001D16C.c: func_8001D16C: pointer: (void *)isRunning
+    the visit hands one number to every object
 src/game/8001D16C.c: func_8001D588: casts: places = TO_PLACE(object, object->frame - argumentCount) | TO_PLACE(object, oldFrame) << 16
     one number keeps two places
 src/game/8001D16C.c: func_8001D5E8: index: object->frame + 2
@@ -262,14 +266,100 @@ src/game/8001D16C.c: func_8001D5E8: pointer: FROM_PLACE(object, places & 0xFFFF)
     one number keeps two places
 src/game/8001D16C.c: func_8001D5E8: pointer: FROM_PLACE(object, framePlace) -> ((s32 *)((place) + (s32)VARIABLES(object)))
     one number keeps two places
+src/game/8001D16C.c: func_8001D674: trick: statement: isAllowed = 1
+    the drawing half below has the same line
+src/game/8001D16C.c: func_8001D674: pointer: PROGRAM_KIND(object) -> (((ProgramHeader *)(object)->program->items[0])->unk04)
+    first item of a program is its header
+src/game/8001D16C.c: func_8001D674: index: object->stack[-1]
+    the wait lies on top of the stack
+src/game/8001D16C.c: func_8001D674: pointer: PROGRAM_KIND(object) -> (((ProgramHeader *)(object)->program->items[0])->unk04)
+    first item of a program is its header
 src/game/8001D16C.c: func_8001E42C: pointer: ((u32 *)object->program->items[1])[codePlace & 0x3FFF]
     second item of a program is its code
+src/game/8001D16C.c: func_8001E4BC: warning: control reaches end of non-void function: }
+    the only caller reads no result
 src/game/8001D16C.c: func_8001FAC8: trick: condition: ABS(distance) -> ((value) < 0 ? -(value) : (value))
     the game makes the distance positive twice
 src/game/8001D16C.c: func_8001FAC8: trick: operation: ABS(distance) -> ((value) < 0 ? -(value) : (value))
     the game makes the distance positive twice
 src/game/8001D16C.c: func_8002049C: pointer: (ObjectBody *)&D_80068E98.poses[i]
     most objects have only a pose
+src/game/8001D16C.c: func_80020670: pointer: (PathPoint *)func_80032710(path, PROPERTY_POINTS, 0, 0, NULL, 2, NULL, 0, NULL) + POINT_NUM#0cc7c224
+    the game shifts the index up at 80020798 and down at 8002079C, that a macro for a progress did it is assumed
+src/game/8001D16C.c: func_80020670: trick: statement: color.r = 0x80
+    the game clears four bytes at 80020940 and stores 0x80 at 80020954, nobody reads them, that they are a color is assumed
+src/game/8001D16C.c: func_8001D2D4: pointer: (ProgramState *)object->program->items[4] + number
+    fifth item of a program holds its states
+src/game/8001D16C.c: func_8001D2D4: pointer: (EntryReference *)object->unk010->items[2] + state->unk08
+    third item of a program holds its constants, here a reference
+src/game/8001D16C.c: func_8001D2D4: pointer: CODE_OF_STATE(object, state->code) -> ((place) == NO_CODE ? NULL : (place) & OWN_CODE ? (u3#554ec4ef
+    second item of a program is its code
+src/game/8001D16C.c: func_8001D2D4: pointer: CODE_OF_STATE(object, state->eventCode) -> ((place) == NO_CODE ? NULL : (place) & OWN_CODE #afc971e2
+    second item of a program is its code
+src/game/8001D16C.c: func_8001D2D4: pointer: CODE_OF_STATE(object, state->frameCode) -> ((place) == NO_CODE ? NULL : (place) & OWN_CODE #91528d1e
+    second item of a program is its code
+src/game/8001D16C.c: func_8001D2D4: pointer: (ProgramHeader *)object->program->items[0]
+    first item of a program is its header
+src/game/8001D16C.c: func_8001DB38: warning: `state' might be used uninitialized in this function: s32 state;
+    the answer sets it, or the table after an answer of -26
+src/game/8001D16C.c: func_8001DB38: trick: first value: s32 result = NO_ANSWER
+    the game loads -26 at 8001DB64, so the table decides without an event code
+src/game/8001D16C.c: func_8001DB38: pointer: (ProgramHeader *)receiver->program->items[0]
+    first item of a program is its header
+src/game/8001D16C.c: func_8001DB38: trick: cast: IS_ERROR(result) -> ((s32)(pointer) > (s32)SUCCESS)
+    the game compares with -254 and with sign at 8001DC38, though only -26 is an error there
+src/game/8001D16C.c: func_8001DB38: pointer: ((u16 *)receiver->program->items[3])[event >> 8]
+    fourth item lists a state per event
+src/game/8001D16C.c: func_8001DB38: pointer: (u32 *)receiver->program->items[1] + CODE_PLACE(state)
+    second item of a program is its code
+src/game/8001D16C.c: func_8001DB38: pointer: ((ProgramState *)receiver->program->items[4])[state]
+    fifth item of a program holds its states
+src/game/8001D16C.c: func_8001DDF4: pointer: PROGRAM_KIND(object) -> (((ProgramHeader *)(object)->program->items[0])->unk04)
+    first item of a program is its header
+src/game/8001D16C.c: func_8001DDF4: pointer: PROGRAM_KIND(object) -> (((ProgramHeader *)(object)->program->items[0])->unk04)
+    first item of a program is its header
+src/game/8001D16C.c: func_8001DDF4: pointer: PROGRAM_KIND(object) -> (((ProgramHeader *)(object)->program->items[0])->unk04)
+    first item of a program is its header
+src/game/8001D16C.c: func_8001DDF4: pointer: PROGRAM_KIND(object) -> (((ProgramHeader *)(object)->program->items[0])->unk04)
+    first item of a program is its header
+src/game/8001D16C.c: func_8001DDF4: double: func_8002D85C(); if (!isHit) { return DONE; }
+    both conditions end their test alike, the game has the end once at 8001DF18
+src/game/8001D16C.c: func_8001DDF4: pointer: PROGRAM_KIND(object) -> (((ProgramHeader *)(object)->program->items[0])->unk04)
+    first item of a program is its header
+src/game/8001D16C.c: func_8001DDF4: pointer: PROGRAM_KIND(object) -> (((ProgramHeader *)(object)->program->items[0])->unk04)
+    first item of a program is its header
+src/game/8001D16C.c: func_8001DDF4: pointer: PROGRAM_KIND(object) -> (((ProgramHeader *)(object)->program->items[0])->unk04)
+    first item of a program is its header
+src/game/8001D16C.c: func_8001DDF4: trick: statement: return DONE
+    the game loads -255 at 8001E320, the caller compares it with -25
+src/game/8001D16C.c: func_8001E78C: warning: `height' might be used uninitialized in this function: s32 height;
+    only the kind 10 reads it, and it was set for this kind
+src/game/8001D16C.c: func_8001E78C: trick: operation: object->velocity.x * 230 >> 8
+    the speed drops to 230 of 256, the game doubles at 8001E8BC and shifts by 8 at 8001E8C4
+src/game/8001D16C.c: func_8001E78C: trick: operation: object->velocity.z * 230 >> 8
+    the speed drops to 230 of 256, the game doubles at 8001E8E4 and shifts by 8 at 8001E8E8
+src/game/8001D16C.c: func_8001E78C: pointer: (SlopePlace *)object->unk134
+    only in the kind 10 it is the address of a slope
+src/game/8001D16C.c: func_8001E78C: pointer: (SlopePlace *)object->unk134
+    only in the kind 10 it is the address of a slope
+src/game/8001D16C.c: func_8001E78C: trick: cast: STEP_OF_FRAME(4096000) -> ((s32)((speed) * TICKS) / TICKS_OF_SPEED)
+    the game divides with sign at 8001F9A8, as for all other speeds
+src/game/8001D16C.c: func_8001E78C: warning: control reaches end of non-void function: }
+    the only caller reads no result
+src/game/8001D16C.c: func_80020670: rest: Vector nearest
+    the game stores x at 80020A8C and z at 80020AE4 with a free place for y between them
+src/game/8001D16C.c: func_80020670: warning: `origin' might be used uninitialized in this function: Vector *origin;
+    only set for a zone at 800206F0, the game has no value for other entries
+src/game/8001D16C.c: func_80020670: warning: `shift' might be used uninitialized in this function: s32 shift;
+    only set for a zone at 8002070C, the game has no value for other entries
+src/game/8001D16C.c: func_80020670: pointer: (ZoneSpace *)path->entry->items[1]
+    second item of a zone is its space
+src/game/8001D16C.c: func_80020670: goto: goto again
+    the search goes on with the next point of the path
+src/game/8001D16C.c: func_80020670: goto: goto again
+    the search goes on with the next point of the path
+src/game/8001D16C.c: func_80020670: trick: condition: CLAMP(fraction, 0, 0xFF) -> ((value) >= (high) ? (high) : (value) < (low) ? (low#43457eae
+    the game asks for less than 0 at 80020C58, though the fraction is never negative there
 src/game/80020F04.c: func_80020F68: pointer: HEADER(D_80065C90.zone) -> ((ZoneHeader *)(zone)->items[0])
     first item of a zone is its header
 src/game/80020F04.c: func_80021330: pointer: HEADER(zone) -> ((ZoneHeader *)(zone)->items[0])
@@ -554,6 +644,54 @@ src/game/80035410.c: func_80035538: warning: control reaches end of non-void fun
     unknown operands have no value
 src/game/80035410.c: func_800356B8: trick: statement: isPressed = (D_80065BC8.controllers[index].held & BUTTONS(instruction)) | (D_800#0b957273
     same test for this frame and the one before
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: trick: condition: wanted >= 0x1000
+    the game compares at 8003604C and jumps at 8003605C, though lengths above 16 went elsewhere at 80035F88
+src/game/80035410.c: func_80035D08: trick: statement: vector->x = x * wanted / length << 8
+    the game calculates it at 80036060 and stores it at 800360E4, but never gets there
+src/game/80035410.c: func_80035D08: trick: statement: vector->z = z * wanted / length << 8
+    the game calculates it at 800360A4 and stores it at 800360F0, but never gets there
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: (Object *)*operand
+    programs keep addresses of objects
+src/game/80035410.c: func_80035D08: pointer: (Object *)*operand
+    programs keep addresses of objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: (Vector *)operand
+    the operand is the first of three numbers
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: (Entry *)*operand
+    programs keep addresses of entries
+src/game/80035410.c: func_80035D08: pointer: (Object *)*operand
+    programs keep addresses of objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: pointer: (Entry *)*operand
+    programs keep addresses of entries
+src/game/80035410.c: func_80035D08: pointer: (Object *)*operand
+    programs keep addresses of objects
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035D08: trick: condition: search.found
+    the program gets 0 if nobody is near
+src/game/80035410.c: func_80035D08: pointer: LINK(object, instruction >> 12) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 12 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80037300: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
 src/game/80035410.c: func_80037300: pointer: (Vector *)find_operand(object, SECOND_OPERAND(instruction), 1)
     the operand is the first of three numbers
 src/game/80035410.c: func_80037300: pointer: (Vector *)find_operand(object, SECOND_OPERAND(instruction), 1)
@@ -574,6 +712,8 @@ src/game/80035410.c: func_80037EDC: pointer: (Object *)VARIABLES(object)[instruc
     the first eight variables are links to objects
 src/game/80035410.c: func_8003808C: pointer: (Object *)VARIABLES(object)[instruction >> 21 & 7]
     the first eight variables are links to objects
+src/game/80035410.c: func_800383DC: warning: `isMet' might be used uninitialized in this function: s32 isMet;
+    the fourth condition sets no value
 src/game/80035410.c: func_8003864C: pointer: (Video *)*find_operand(object, SECOND_OPERAND(instruction), 0)
     programs keep the address of a video
 src/game/80035410.c: func_800386BC: pointer: (Video *)*video
@@ -582,6 +722,32 @@ src/game/80035410.c: func_800387A8: pointer: (s32 *)object->program->items[5] + 
     programs give an offset into this item
 src/game/80035410.c: func_800387A8: pointer: (Video *)*--object->stack
     programs keep the address of a video
+src/game/80035410.c: func_80035410: pointer: LINK(object, operand >> 6) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80035410: pointer: (s32 *)1
+    this operand is the number 1 itself
+src/game/80035410.c: func_80035410: pointer: ((s32 *)object->unk014->items[2])[number]
+    third item of a program holds its constants
+src/game/80035410.c: func_80035410: pointer: ((s32 *)object->unk010->items[2])[number]
+    third item of a program holds its constants
+src/game/80035410.c: func_80035410: warning: control reaches end of non-void function: }
+    unknown operands have no value
+src/game/80035410.c: func_80036B88: pointer: VECTORS(object)[instruction >> 12 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80036B88: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80036B88: pointer: LINK(object, instruction >> 21) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80036B88: pointer: LINK(object, instruction >> 21) -> ((Object *)VARIABLES(object)[(number) & 7])
+    the first eight variables are links to objects
+src/game/80035410.c: func_80036B88: pointer: (FramePoint *)&frame->boxes[frame->boxCount] + ID(*operand)
+    the points follow the last box of the frame
+src/game/80035410.c: func_80036B88: pointer: (FramePoint *)&other->boxes[other->boxCount] + ID(*operand)
+    the points follow the last box of the frame
+src/game/80035410.c: func_80036B88: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
+src/game/80035410.c: func_80036B88: pointer: VECTORS(object)[instruction >> 15 & 7]
+    six vectors follow each other from 0x60 to 0xA7, numbers 6 and 7 reach statusA to stack
 src/warpscus.c: func_8006EED0: pointer: (VideoPalette *)item
     the kind of an item decides its layout
 src/warpscus.c: func_8006EED0: pointer: (VideoFrame *)item
