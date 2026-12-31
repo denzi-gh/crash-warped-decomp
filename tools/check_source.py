@@ -132,12 +132,21 @@ def is_from_library(number, macro):
     return not c_rules.is_argument(number, macro) or around and around.is_library and around.has_arguments
 
 
+def is_stored(tree, copy, compiler):
+    return leave_out.is_on_stack(tree, copy, compiler) and leave_out.has_stores(tree, copy, compiler)
+
+
 def in_tree(tree, compiler):
     found = [(softened(tree, rule, node), node, "") for rule, node in c_rules.findings(tree)]
     forbidden = [node for rule, node, _ in found if rule in FORBIDDEN]
+    copies = [node for rule, node, _ in found if rule == "dead"]
     options = [node for rule, node, _ in found if rule == "option"]
+    unstored = [copy for copy in copies if not is_stored(tree, copy, compiler)]
+    found = [("unused", node, "never stored: ") if node in unstored else (rule, node, "") for rule, node, _ in found]
     for rule, node, kind in leave_out.leave_out(tree, compiler):
         if any(is_decided(tree, node, option) for option in options):
+            continue
+        if any(node is copy or is_write(node, copy) for copy in copies):
             continue
         if not any(is_inside(node, other) or is_inside(other, node) or is_write(node, other) for other in forbidden):
             found.append((rule, node, f"{kind}: "))
