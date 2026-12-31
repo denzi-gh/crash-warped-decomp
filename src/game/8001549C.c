@@ -46,19 +46,6 @@ typedef struct {
     s16 height;
 } Fill;
 
-typedef struct {
-    u8 u0;
-    u8 v0;
-    u16 palette;
-    u8 u1;
-    u8 v1;
-    u16 page;
-    u8 u2;
-    u8 v2;
-    u8 u3;
-    u8 v3;
-} Texture;
-
 /* first item of KIND_TGEO */
 typedef struct {
     u8 unk00[0xC];
@@ -69,28 +56,11 @@ typedef struct {
     s32 pageCount;
 } ModelHeader;
 
-/* first item of KIND_WGEO */
-typedef struct {
-    u8 unk00[0x1C];
-    s32 textureCount;
-    u8 unk20[8];
-    s32 pageCount;
-    EntryReference pages[PAGES_OF_ENTRY];
-} SceneryHeader;
-
 typedef struct {
     u32 value;
     Object *object;
     s32 unk8;
 } Struct80067A38;
-
-typedef struct {
-    u32 programs;
-    Object *object;
-    Object *found;
-    s32 distance;
-    s32 event;
-} NearestSearch;
 
 extern u8 D_8005F408;
 extern s32 D_8006087C;
@@ -99,7 +69,7 @@ extern s32 D_80060ABC;
 extern MATRIX D_80065C70;
 extern Struct80067A38 D_80067A38[86];
 
-s32 D_800608E8 = 0;
+u32 D_800608E8 = 0;
 s32 D_80060A8C;
 Object *D_80060A90;
 s32 D_80060A94;
@@ -111,13 +81,13 @@ void func_8001660C(DrawBuffer *buffer);
 s32 func_80017C88(void);
 s32 func_80018088(Entry *entry, s32 load, u32 name, s32 textureCount, Texture *textures, s32 pageCount,
                    EntryReference *pages);
-void func_8001832C(s32 kind, void *header, s32 index, RECT *rect);
+void func_8001832C(s32 kind, SpriteAnimation *animation, s32 index, RECT *rect);
 void func_80018DA8(Transform *transform);
 Entry *func_80019090(Texture *texture, EntryReference *pages);
 s32 func_8001A5C8(Object *object, s32 program, s32 kind, s32 count, s32 *arguments, s32 unknown);
 s32 func_8001A844(Object *object, s32 notify);
 s32 func_8001AA78(Object *object, s32 unknown);
-void func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
+s32 func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
 s32 func_8001E42C(Object *object, s32 codePlace, s32 count, s32 *arguments);
 s32 func_80031A54(Vector *a, Vector *b);
 u32 *func_80032710(void *properties, s32 id, s32 position, s32 unknown, s32 *count, s32 unknown2, s32 *unknown3,
@@ -126,7 +96,7 @@ void func_800334D0(Object *object);
 void func_8003AC44(u32 *ordering, s32 count);
 void func_80048E68(void);
 void func_80048E88(void);
-void func_8004A748(u8 *first, u8 *second);
+void func_8004A748(ControllerData *first, ControllerData *second);
 void func_8004C600(s32 mode);
 void func_8004C8AC(RECT *rect, void *image);
 void func_8004C90C(RECT *rect, void *image);
@@ -173,7 +143,7 @@ void func_800156E0(s32 count) {
         D_80065BC8.controllers[i].held = 0;
         D_80065BC8.controllers[i].pressed = 0;
         if (i == 0) {
-            func_8004A748(D_80065BC8.controllers[0].data, D_80065BC8.controllers[1].data);
+            func_8004A748(&D_80065BC8.controllers[0].data, &D_80065BC8.controllers[1].data);
             func_80048E68();
         }
         D_80065BC8.controllers[i].unk4C = 0;

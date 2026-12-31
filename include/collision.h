@@ -19,6 +19,9 @@ typedef struct {
     Area area;
     u8 unk18[4];
     u16 root;
+    s16 depthX;
+    s16 depthY;
+    s16 depthZ;
 } ZoneSpace;
 
 typedef struct {
@@ -54,7 +57,8 @@ typedef struct {
 typedef struct {
     s32 kind;
     Object *object;
-    u8 unk08[0x24];
+    Box ownBox;
+    Vector position;
     Box box;
 } TurnedCollider;
 

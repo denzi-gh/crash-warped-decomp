@@ -1,5 +1,4 @@
 # Functions that are built from C
-func_80011F68
 func_80011FB8
 func_80011FC0
 func_80011FC8

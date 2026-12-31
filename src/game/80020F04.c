@@ -110,7 +110,7 @@ void func_80012EAC(void);
 Entry *func_800142B4(EntryReference *reference, s32 flags, s32 users);
 void func_80018A54(void);
 void func_8001AA98(Entry *zone);
-void func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
+s32 func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
 void func_800215E8(Entry *zone, void *path, s32 progress, s32 flags);
 s32 func_800214B8(Entry *zone, Entry *other);
 void func_80021530(Entry *zone);
@@ -158,7 +158,7 @@ void func_80020F68(s32 number) {
     u16 *freePlace = NULL;
     u16 id = number >> 8 | D_80061030.unk014->levelNumber << 9;
 
-    if (HEADER(D_80065C90.zone)->flags & 0x2000) {
+    if (HEADER(D_80065C90.zone)->settings.flags & 0x2000) {
         return;
     }
     for (; *place; place++) {

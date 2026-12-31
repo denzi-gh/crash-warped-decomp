@@ -461,7 +461,7 @@ s32 func_80033864(Object *object, s32 addressOrReference, s32 volume) {
                 | SPU_VOICE_ADSR_SMODE | SPU_VOICE_ADSR_RMODE | SPU_VOICE_ADSR_AR | SPU_VOICE_ADSR_DR
                 | SPU_VOICE_ADSR_SR | SPU_VOICE_ADSR_RR | SPU_VOICE_ADSR_SL;
             attributes.voice = 1 << index;
-            if ((voice->sound.object->unk120 == 6 || voice->sound.object->unk120 == 7)
+            if (((voice->sound.object->unk120 & 0xFF) == 6 || (voice->sound.object->unk120 & 0xFF) == 7)
                 || !voice->sound.flags.range) {
                 attributes.volume.left = attributes.volume.right =
                     voice->sound.volume < MAX_VOLUME ? (voice->sound.volume < 0 ? 0 : voice->sound.volume) : MAX_VOLUME;
