@@ -1210,10 +1210,18 @@ src/warpscus.c: func_8006F118: index: destination += MASK_BITS
     an empty mask byte skips eight pixels
 src/warpscus.c: func_8006F118: index: destination += MASK_BITS
     an empty mask byte skips eight pixels
+src/warpscus.c: func_8006F3C4: goto: goto full
+    8006F444 and 8006F484 share the exit 8006F50C
+src/warpscus.c: func_8006F3C4: goto: goto full
+    8006F444 and 8006F484 share the exit 8006F50C
 src/warpscus.c: func_8006F3C4: trick: operation: ALIGN(paletteSize) -> (((size) + VIDEO_ALIGNMENT - 1) & -VIDEO_ALIGNMENT)
     the next video starts at 16 bytes
 src/warpscus.c: func_8006F3C4: pointer: (u16 *)(video->image + ALIGN(imageSize))
     the palette lies behind the image
+src/warpscus.c: func_8006F64C: goto: goto noMemory
+    8006F6A4 and 8006F708 share the exit 8006F768
+src/warpscus.c: func_8006F64C: goto: goto noMemory
+    8006F6A4 and 8006F708 share the exit 8006F768
 src/warpscus.c: func_8006FCAC: double: func_80071500(CARD_FAILED); func_800715B4(CARD_STATE_IDLE)
     when the time is over it ends like a new card
 src/warpscus.c: func_80072194: hardware: STACK_START -> 0x801FFF00
@@ -1222,6 +1230,8 @@ src/warpscus.c: func_800708C0: pointer: ((u8 *)&header)[i]
     the game clears every byte of it
 src/warpscus.c: func_8006FFF0: index: frame += CARD_FRAME_SIZE
     frames of the card follow each other
+src/warpscus.c: func_8007060C: constant: constant: s32 length = TITLE_LENGTH
+    8007060C puts 64 into a register, 8007074C compares with it
 src/warpscus.c: func_800708C0: option: loop: for (j = 0; j < WRITE_COUNT; j++) { frame = D_80060908->data.frames[0]; for (k = 0; k#0db0ceb2
     counter at 80070DA0, 80070E18, 80070E1C
 src/warpscus.c: func_800708C0: index: frame += CARD_FRAME_SIZE
@@ -1230,5 +1240,3 @@ src/warpscus.c: func_80070E80: unread: s32 start
     timer read at 80070E90 before format
 src/warpscus.c: func_80070E80: unread: s32 end
     timer read at 80070EA0 after format
-src/warpscus.c: func_80071E14: index: record[-1]
-    records below move down one place
