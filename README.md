@@ -54,7 +54,7 @@ single byte differs.
 ## Documentation
 
 - **Game:** [Objects](docs/objects.md) · [Object programs](docs/programs.md) ·
-  [Camera](docs/camera.md) · [Collisions](docs/collisions.md) ·
+  [Camera](docs/camera.md) · [Collisions](docs/collisions.md) · [Drawing](docs/drawing.md) ·
   [Sound](docs/sound.md) · [Level pages](docs/pages.md) · [Memory card and videos](docs/memory_card.md)
 - **Original build:** [Compiler](docs/compiler.md) · [Files](docs/files.md) · [Assembly](docs/assembly.md) ·
   [Sony's libraries](docs/libraries.md)

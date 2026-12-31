@@ -186,6 +186,72 @@ src/game/8001549C.c: func_80019ACC: trick: condition: state != STATE_NONE
     settled above, the game looks once more
 src/game/8001549C.c: func_80019ACC: trick: statement: return 0
     every way out returns nothing
+src/game/8001B0BC.c: ObjectUnk134: unknown: struct { Vector unk00; s32 unk0C; s32 unk10; s32 unk14; s32 unk18; }
+    only the position and four numbers are read
+src/game/8001B0BC.c: scale_box: extension: static inline void scale_box(Object *object, Box *box, Vector *scale) { object->body->box.m#6dde9743
+    changes all six numbers of a box
+src/game/8001B0BC.c: func_8001B0BC: pointer: (SpriteAnimation *)animation
+    the first byte tells the kind of picture
+src/game/8001B0BC.c: func_8001B0BC: pointer: (ModelAnimation *)object->animation
+    the first byte tells the kind of picture
+src/game/8001B0BC.c: func_8001B0BC: pointer: NO_MODEL -> ((Entry *)-14)
+    error number in place of an entry
+src/game/8001B0BC.c: func_8001B524: pointer: (Frame *)entry->items[isHalved ? frame / 2 : frame]
+    items of this entry are frames
+src/game/8001B0BC.c: func_8001B524: pointer: (Frame *)entry->items[frame]
+    items of this entry are frames
+src/game/8001B0BC.c: func_8001B524: pointer: (Frame *)entry->items[index++]
+    items of this entry are frames
+src/game/8001B0BC.c: func_8001B524: pointer: (Frame *)entry->items[index]
+    items of this entry are frames
+src/game/8001B0BC.c: func_8001B524: pointer: (Frame *)entry->items[index]
+    items of this entry are frames
+src/game/8001B0BC.c: allocate_request: extension: static inline void *allocate_request(s32 size) { Chunk *chunk = (Chunk *)D_80061A78.current#0f9b7fbb
+    used for each kind of picture
+src/game/8001B0BC.c: func_8001B7A0: pointer: (ObjectUnk134 *)object->unk134
+    programs keep an address in this field
+src/game/8001B0BC.c: func_8001C3F8: goto: goto nextCode
+    codes may follow each other directly
+src/game/8001B0BC.c: func_8001C3F8: goto: goto end
+    the text can end after a code
+src/game/8001B0BC.c: func_8001C3F8: goto: goto nextCode
+    codes may follow each other directly
+src/game/8001B0BC.c: func_8001C3F8: goto: goto nextCode
+    codes may follow each other directly
+src/game/8001B0BC.c: func_8001C3F8: goto: goto nextCode
+    codes may follow each other directly
+src/game/8001B0BC.c: func_8001C3F8: goto: goto end
+    the text can end after a code
+src/game/8001B0BC.c: func_8001C3F8: goto: goto end
+    the text can end after a code
+src/game/8001B0BC.c: func_8001C824: pointer: (s32 *)object->program->items[5]
+    sixth item of a program holds the fonts
+src/game/8001B0BC.c: func_8001C824: casts: font = (Font *)(data + ((u32)object->unk108 >> 8 ? (u32)object->unk108 >> 8 : item->font))
+    texts name their font by its place
+src/game/8001B0BC.c: func_8001C824: pointer: (Font *)(data + ((u32)object->unk108 >> 8 ? (u32)object->unk108 >> 8 : item->font))
+    texts name their font by its place
+src/game/8001B0BC.c: func_8001C824: index: object->stack[-2]
+    numbers for the text lie on the stack
+src/game/8001B0BC.c: func_8001C824: index: object->stack[-3]
+    numbers for the text lie on the stack
+src/game/8001B0BC.c: func_8001C824: index: object->stack[-4]
+    numbers for the text lie on the stack
+src/game/8001B0BC.c: func_8001C824: index: object->stack[-5]
+    numbers for the text lie on the stack
+src/game/8001B0BC.c: func_8001C824: constant: constant: text = line
+    the text goes on with the filled in line
+src/game/8001B0BC.c: func_8001CA68: double: object->unk108 = 0; object->statusB |= 0x80
+    both states end the same way
+src/game/8001B0BC.c: func_8001CA68: trick: condition: object->unk108 == 3
+    compared again at 8001CB54
+src/game/8001B0BC.c: func_8001CA68: trick: statement: if (object->unk108 == 4 && object->collider && ((ProgramHeader *)object->collide#c35a04fb
+    compared again at 8001CB8C
+src/game/8001B0BC.c: func_8001CA68: pointer: (ProgramHeader *)object->collider->program->items[0]
+    first item of a program is its header
+src/game/8001B0BC.c: allocate: extension: static inline void *allocate(s32 size) { void *memory = D_80061A78.current->free; D_80061A7#468862d1
+    used for each of the three primitives
+src/game/8001B0BC.c: func_8001CD80: pointer: (ModelAnimation *)object->animation
+    the first byte tells the kind of picture
 src/game/8001D16C.c: func_8001D588: casts: places = TO_PLACE(object, object->frame - argumentCount) | TO_PLACE(object, oldFrame) << 16
     one number keeps two places
 src/game/8001D16C.c: func_8001D5E8: index: object->frame + 2
