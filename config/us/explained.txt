@@ -316,6 +316,10 @@ src/game/8001B0BC.c: allocate_request: extension: static inline void *allocate_r
     used for each kind of picture
 src/game/8001B0BC.c: func_8001B7A0: pointer: (ObjectUnk134 *)object->unk134
     programs keep an address in this field
+src/game/8001B0BC.c: func_8001C3F8: goto: goto nextLetter
+    the end of the text was tested just before
+src/game/8001B0BC.c: func_8001C3F8: goto: goto nextLetter
+    the end of the text was tested just before
 src/game/8001B0BC.c: func_8001C3F8: goto: goto nextCode
     codes may follow each other directly
 src/game/8001B0BC.c: func_8001C3F8: goto: goto end

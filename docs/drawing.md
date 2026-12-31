@@ -19,6 +19,8 @@ This lists what their names rest on.
 | --- | --- |
 | `Font.glyphs` | func_8001C3F8 takes the glyph `letter - ' '` |
 | `Glyph.width`, `Glyph.height` | func_8001C3F8 moves on by the first after a letter and by the second for a new line |
+| `Glyph.color` | func_800192F8 multiplies the bytes 0 to 2 with the colours of the object or copies them (0x800194E4), byte 3 goes into the code of the primitive |
+| `Sprite.color` | func_80019180 copies it to `r0`, `g0`, `b0` and `code` of the primitive (0x80019204, 0x8001920C) |
 | `ObjectUnk020.colors` | func_800192F8 multiplies the colour of a glyph with these four, one for each corner |
 
 ## Requests
@@ -60,7 +62,6 @@ func_8001C3F8 reads them, `~` starts a code.
 
 | Function | What is missing |
 | --- | --- |
-| func_8001166C | 168 unknown bytes on the stack, two fields of D_80068E98 are read by their full address |
-| func_8001B7A0 | 24 unknown bytes on the stack, one variable lies in another register |
-| func_8001C3F8 | 24 unknown bytes on the stack, one letter is masked once more before it is compared |
-| func_8001CA68 | order of three stores |
+| func_8001166C | 168 unknown bytes on the stack, `unk19C` and `unk364` are reached through their own address, see [camera.md](camera.md) |
+| func_8001B7A0 | 24 unknown bytes on the stack |
+| func_8001C3F8 | 24 unknown bytes on the stack |

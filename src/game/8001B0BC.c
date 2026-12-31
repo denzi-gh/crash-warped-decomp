@@ -114,7 +114,7 @@ Entry *func_800142B4(EntryReference *reference, s32 flags, s32 users);
 void func_8001832C(s32 kind, SpriteAnimation *animation, s32 index, RECT *rect);
 Entry *func_80019090(Texture *texture, EntryReference *pages);
 void func_800192F8(Object *object, Glyph *glyph, s32 depth, Entry *page, Box *area, u32 *ordering, s32 isShaded,
-                   s32 unknown);
+                   s32 isBehind);
 s32 func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
 s32 func_8003191C(Box *a, Box *b);
 s32 func_80031A54(Vector *a, Vector *b);
@@ -279,7 +279,7 @@ void func_8001B630(Object *object, DrawSettings *settings) {
         mode = object->unk120 & 0xFF;
         settings->unk00 = D_8005C1F0[mode];
         if (!settings->unk00) {
-            mode = D_80065C90.unk1A20.unk380;
+            mode = UNK1A20->unk380;
             settings->unk00 = D_8005C1F0[mode];
         }
         D_8005C1B0[mode](object->body, &object->transform.rotation, &object->transform.scale, NULL);
@@ -291,7 +291,7 @@ void func_8001B630(Object *object, DrawSettings *settings) {
         mode = object->unk120 & 0xFF;
         settings->unk00 = D_8005C1F0[mode];
         if (!settings->unk00) {
-            mode = D_80065C90.unk1A20.unk384;
+            mode = UNK1A20->unk384;
             settings->unk00 = D_8005C1F0[mode];
         }
         D_8005C1B0[mode](object->body, &object->transform.rotation, &object->transform.scale,
@@ -337,7 +337,7 @@ void func_8001B7A0(Object *object, DrawSettings *settings) {
             if (mode == 6 || mode == 13) {
                 mode = 4;
             } else {
-                mode = D_80065C90.unk1A20.unk37C;
+                mode = UNK1A20->unk37C;
             }
         } else {
             mode = ownMode;
@@ -359,7 +359,7 @@ void func_8001B7A0(Object *object, DrawSettings *settings) {
         SpritesRequest *request;
         ObjectUnk020 *colors;
 
-        for (i = 0; i < sprites->partCount; i++, part++) {
+        for (i = 0; i < sprites->partCount; part++, i++) {
             func_80019090(&part->sprite.texture, &sprites->pages);
         }
         request = allocate_request(sizeof(SpritesRequest));
@@ -399,14 +399,14 @@ void func_8001B7A0(Object *object, DrawSettings *settings) {
         s32 halfY;
         s32 halfZ;
         s32 length;
-        Vector *camera;
+        u32 flags;
 
         model = object->body->pose.model;
         mode = object->unk120 >> 8 & 0xFF;
         request->request.body = object->body;
         request->request.unk04 = settings->unk00;
-        request->request.object = object;
         request->unk50 = object->unk09C.y;
+        request->request.object = object;
         if (object->statusB & 0x100000) {
             request->request.unk18 = object->unk0E4;
         } else {
@@ -414,7 +414,7 @@ void func_8001B7A0(Object *object, DrawSettings *settings) {
         }
         request->unk24 = object->statusB & 0x40000 ? func_8003E034 : func_8003DEF4;
         if (!mode) {
-            mode = D_80065C90.unk1A20.unk36C;
+            mode = UNK1A20->unk36C;
         }
         lighting = object->unk120 >> 16 & 0xFF;
         request->unk28 = D_8005C230[lighting];
@@ -435,10 +435,9 @@ void func_8001B7A0(Object *object, DrawSettings *settings) {
             request->unk50 = PACK_VECTOR(lightX, lightY);
             request->unk54 = lightZ;
             if ((object->unk120 & 0xFF) == 10 || (object->unk120 & 0xFF) == 15) {
-                camera = &D_80065C90.transform.position;
-                halfX = (camera->x - object->transform.position.x) >> 8;
-                halfY = (camera->y - object->transform.position.y) >> 8;
-                halfZ = (camera->z - object->transform.position.z) >> 8;
+                halfX = (CAMERA->position.x - object->transform.position.x) >> 8;
+                halfY = (CAMERA->position.y - object->transform.position.y) >> 8;
+                halfZ = (CAMERA->position.z - object->transform.position.z) >> 8;
                 NORMALIZE(halfX, halfY, halfZ, length);
             } else {
                 halfX = -0xB50;
@@ -460,11 +459,14 @@ void func_8001B7A0(Object *object, DrawSettings *settings) {
         switch (mode) {
         case 14:
         case 30:
-            if (!(D_80065C90.unk1A20.unk378 & 0x1000)
+            if (!(UNK1A20->unk378 & 0x1000)
                 || ((object == D_80060A90 || object->unk0B4 == 0x3001E)
-                    && !(D_80065C90.unk1A20.unk378 & 0x2000000))
-                || (object == D_80060A90
-                    && object->transform.position.y - (D_80065C90.unk1A20.unk034 >> 4) > 0x64000)) {
+                    && !(UNK1A20->unk378 & 0x2000000))) {
+                mode = 6;
+                break;
+            }
+            if (object == D_80060A90
+                && object->transform.position.y - (UNK1A20->unk034 >> 4) > 0x64000) {
                 mode = 6;
                 break;
             }
@@ -482,11 +484,11 @@ void func_8001B7A0(Object *object, DrawSettings *settings) {
                 request->unk64 = unknown->unk0C;
                 request->unk68 = unknown->unk10;
             } else {
-                request->unk54 = D_80065C90.unk1A20.unk034;
-                request->unk48 = object->unk118 + D_80065C90.unk1A20.unk370;
-                request->unk4C = object->unk118 + D_80065C90.unk1A20.unk374;
-                request->unk58 = D_80065C90.unk1A20.unk038;
-                request->unk5C = D_80065C90.unk1A20.unk03C;
+                request->unk54 = UNK1A20->unk034;
+                request->unk48 = object->unk118 + UNK1A20->unk370;
+                request->unk4C = object->unk118 + UNK1A20->unk374;
+                request->unk58 = UNK1A20->unk038;
+                request->unk5C = UNK1A20->unk03C;
                 request->unk64 = 0;
                 request->unk68 = 0;
             }
@@ -533,8 +535,11 @@ void func_8001B7A0(Object *object, DrawSettings *settings) {
             request->request.color = PACK_COLOR(colors->colors[3]);
             request->request.flags |= colors->unk06;
         }
-        request->request.flags =
-            object->transform.scale.x < 0 ? request->request.flags | 0x80000000 : request->request.flags;
+        flags = request->request.flags;
+        if (object->transform.scale.x < 0) {
+            flags |= 0x80000000;
+        }
+        request->request.flags = flags;
         break;
     }
     }
@@ -550,13 +555,13 @@ s32 func_8001C3F8(Object *object, char *text, s32 left, Font *font, Entry *page,
     s32 height = 400;
     s32 y = 0;
     s32 i;
-    char direction;
     char digit;
     char letter;
     Glyph *glyph;
 
     area.min.x = left;
     while (*text) {
+    nextLetter:
         if (*text == '~') {
         nextCode:
             text++;
@@ -578,8 +583,9 @@ s32 func_8001C3F8(Object *object, char *text, s32 left, Font *font, Entry *page,
                     goto nextCode;
                 }
                 break;
-            case 's':
-                direction = *text++;
+            case 's': {
+                char direction = *text++;
+
                 i = 0;
                 while ((digit = *text++) != '~') {
                     size[i++] = digit;
@@ -594,9 +600,11 @@ s32 func_8001C3F8(Object *object, char *text, s32 left, Font *font, Entry *page,
                     goto nextCode;
                 }
                 break;
+            }
             case 'x':
-            case 'y':
-                direction = text[-1];
+            case 'y': {
+                char direction = text[-1];
+
                 i = 0;
                 while ((digit = *text++) != '~') {
                     distance[i++] = digit;
@@ -611,12 +619,13 @@ s32 func_8001C3F8(Object *object, char *text, s32 left, Font *font, Entry *page,
                     goto nextCode;
                 }
                 break;
+            }
             case 'l':
                 if (!*text) {
                     goto end;
                 }
                 y -= font->glyphs[0].height << shift;
-                continue;
+                goto nextLetter;
             case '%':
             case 'n':
                 if (!*text) {
@@ -624,7 +633,7 @@ s32 func_8001C3F8(Object *object, char *text, s32 left, Font *font, Entry *page,
                 }
                 y -= font->glyphs[0].height << shift;
                 area.min.x = left;
-                continue;
+                goto nextLetter;
             }
         }
         letter = *text;
@@ -663,7 +672,7 @@ void func_8001C824(Object *object, void *animation, s32 number, u32 *ordering, s
     s32 left;
     s32 i;
 
-    if (func_8003C3D0(&object->transform.position, &D_80065C90.transform, (object->unk120 & 0xFF) == 6 || (object->unk120 & 0xFF) == 7,
+    if (func_8003C3D0(&object->transform.position, CAMERA, (object->unk120 & 0xFF) == 6 || (object->unk120 & 0xFF) == 7,
                       shift, &D_80065C90.unk020, D_80065C90.unk0C4, 0x3C00, !(object->statusB & 0x40000))) {
         TextAnimation *item = animation;
         s32 *data;
@@ -710,6 +719,7 @@ s32 func_8001CA68(Object *object, s32 unknown) {
     ObjectUnk020 *colors = &object->unk020;
     ModelAnimation *animation;
     s32 flags;
+    s32 cycle;
 
     switch (object->unk108) {
     case 1:
@@ -746,10 +756,11 @@ s32 func_8001CA68(Object *object, s32 unknown) {
             object->unk108 = 0;
         }
     case 2:
+        cycle = (D_80068E98.unk19C % 4) * 1024;
         colors->colors[2].red = 60;
         colors->colors[2].green = 60;
         colors->colors[2].blue = 60;
-        colors->unk04 = (D_80068E98.unk19C % 4) * 1024;
+        colors->unk04 = cycle;
         break;
     default:
         func_8001CA60(object, 1);
@@ -837,7 +848,7 @@ void func_8001CD80(Object *camera, Object *object, ModelRequest *request, s32 in
     func_8004F6E4(&offsetX, &offsetY);
     func_8004F704(rect->w / 2, rect->h / 2);
     func_8004F724(491);
-    D_80065C90.unk1A20.unk00C = &view;
+    UNK1A20->unk00C = &view;
     status = object->statusA;
     request->request.chunk.next = NULL;
     request->unk28 = D_8005C230[5];
@@ -850,7 +861,7 @@ void func_8001CD80(Object *camera, Object *object, ModelRequest *request, s32 in
         request->request.unk0C = D_8005C270[6];
     }
     request->request.flags |= 0x10000000;
-    func_8003F3AC(request, D_80061A78.current, &D_80065C90.unk1A20);
+    func_8003F3AC(request, D_80061A78.current, UNK1A20);
     func_8004F724(D_80065C90.unk0C4);
     func_8004F704(offsetX, offsetY);
     object->statusA = status;
