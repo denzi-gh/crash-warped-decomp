@@ -10,6 +10,8 @@ include/graphics.h: allocate: extension: static inline void *allocate(s32 size) 
     takes memory from the buffer that is drawn next
 include/graphics.h: WORD: pointer: (*(u32 *)&(field))
     colours and texture places are copied as words, 0x80019204 and 0x800192C0
+include/graphics.h: HALF: pointer: (*(u16 *)&(field))
+    two texture coordinates are stored as one half word, 0x800192E0
 include/timer.h: D_8003AE8C: volatile: extern volatile u32 D_8003AE8C
     the timer interrupt counts it up
 include/pages.h: NOT_FOUND: pointer: ((void *)-10)
@@ -196,52 +198,6 @@ src/game/8001549C.c: func_8001A42C: goto: goto retry
     starts over after an object was removed
 src/game/8001549C.c: func_8001A42C: pointer: (Object *)result
     error number in place of an object
-src/game/8001549C.c: D_8005D268: size: extern u8 D_8005D268[]
-    only its address is used, end of D_8005D120
-src/game/8001549C.c: D_8006EA78: size: extern u32 D_8006EA78[]
-    the overlay is as long as its file on the disc
-src/game/8001549C.c: D_8006EA80: size: extern u8 D_8006EA80[]
-    only its address is used, start of the heap
-src/game/8001549C.c: D_80072230: size: extern u8 D_80072230[]
-    only its address is used, end of the overlay
-src/game/8001549C.c: setShade: extension: static inline void setShade(POLY_FT4 *quad, s32 x0, s32 y0, s32 x1, s32 y1, s32 x2, s32 y2,#4400c3f1
-    both quads of the shade are filled alike
-src/game/8001549C.c: endShade: extension: static inline void endShade(s32 frame) { if (frame >= 63) { D_80068E98.unk364 = -1; D_80068#99814516
-    both parts of the shade check the end, compares at 0x800172E8 and 0x800173DC
-src/game/8001549C.c: func_800154AC: index: (u8 *)getScratchAddr(0) + SCRATCHPAD_SIZE - 1
-    the game clears the scratchpad from its end
-src/game/8001549C.c: func_80015798: warning: `x' might be used uninitialized in this function: s32 x;
-    stays unset for type 0x12 and without an answer
-src/game/8001549C.c: func_80015798: warning: `y' might be used uninitialized in this function: s32 y;
-    stays unset for type 0x12 and without an answer
-src/game/8001549C.c: func_80015798: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
-    first item of a zone is its header
-src/game/8001549C.c: func_80016234: warning: `sectors' might be used uninitialized in this function: s32 sectors;
-    the game leaves it unset without a disc
-src/game/8001549C.c: func_80016234: goto: goto retry
-    reads the overlay again after a wrong checksum
-src/game/8001549C.c: func_80016634: warning: `lowerColor' might be used uninitialized in this function: u32 lowerColor;
-    only set when the sky has two colours
-src/game/8001549C.c: func_80016634: warning: `horizon' might be used uninitialized in this function: s32 horizon;
-    only set when the sky has two colours
-src/game/8001549C.c: func_800176A0: pointer: (u32 *)(((u32)ordering & 0xFF000000) | (*ordering & 0xFFFFFF))
-    an entry holds the lower bits of the next address
-src/game/8001549C.c: func_80017834: trick: condition: !amountBefore
-    the game sets both to zero itself
-src/game/8001549C.c: func_80017CA8: index: object->stack[-1]
-    last number on the stack is the result
-src/game/8001549C.c: func_80017CA8: index: object->stack -= 3
-    a record has three numbers on the stack
-src/game/8001549C.c: func_8001832C: warning: `sprite' might be used uninitialized in this function: Sprite *sprite;
-    other kinds have no picture
-src/game/8001549C.c: func_8001832C: pointer: (SpritesAnimation *)animation
-    the kind tells the layout
-src/game/8001549C.c: func_80018EBC: pointer: (Texture *)entry->items[4]
-    fifth item holds the textures
-src/game/8001549C.c: func_8001A5C8: pointer: ((u16 *)object->program->items[3])[((ProgramHeader *)object->program->items[0])->eventCount#0e8284b0
-    fourth item lists a state per kind
-src/game/8001549C.c: func_8001A5C8: pointer: (ProgramHeader *)object->program->items[0]
-    first item of a program is its header
 src/game/8001549C.c: func_80019ACC: trick: shorter as search->programs & 1: 1 << (((ProgramHeader *)object->program->items[0])->unk04 #468da65d
     the shift picks the bit of the program
 src/game/8001549C.c: func_80019ACC: pointer: (ProgramHeader *)object->program->items[0]
@@ -258,6 +214,50 @@ src/game/8001549C.c: func_80019ACC: trick: condition: state != STATE_NONE
     settled above, the game looks once more
 src/game/8001549C.c: func_80019ACC: trick: statement: return 0
     every way out returns nothing
+src/game/8001549C.c: D_8005D268: size: extern u8 D_8005D268[]
+    only its address is used, end of D_8005D120
+src/game/8001549C.c: D_8006EA78: size: extern u32 D_8006EA78[]
+    the overlay is as long as its file on the disc
+src/game/8001549C.c: drawShade: extension: static inline void drawShade(POLY_FT4 *quad, s32 frame, s32 x0, s32 y0, s32 x1, s32 y1, s32#33dcbb21
+    both shapes are drawn alike and check the end, compares at 0x800172E8 and 0x800173DC
+src/game/8001549C.c: func_80015798: warning: `x' might be used uninitialized in this function: s32 x;
+    stays unset for type 0x12 and without an answer
+src/game/8001549C.c: func_80015798: warning: `y' might be used uninitialized in this function: s32 y;
+    stays unset for type 0x12 and without an answer
+src/game/8001549C.c: func_80015798: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
+    first item of a zone is its header
+src/game/8001549C.c: func_80015798: trick: operation: PRESSED_BUTTONS(controller->data) -> ~(((data).buttons & 0xFF) << 8 | (data).but#4574b9ac
+    the game keeps only the lower byte before it moves it up, 0x80015B34
+src/game/8001549C.c: func_80016234: warning: `sectors' might be used uninitialized in this function: s32 sectors;
+    the game leaves it unset without a disc
+src/game/8001549C.c: func_80016234: goto: goto retry
+    reads the overlay again after a wrong checksum
+src/game/8001549C.c: func_80016634: warning: `lowerColor' might be used uninitialized in this function: u32 lowerColor;
+    only set when the sky has two colours
+src/game/8001549C.c: func_80016634: warning: `horizon' might be used uninitialized in this function: s32 horizon;
+    only set when the sky has two colours
+src/game/8001549C.c: func_80016634: trick: condition: D_80068E98.unk184
+    the game skips the height without an amount, 0x800168D8
+src/game/8001549C.c: func_80016634: trick: case: case SKY_NONE: break
+    the game asks for kinds below 1 on their own, 0x8001691C
+src/game/8001549C.c: func_800176A0: pointer: (u32 *)(((u32)ordering & 0xFF000000) | (*ordering & 0xFFFFFF))
+    an entry holds the lower bits of the next address
+src/game/8001549C.c: func_80017834: trick: condition: !amountBefore
+    the game sets both to zero itself
+src/game/8001549C.c: func_80017CA8: index: object->stack[-1]
+    last number on the stack is the result
+src/game/8001549C.c: func_80017CA8: index: object->stack -= 3
+    a record has three numbers on the stack
+src/game/8001549C.c: func_8001832C: warning: `sprite' might be used uninitialized in this function: Sprite *sprite;
+    other kinds have no picture
+src/game/8001549C.c: func_8001832C: pointer: (SpritesAnimation *)animation
+    the kind tells the layout
+src/game/8001549C.c: func_80018A54: trick: shorter as 1 - shake: -shake + 1
+    the game turns the sign at 0x80018C40, then adds one at 0x80018C48
+src/game/8001549C.c: func_80018EBC: pointer: (Texture *)entry->items[4]
+    fifth item holds the textures
+src/game/8001549C.c: func_800192F8: pointer: (u32 *)(((u32)place & ~ADDRESS_BITS) | (tag & ADDRESS_BITS))
+    drawing lists keep only 24 bits of an address
 src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
     error number in place of an object
 src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
@@ -284,6 +284,10 @@ src/game/8001549C.c: func_80019CE4: trick: operation: SET_FLAG(D_8006B688, SPAWN
     the game reads the number again at 0x8001A068, an object has 32 flags
 src/game/8001549C.c: func_80019CE4: trick: operation: SET_FLAG(D_8006B688, SPAWN_USED(OBJECT_PROPERTY(PROPERTY_ID))) -> ((flags)[(numb#e4b218b5
     the game reads the number again at 0x8001A2BC, an object has 32 flags
+src/game/8001549C.c: func_8001A5C8: pointer: ((u16 *)object->program->items[3])[((ProgramHeader *)object->program->items[0])->eventCount#0e8284b0
+    fourth item lists a state per kind
+src/game/8001549C.c: func_8001A5C8: pointer: (ProgramHeader *)object->program->items[0]
+    first item of a program is its header
 src/game/8001549C.c: func_8001AE64: pointer: (ZoneHeader *)zone->items[0]
     first item of a zone is its header
 src/game/8001549C.c: func_8001AE64: trick: operation: TEST_FLAG(D_8006B688, SPAWN_USED(id >> 8)) -> ((flags)[(number) / 32] & 1 << (nu#0b0987c7

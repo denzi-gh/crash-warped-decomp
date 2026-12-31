@@ -59,8 +59,9 @@ object that func_80019CC0 finds is removed first.
 | `PROPERTY_PROGRAM`, `PROPERTY_KIND` | 0xA9, 0xAA | the first is the index into the table of programs of the level, both become `unk0B4` |
 | `PROPERTY_POINTS` | 0x4B | func_80019CE4 compares the first three numbers of two boxes to see if one stands on the other |
 | `PROGRAM_BOX` | 0x22 | assumed: only objects of this program are stacked, each 0x19000 above the last |
-| `SPAWN_USED`, `SPAWN_GONE` | 1, 2 | with one of them in D_8006B688 the object is not created. The first is set after creating it, func_8001A844 clears it |
-| `SPAWN_FLAG` | macro | the game reads the number of the object once more for each flag and drops it, at 0x80019F18, 0x80019F78, 0x8001A068 and 0x8001A2BC. What the original macro did with it is unknown |
+| `SPAWN_USED`, `SPAWN_GONE` | flags 0 and 1 | with one of them in D_8006B688 the object is not created. The first is set after creating it, func_8001A844 clears it |
+| `SPAWN_UNK2`, `SPAWN_UNK3` | flags 2 and 3 | meaning unknown. func_80035D08 sets and clears both, func_80020F04 and func_80030388 set the second |
+| `TEST_FLAG`, `SET_FLAG`, `CLEAR_FLAG` | macros in `level.h` | D_8006B688 as a row of bits, 32 for each object. Assumed: the game reads the number of the object once more for each flag and drops it, at 0x80019F18, 0x80019F78, 0x8001A068 and 0x8001A2BC. The bit in the word is the number modulo 32, so the object falls out. Only func_80019CE4 shows it, the other places give the same bytes with plain words. Mode 18 in func_80035D08 keeps the address of the word over a call, 0x80036950 to 0x800369C4, and works on the word itself |
 
 `D_80068E98` is one variable. The game gets from the address of one field to the others with fixed distances: from
 `unk19C` to `unk060` in func_8001AB64 and to the start in func_80030388, from `unk208` to `unk084` and from `unk364` to
@@ -91,6 +92,7 @@ the start in func_80016634. A compiler cannot do that with separate variables.
 | `ZoneHeader.neighborFlags` | one word for each neighbour, func_800215E8 reads both with the same number. 16 of them are assumed from that, no instruction limits them on their own |
 | `ZoneHeader.music` | func_80012EAC hands it to func_80035078, which plays the entry, see [sound.md](sound.md) |
 | `ProgramHeader`, `ProgramState` | first and fifth item of an entry of `KIND_GOOL`, func_80019ACC reads them. `stateFlags` holds the status bits that keep an object out of a state, and func_8001D2D4 copies it into the object |
+| `STATUS_C` | `statusC` with 0x402 added while `unk108` is 2 to 4. func_80019ACC (0x80019C10), func_80037BEC (0x80037C70) and func_8002EC2C work it out alike, that it was a macro is assumed |
 | `D_80065C90.unk0D0` | func_800215E8 stores a zone there, func_8001A9A8 compares it with -1 |
 | D_80067A38 | up to 86 rows, func_8001ACAC adds them. `object` is the object created or found for the row, func_8001AE64 |
 
@@ -122,7 +124,7 @@ func_80016634 moves the three pointers in D_80061A78 at the end of a frame, as l
 | --- | --- |
 | `LAST_ORDERING` | last entry of the ordering table, whole screen quads are added there |
 | `FADE_FULL` | func_800176A0 darkens the picture, 256 is the end of the table D_8005C000. `unk208` counts down to 0 or up from -256, and -1 and -2 keep the picture dark |
-| `SKY_PLAIN`, `SKY_SPLIT` | func_80016634 fills the visible part with one colour, or with two that meet at `horizon` |
+| `SKY_NONE`, `SKY_PLAIN`, `SKY_SPLIT` | func_80016634 leaves the visible part alone, fills it with one colour, or with two that meet at `horizon` |
 | `PROPERTY_SKY`, `PROPERTY_HORIZON` | 0x1FA holds the kind and the colours, 0x1F9 the height |
 | `PICTURE_HALF`, `PICTURE_X`, `PICTURE_Y` | func_80016D8C takes the picture in the drawing area of `drawn` as texture and draws it turned and half transparent, in four parts around the centre (256, 108). With 134 in place of 128 it becomes slightly larger |
 
@@ -139,6 +141,7 @@ func_80016634 moves the three pointers in D_80061A78 at the end of a frame, as l
 | `Texture` | layout of a textured primitive: order as in Sony's `POLY_FT4`, but without the corners: coordinates, palette and page |
 | `TEXTURE_LOADED` | set by func_80019090 when the place in VRAM is known, cleared when the page goes |
 | `TEXTURE_PAGE` | upper six bits of the page, index into the names of the model. func_80018088 uses only the lower three |
+| `ModelHeader.scale` | first item of an entry of `KIND_TGEO`. func_80018048 reads the pages (0x80018060), the number of textures and the number of pages from it. func_80036B88 takes the same item of the model at 0x80036F14, and from 0x8003704C on multiplies its first three words with the scale of the object |
 
 ## Finds
 
@@ -151,25 +154,17 @@ func_80016634 moves the three pointers in D_80061A78 at the end of a frame, as l
 | func_80015798 | a mouse (type 0x12) that answers is marked as not answered at 0x800158C8, so its buttons are never read. Any other unknown type counts as a controller without a stick | the test is proven, that 0x12 is the mouse comes from Sony's numbering |
 | func_80016234 | a wrong checksum prints "fwc" with a counter and loads the overlay again, without end | proven |
 | func_80018820 | the buffer has 272 bytes, but func_8001832C describes palettes of up to 512: one that does not start at 16 bytes would write behind it | the sizes are proven, that it ever happens is not |
+| func_800181E0 | works out the address of a place as a pointer: at 0x80018234 the index comes first, as in func_80034D14 at 0x80034E00 and 0x80034E98. A plain index puts the base first | the pointer is proven, how it was written is not |
 
 ## Unfinished
 
 | Function | What is missing |
 | --- | --- |
-| func_8002049C | the original counts two addresses in the loop over the lists, one for `type` and one for `child`, and uses other registers |
-| func_800154AC | order of the constants in three loops |
-| func_80015798 | registers and the order around the recording |
 | func_800160D8 | the original stores `unk19C` through its own address |
-| func_80016234 | how the start addresses are formed, and registers |
-| func_80016544 | registers |
-| func_80016634 | the original keeps the addresses of `unk208` and `unk364`, the C the start of the structure |
-| func_80017204 | the original reaches the structure from `unk364` |
-| func_80017834, func_800181E0, func_80019ACC, func_80019CE4 | registers |
-| func_8001832C | registers of the four edges |
-| func_80018A54 | the second half starts from the transform in the original, whose address is formed again there |
-| func_80018EBC | the original keeps the address of the position in its own register |
-| func_8001A42C | place of the last return |
+| func_80016634 | the original reaches `unk208` and `unk364` through their own addresses |
+| func_80017204 | the original stores `unk364` through its own address |
+| func_80017834 | another register for the distance |
+| func_80018EBC | the original counts the scenery from the start of the header, 0x80018F2C, and forms the address of its position in both branches, 0x80018F6C and 0x80018FF0 |
 | func_8001A844 | order of two stores |
-| func_8001A5C8 | order around `unk000` |
+| func_8001A5C8 | one register at the last check of an error |
 | func_8001AB64 | the original reaches the structure from `unk19C` |
-| func_80019180, func_800192F8 | use the geometry coprocessor, no C yet |
