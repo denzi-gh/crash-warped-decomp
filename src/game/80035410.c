@@ -78,7 +78,7 @@ s32 func_800145A0(void);
 s32 func_800148F8(EntryReference **references, s32 count);
 Object *func_8001A42C(Object *parent, s32 program, s32 kind, s32 count, s32 *arguments, s32 isNeeded);
 s32 func_8001D2D4(Object *object, s32 state, s32 count, s32 *arguments);
-void func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
+s32 func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
 s32 func_8001E34C(Object *sender, s32 event, s32 unknown, s32 count, s32 *arguments);
 s32 func_8001E3BC(Object *sender, Object *receiver, s32 event, s32 unknown, s32 count, s32 *arguments);
 void func_80027D6C(s32 unknown, s32 *arguments);
@@ -338,7 +338,7 @@ void func_80037300(Object *object, u32 instruction) {
         position = object->transform.position;
         zone = object->zone ? object->zone : D_80065C90.zone;
         func_8002A22C(object, &position,
-                      ((ZoneHeader *)zone->items[0])->flags & 1 ? (includesParent ? 6 : 2) : (includesParent ? 5 : 1),
+                      ((ZoneHeader *)zone->items[0])->settings.flags & 1 ? (includesParent ? 6 : 2) : (includesParent ? 5 : 1),
                       !isSudden);
         if (SECOND_OPERAND(instruction) != OPERAND_NONE) {
             *(Vector *)find_operand(object, SECOND_OPERAND(instruction), 1) = unset;
@@ -578,7 +578,7 @@ void func_800388C8(Object *object, u32 instruction) {
     s32 *unknown = find_operand(object, FIRST_OPERAND(instruction), 0);
     s32 *unknown2 = find_operand(object, SECOND_OPERAND(instruction), 0);
 
-    *object->stack++ = func_800450D4(unknown, unknown2, &D_800676B0);
+    *object->stack++ = func_800450D4(unknown, unknown2, &D_80065C90.unk1A20);
 }
 
 void func_800389C8(Object *object, u32 instruction) {

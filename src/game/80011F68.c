@@ -1,4 +1,5 @@
 #include "graphics.h"
+#include "level.h"
 #include "pages.h"
 
 #define NAME_LENGTH 5
@@ -20,10 +21,10 @@ void func_80041A3C(void);
 
 void func_80011F68(void) {
     if (!D_80060878) {
-        D_800676B0.transformTriangle = func_80041648;
-        D_800676B0.transformQuad = func_800418CC;
-        D_800676B0.writeTriangle = func_80041768;
-        D_800676B0.writeQuad = func_80041A3C;
+        D_80065C90.unk1A20.transformTriangle = func_80041648;
+        D_80065C90.unk1A20.transformQuad = func_800418CC;
+        D_80065C90.unk1A20.writeTriangle = func_80041768;
+        D_80065C90.unk1A20.writeQuad = func_80041A3C;
     }
 }
 

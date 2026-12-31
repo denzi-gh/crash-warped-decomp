@@ -1,4 +1,8 @@
-include/level.h: Struct80065C90: unknown: struct { u8 unk000[0x20]; MATRIX unk020; u8 unk040[0x20]; Transform transform; u8 unk084[0x#4f396bba
+include/level.h: Struct80065C90: unknown: struct { MATRIX unk000; MATRIX unk020; MATRIX unk040; Transform transform; Transform unk084#bcccd907
+    only these fields are used so far
+include/graphics.h: ModelRequest: unknown: struct { DrawRequest request; DrawFunction *unk24; DrawFunction *unk28; DrawFunction *unk2C#8083d9e8
+    only these fields are used so far
+include/graphics.h: Struct800676B0: unknown: struct { Vector *unk000; Vector *unk004; Vector *unk008; MATRIX *unk00C; MATRIX *unk010; Dr#4e94d66f
     only these fields are used so far
 include/timer.h: D_8003AE8C: volatile: extern volatile u32 D_8003AE8C
     the timer interrupt counts it up
@@ -12,12 +16,10 @@ include/pages.h: EntryReference: union: union { u32 name; /* always odd */ Entry
     the game replaces the name by its place
 include/pages.h: SOUND_ID: pointer: ((Entry *)((address) << 2 | 0xC0000002))
     a sound in memory stands for its entry
-include/pages.h: LevelFileEnd: unknown: struct { s32 unk00; s32 unk04; s32 levelNumber; u8 unk0C[0x2D0]; u8 unk2DC[1][24]; }
-    only these fields are used so far
 include/memory_card.h: MemoryCard: union: union { SaveGame saves[SAVE_COUNT]; u8 frames[SAVE_FRAMES][CARD_FRAME_SIZE]; }
     the card is read frame by frame
-include/objects.h: ObjectUnk020: unknown: struct { s16 unk00; s16 unk02; u8 unk04[0x1C]; }
-    only func_80029BBC uses it so far
+include/objects.h: ObjectUnk020: unknown: struct { s16 unk00; s16 unk02; s16 unk04; s16 unk06; ObjectColor colors[4]; }
+    what the first three numbers mean is open
 include/objects.h: FIRST_CHILD: pointer: ((object)->type == OBJECT_LIST ? ((ObjectList *)(object))->child : (object)->child)
     a list begins like an object
 include/objects.h: FIRST_CHILD_ADDRESS: pointer: ((object)->type == OBJECT_LIST ? &((ObjectList *)(object))->child : &(object)->child)
@@ -26,11 +28,9 @@ include/objects.h: LIST: pointer: ((Object *)&D_80068E98.list)
     lists are passed as parents
 include/objects.h: NO_FREE_OBJECT: pointer: ((Object *)-22)
     error number in place of an object
-include/objects.h: ProgramHeader: unknown: struct { s32 unk00; s32 unk04; }
-    only the second field is used so far
 include/objects.h: VARIABLES: pointer: (((ObjectVariables *)(object))->variables)
     programs address the fields of objects by number
-include/objects.h: Struct80068E98: unknown: struct { Object *unk000; Object *objects; ObjectList lists[OBJECT_LIST_COUNT]; ObjectList f#c0c9a4cb
+include/objects.h: Struct80068E98: unknown: struct { Object *unk000; Object *objects; ObjectList lists[OBJECT_LIST_COUNT]; ObjectList f#200ca28f
     only these fields are used so far
 src/game/8001235C.c: func_8001242C: pointer: (u8 *)NO_MEMORY
     error number in place of a buffer

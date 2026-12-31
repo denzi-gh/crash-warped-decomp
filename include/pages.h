@@ -69,6 +69,7 @@ enum {
 #define IS_LOADED(page) ((page)->state == STATE_LOADED || (page)->state == STATE_LEFT_OVER)
 
 #define BUCKET_COUNT 256
+#define PROGRAM_COUNT 128
 #define BUCKET(name) ((name) >> 15 & (BUCKET_COUNT - 1))
 
 /* names from D_8005BC98 */
@@ -132,11 +133,11 @@ typedef struct {
 
 typedef struct {
     char name[8];
-    void (*unk08)(void);
+    s32 (*unk08)(void);
     void (*unk0C)(void);
     void (*loaded)(Entry *entry);
     void (*unloaded)(Entry *entry);
-    void (*unk18)(void);
+    s32 (*unk18)(void);
 } EntryKind;
 
 typedef struct {
@@ -175,18 +176,27 @@ typedef struct Page {
 } Page;
 
 typedef struct {
+    EntryReference zone;
+    s32 pathIndex;
+    s32 unk08;
+    Vector position;
+} LevelStart;
+
+typedef struct {
     s32 unk00;
     s32 unk04;
-    s32 levelNumber;
-    u8 unk0C[0x2D0];
-    u8 unk2DC[1][24];
+    u32 levelNumber;
+    u8 unk0C[4];
+    EntryReference programs[PROGRAM_COUNT];
+    u8 unk210[0xCC];
+    LevelStart unk2DC[1];
 } LevelFileEnd;
 
 typedef struct {
     EntryPlace *buckets[BUCKET_COUNT];
     s32 pageCount;
     s32 entryCount;
-    u8 unk408[0x10];
+    u32 unk408[4];
     s32 unk418;
     s32 unk41C;
     u32 unk420[64];
@@ -198,7 +208,7 @@ typedef struct {
     s32 unk004;
     EntryPlace **buckets;
     EntryPlace *places;
-    u8 *unk010;
+    u32 *unk010;
     LevelFileEnd *unk014;
     LevelFile *file;
     s32 unk01C;

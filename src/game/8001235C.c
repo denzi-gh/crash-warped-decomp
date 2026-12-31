@@ -19,7 +19,7 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-extern s32 D_800608E8;
+extern u32 D_800608E8;
 extern s32 D_80060ABC;
 extern s32 D_80060AC0;
 extern u32 D_80060B90[SOUND_PAGE_COUNT];
@@ -350,7 +350,7 @@ void func_80012EAC(void) {
     D_80061030.unkA40 = 1;
     while (D_80061030.waitingCount != 0 || D_800691FC >= 0) {
         if (D_80065C90.zone && D_80060B1C != -1) {
-            func_80035078(&((ZoneHeader *)D_80065C90.zone->items[0])->music);
+            func_80035078(&((ZoneHeader *)D_80065C90.zone->items[0])->settings.music);
         }
         func_80012CBC(-1);
         if (D_800691FC >= 0 && D_800608E8 != D_80061A78.shown->unk001C) {

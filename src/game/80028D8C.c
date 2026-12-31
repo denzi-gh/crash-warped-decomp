@@ -30,12 +30,6 @@
 #define ATTEMPTS(level, index) (D_8006C2D8[level][(index) / 8] >> ATTEMPT_BITS(index) & 0xF)
 
 typedef struct {
-    u16 count;
-    u16 unk02;
-    s16 items[0x5F0];
-} Struct80060AA4;
-
-typedef struct {
     s32 min;
     s32 max;
     s32 *values;
@@ -47,23 +41,6 @@ typedef struct {
     u8 unk10[0xC];
     u32 walls[1][3];
 } WallMap;
-
-typedef struct {
-    s32 ticks;
-    u32 unk04;
-} DemoFrame;
-
-typedef struct {
-    s32 frameCount;
-    s32 seed;
-    u8 unk008[4];
-    s32 unk00C;
-    LevelState state;
-    s32 unkC7C;
-    Box playerBox;
-    u8 unkC98[4];
-    DemoFrame frames[1];
-} DemoRecording;
 
 /* ISO 9660, numbers are not aligned */
 typedef struct {
@@ -146,7 +123,7 @@ Object *func_8001A42C(Object *parent, s32 program, s32 kind, s32 count, s32 *arg
 void func_8001AC74(void);
 void func_8001AE64(Entry *zone, s32 unknown);
 s32 func_8001B328(Object *object, Box *box, Object *other, Box *otherBox);
-void func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
+s32 func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
 s32 func_8001E34C(Object *sender, s32 event, s32 unknown, s32 count, s32 *arguments);
 s32 func_8001FD08(s32 value, s32 target, s32 step);
 void func_80020F04(s32 levelNumber);
@@ -237,7 +214,7 @@ u32 func_800296F8(Vector *position, Vector *step) {
     }
     if (OBJECT_KIND(D_80060A90) == 8) {
         isKind8 = 1;
-        if (((ZoneHeader *)D_80065C90.zone->items[0])->flags & 0x800) {
+        if (((ZoneHeader *)D_80065C90.zone->items[0])->settings.flags & 0x800) {
             lowest -= 3072000;
         }
     }
@@ -459,7 +436,7 @@ done:
             func_80029B10(object->parent, (found & 0x3C00) >> 10, -1);
         }
     } else {
-        value = ((ZoneHeader *)object->parent->zone->items[0])->unk2CC;
+        value = ((ZoneHeader *)object->parent->zone->items[0])->settings.unk0C;
         if (value) {
             func_80029B10(object->parent, -1, value);
         } else {
@@ -1173,7 +1150,7 @@ s32 func_8002C604(Object *object, Vector *next, ZoneQuery *query, s32 *nodesY, s
     box->max.y = next->y + object->body->box.max.y * 5 / 4;
     *nodesY = 0x7FFFFFFF;
     y = func_8003C04C(object, query, &query->nodesBox, box, nodesY, LOWEST, 1);
-    if (((ZoneHeader *)object->zone->items[0])->flags & 0x20000) {
+    if (((ZoneHeader *)object->zone->items[0])->settings.flags & 0x20000) {
         top.x = next->x;
         top.y = box->max.y;
         top.z = next->z;
@@ -1259,7 +1236,7 @@ s32 func_8002CD8C(Object *object, Vector *next) {
         space = (ZoneSpace *)object->zone->items[1];
         if (next->y < (space->area.position.y << 8) - object->body->box.min.y) {
             isStopped = 1;
-            if (((ZoneHeader *)object->zone->items[0])->flags & 2 && object->unk108 != 2) {
+            if (((ZoneHeader *)object->zone->items[0])->settings.flags & 2 && object->unk108 != 2) {
                 damage = 0x6400;
                 func_8001DB38(NULL, object, 0x900, 1, &damage);
                 isStopped = 0;
@@ -1320,17 +1297,17 @@ void func_8002CEA8(Object *object, ZoneQuery *query, s32 *position, s32 *step, s
 }
 
 void func_8002D85C(void) {
-    u8 *next;
+    s32 *next;
 
     if (D_80068E98.colliderCount != 0) {
         D_80068E98.colliderCount--;
         next = D_80068E98.nextCollider;
         switch (COLLIDER_KIND(D_80068E98.colliders[D_80068E98.colliderCount])) {
         case 0:
-            next -= sizeof(Collider);
+            next = (s32 *)((Collider *)next - 1);
             break;
         case 1:
-            next -= sizeof(TurnedCollider);
+            next = (s32 *)((TurnedCollider *)next - 1);
             break;
         }
         D_80068E98.nextCollider = next;
@@ -1400,7 +1377,7 @@ void func_8002D990(s32 minX, s32 minZ, s32 maxX, s32 maxZ, s32 isWall) {
 void func_8002EC2C(Vector *position, Vector *next, Object *object, ZoneQuery *query) {
     s32 i;
 
-    if (!(((ZoneHeader *)D_80065C90.zone->items[0])->flags & 0x100000)) {
+    if (!(((ZoneHeader *)D_80065C90.zone->items[0])->settings.flags & 0x100000)) {
         for (i = WALL_ROWS - 1; i >= 0; i--) {
             D_80060ADC[i] = 0;
         }
@@ -1410,8 +1387,8 @@ void func_8002EC2C(Vector *position, Vector *next, Object *object, ZoneQuery *qu
         func_8003B874(query, &query->nodesBox, object->unk108 >= 2 && object->unk108 <= 4 ? 2 : object->statusC & 2,
                       object->transform.position.y + D_800609C0, object->transform.position.y + 0x3200,
                       position->y + object->body->box.max.y, position->x, position->z);
-        if (D_80068E98.unk084 & 0x4000000 && D_800676B0.unk378 & 0x20000
-            && (!(D_800676B0.unk378 & 0x40000) || object->stateFlags & 0x2000000)) {
+        if (D_80068E98.unk084 & 0x4000000 && D_80065C90.unk1A20.unk378 & 0x20000
+            && (!(D_80065C90.unk1A20.unk378 & 0x40000) || object->stateFlags & 0x2000000)) {
             func_8002F678(position, 0, 0x40);
         }
     }
@@ -1509,7 +1486,7 @@ s32 func_8002F0F8(Vector *position, s32 x, s32 z, s32 *foundX, s32 *foundZ, Obje
     s32 nearZ;
     s32 i;
 
-    if (func_8002EDA8(x, z) || ((ZoneHeader *)D_80065C90.zone->items[0])->flags & 0x100000) {
+    if (func_8002EDA8(x, z) || ((ZoneHeader *)D_80065C90.zone->items[0])->settings.flags & 0x100000) {
         *foundX = x;
         *foundZ = z;
         return tries + 2;
@@ -1569,14 +1546,14 @@ s32 func_8002F0F8(Vector *position, s32 x, s32 z, s32 *foundX, s32 *foundZ, Obje
             }
         }
     }
-    if ((x != WALL_CENTER || z != WALL_CENTER) && !(object->collider && object->collider->unk0B6 == 0x22)) {
+    if ((x != WALL_CENTER || z != WALL_CENTER) && !(object->collider && object->collider->unk0B4 >> 16 == 0x22)) {
         for (i = 0; i < WALL_ROWS; i++) {
             if (D_80060ADC[i] != -1) {
                 return func_8002F0F8(position, WALL_CENTER, WALL_CENTER, foundX, foundZ, object, tries + 1);
             }
         }
     }
-    if (tries < 0x100 && !(object->collider && object->collider->unk0B6 == 0x22)) {
+    if (tries < 0x100 && !(object->collider && object->collider->unk0B4 >> 16 == 0x22)) {
         object->statusA |= 0x8000;
         if (func_8002EDF0(0, 0, position, object)) {
             func_8002EDF0(1, 1, position, object);
@@ -1812,12 +1789,12 @@ void func_8002FDC4(s32 isNew) {
         D_80068E98.unk208 = 0x120;
     }
     D_80060920 = 0;
-    if (D_80068E98.unk084 & 0x20000001 && D_800676B0.unk378 & 0x1000000 && D_80061030.unk014->levelNumber != 14
+    if (D_80068E98.unk084 & 0x20000001 && D_80065C90.unk1A20.unk378 & 0x1000000 && D_80061030.unk014->levelNumber != 14
         && D_80061030.unk014->levelNumber != 28) {
         for (i = 63; i >= 0; i--) {
-            D_800676B0.unk140[i] = 0;
+            D_80065C90.unk1A20.unk140[i] = 0;
         }
-        D_800676B0.unk138 = 0;
+        D_80065C90.unk1A20.unk138 = 0;
     }
 }
 
@@ -1825,7 +1802,7 @@ void func_8002FF3C(Object *object, LevelState *state, s32 isNew, s32 mode) {
     s32 isRestart;
     s32 i;
 
-    if (((ZoneHeader *)D_80065C90.zone->items[0])->flags & 0x2000) {
+    if (((ZoneHeader *)D_80065C90.zone->items[0])->settings.flags & 0x2000) {
         return;
     }
     isRestart = state == &D_80065C90.states[1];
@@ -1963,7 +1940,7 @@ void func_80030388(LevelState *state) {
     player->velocity.y = 0;
     player->velocity.z = 0;
     player->unk104 = 0;
-    player->unk094 = player->transform.rotation.y;
+    player->unk090.y = player->transform.rotation.y;
     if (player->collider) {
         player->collider->collider = NULL;
         player->collider = NULL;

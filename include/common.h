@@ -10,6 +10,8 @@ typedef unsigned int u32;
 
 #define NULL 0
 
+#define ABS(value) ((value) < 0 ? -(value) : (value))
+
 typedef struct {
     s32 x;
     s32 y;

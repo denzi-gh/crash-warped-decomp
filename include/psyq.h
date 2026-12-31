@@ -36,9 +36,84 @@ typedef struct {
 } DISPENV;
 
 typedef struct {
+    u32 tag;
+    u8 r0;
+    u8 g0;
+    u8 b0;
+    u8 code;
+    s16 x0;
+    s16 y0;
+    s16 x1;
+    s16 y1;
+    s16 x2;
+    s16 y2;
+    s16 x3;
+    s16 y3;
+} POLY_F4;
+
+typedef struct {
+    u32 tag;
+    u8 r0;
+    u8 g0;
+    u8 b0;
+    u8 code;
+    s16 x0;
+    s16 y0;
+    u8 u0;
+    u8 v0;
+    u16 clut;
+    s16 x1;
+    s16 y1;
+    u8 u1;
+    u8 v1;
+    u16 tpage;
+    s16 x2;
+    s16 y2;
+    u8 u2;
+    u8 v2;
+    u16 pad1;
+    s16 x3;
+    s16 y3;
+    u8 u3;
+    u8 v3;
+    u16 pad2;
+} POLY_FT4;
+
+typedef struct {
+    u32 tag;
+    u32 code[2];
+} DR_MODE;
+
+typedef struct {
+    u32 tag;
+    u32 code[5];
+} DR_MOVE;
+
+typedef struct {
+    u32 tag;
+    u32 code[2];
+} DR_STP;
+
+typedef struct {
+    unsigned addr : 24;
+    unsigned len : 8;
+} P_TAG;
+
+#define setlen(primitive, length) (((P_TAG *)(primitive))->len = (length))
+#define setDrawStp(primitive, isOn) \
+    setlen(primitive, 2), (primitive)->code[0] = 0xE6000000 | ((isOn) ? 1 : 0), (primitive)->code[1] = 0
+
+typedef struct {
     s16 m[3][3];
     s32 t[3];
 } MATRIX;
+
+typedef struct {
+    u8 r;
+    u8 g;
+    u8 b;
+    u8 cd;
+} CVECTOR;
 
 typedef struct {
     s16 vx;
@@ -158,12 +233,25 @@ typedef struct {
 #define O_CREAT 0x200
 
 #define RCntCNT2 0xF2000002
+#define RCntMdINTR 0x1000
+
+#define SwCARD 0xF4000001
+#define HwCARD 0xF0000011
+#define EvSpINT 0x0002
+#define EvSpIOE 0x0004
+#define EvSpTIMOUT 0x0100
+#define EvSpNEW 0x2000
+#define EvSpERROR 0x8000
+#define EvMdINTR 0x1000
+#define EvMdNOINTR 0x2000
 
 #define SPU_TRANSFER_PEEK 0
 #define SPU_TRANSFER_WAIT 1
 #define SPU_TRANSFER_BY_DMA 0
 #define SPU_OFF 0
 #define SPU_ON 1
+#define SPU_OFF_ENV_ON 2
+#define SPU_ON_ENV_OFF 3
 
 #define SPU_VOICE_VOLL 0x0001
 #define SPU_VOICE_VOLR 0x0002
@@ -215,12 +303,19 @@ int read(int file, void *buffer, int size);
 int write(int file, const void *buffer, int size);
 int format(const char *path);
 DIRENTRY *nextfile(DIRENTRY *entry);
+int OpenEvent(u32 counter, int specification, int mode, int (*handler)(void));
+int EnableEvent(int event);
 int TestEvent(int event);
 int CloseEvent(int event);
 int DisableEvent(int event);
 int EnterCriticalSection(void);
 void ExitCriticalSection(void);
+int SetRCnt(u32 counter, u16 target, int mode);
+int StartRCnt(u32 counter);
 int StopRCnt(u32 counter);
+void FlushCache(void);
+void InitHeap(void *start, u32 size);
+void ResetCallback(void);
 int StopCallback(void);
 int VSyncCallback(void (*callback)(void));
 int VSync(int mode);
@@ -228,6 +323,11 @@ void _96_init(void);
 void _96_remove(void);
 int LoadExec(const char *path, u32 stack, u32 stackSize);
 
+void InitGeom(void);
+void SetVideoMode(int mode);
+u16 GetTPage(int depth, int blending, int x, int y);
+void SetSemiTrans(void *primitive, int isOn);
+void SetDrawMove(DR_MOVE *move, RECT *rect, int x, int y);
 void AddPrim(void *ordering, void *primitive);
 MATRIX *MulMatrix(MATRIX *first, MATRIX *second);
 MATRIX *ScaleMatrix(MATRIX *matrix, Vector *scale);
@@ -235,9 +335,13 @@ void SetRotMatrix(MATRIX *matrix);
 s32 RotTransPers(SVECTOR *vector, s32 *screen, s32 *depth, s32 *flags);
 void RotTrans(SVECTOR *vector, Vector *result, s32 *flags);
 
+DISPENV *SetDefDispEnv(DISPENV *display, int x, int y, int width, int height);
 DRAWENV *SetDefDrawEnv(DRAWENV *drawing, int x, int y, int width, int height);
 
+void InitCARD(int isShared);
+void StartCARD(void);
 void StopCARD(void);
+void _bu_init(void);
 int _card_info(int channel);
 int _card_load(int channel);
 int _card_clear(int channel);
@@ -247,6 +351,8 @@ void _new_card(void);
 
 int abs(int value);
 CdlLOC *CdIntToPos(int sector, CdlLOC *position);
+int CdInit(void);
+int CdSetDebug(int level);
 int CdControl(u8 command, u8 *parameters, u8 *result);
 int CdControlF(u8 command, u8 *parameters);
 int CdRead(int sectors, u32 *buffer, int mode);
@@ -261,9 +367,12 @@ s32 SpuSetTransferMode(s32 mode);
 void SpuSetCommonAttr(SpuCommonAttr *attributes);
 s32 SpuSetReverb(s32 isOn);
 s32 SpuSetReverbModeParam(SpuReverbAttr *attributes);
+void SpuGetAllKeysStatus(char *status);
 void SpuSetKey(s32 isOn, u32 voices);
 void SpuSetVoiceAttr(SpuVoiceAttr *attributes);
 void SpuGetVoiceAttr(SpuVoiceAttr *attributes);
+
+int PadInfoMode(int port, int kind, int index);
 
 void SsSetTableSize(char *table, s16 seqCount, s16 songCount);
 void SsSetTickMode(s32 mode);
