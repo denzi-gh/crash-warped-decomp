@@ -652,8 +652,10 @@ src/game/80020F04.c: func_80028740: pointer: (Vector *)zone->items[1]
     second item of a zone starts with its origin
 src/game/80020F04.c: func_80028740: pointer: PATH_ITEM(zone, index, 1) -> ((void *)(zone)->items[(index) * ITEMS_PER_PATH + (item) + HEA#9a9fcb46
     every path has three items
-src/game/80028D8C.c: CellRows: union: union { s8 ends[WALL_ROWS][2]; u32 words[WALL_ROWS / 2]; }
-    two rows are cleared at once
+src/game/80028D8C.c: NodeContent: union: union { u32 value; NodeChildren *children; }
+    one register at 0x80028F2C and 0x80028F30, a leaf or the address of its children
+src/game/80028D8C.c: NodeChildren: unknown: struct { u16 nodes[8]; }
+    a node has up to two children along each of the three axes
 src/game/80028D8C.c: EdgeFlags: union: union { s8 edges[12]; s32 words[3]; }
     all edges are cleared as three words
 src/game/80028D8C.c: func_80031CF0: rest: Vector delta
@@ -668,10 +670,8 @@ src/game/80028D8C.c: func_80028ED8: trick: condition: time < best
     all three sides are compared alike
 src/game/80028D8C.c: func_80028ED8: warning: control reaches end of non-void function: }
     no child holds the position
-src/game/80028D8C.c: func_80028ED8: pointer: (u16 *)((u8 *)space + (node & 0xFFFF))
-    a node leads to a list of child nodes
-src/game/80028D8C.c: func_80028ED8: trick: array: s32 isSplit[3]
-    stored at 0x80029470, 0x800294A8, 0x800294E0 and read again in every round
+src/game/80028D8C.c: func_80028ED8: pointer: (NodeChildren *)((u32)space + node)
+    a node is the offset of its children in the space
 src/game/80028D8C.c: func_800296F8: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
     first item of a zone is its header
 src/game/80028D8C.c: func_800296F8: pointer: (ZoneSpace *)neighbor->items[1]
@@ -700,6 +700,8 @@ src/game/80028D8C.c: func_80029E40: pointer: COLLIDER_BOX(collider) -> (COLLIDER
     the kind of a collider decides its layout
 src/game/80028D8C.c: func_80029E40: trick: condition: D_80068E98.colliderCount > 0
     tested at 0x80029FE8 and again for the loop at 0x80029FF0
+src/game/80028D8C.c: func_8002A22C: constant: constant: Vector *position
+    address taken at 0x8002A290, used for the raised point from 0x8002A2D0 on
 src/game/80028D8C.c: func_8002A22C: dead: Area area
     filled at 0x8002A390 to 0x8002A3F0 and never read
 src/game/80028D8C.c: func_8002A22C: pointer: (ZoneSpace *)neighbor->items[1]
@@ -792,6 +794,10 @@ src/game/80028D8C.c: func_8002CEA8: index: position[2]
     x, y and z as an array
 src/game/80028D8C.c: func_8002CEA8: index: position[2]
     x, y and z as an array
+src/game/80028D8C.c: func_8002D0E8: pointer: IS_MODEL(object->animation) -> (((ModelAnimation *)(animation))->kind == ANIMATION_MODEL)
+    the first byte of an animation is its kind
+src/game/80028D8C.c: func_8002D0E8: pointer: IS_MODEL(object->animation) -> (((ModelAnimation *)(animation))->kind == ANIMATION_MODEL)
+    the first byte of an animation is its kind
 src/game/80028D8C.c: func_8002D0E8: warning: `frameBox' might be used uninitialized in this function: FrameBox *frameBox;
     only used together with a frame
 src/game/80028D8C.c: func_8002D0E8: trick: statement: kind = 0
@@ -814,8 +820,10 @@ src/game/80028D8C.c: func_8002D0E8: pointer: AS_TURNED(collider) -> ((TurnedColl
     the kind of a collider decides its layout
 src/game/80028D8C.c: func_8002D0E8: trick: condition: angle == 0
     tested at 0x8002D404, the whole angle at 0x8002D40C
-src/game/80028D8C.c: extendRow: extension: static inline void extendRow(s8 *ends, s32 x) { if (x < -1) { x = -1; } if (x > WALL_ROWS) #94e27782
-    the same limits apply to every end of a line
+src/game/80028D8C.c: func_8002DA74: constant: constant: value = NO_CELLS
+    loaded once at 0x8002DD74, before the pointer and the counter of the loop
+src/game/80028D8C.c: func_8002DA74: pointer: (u32 *)ends
+    two rows are cleared at once
 src/game/80028D8C.c: func_8002DA74: warning: `lastZ' might be used uninitialized in this function: s32 lastZ;
     only read after lastX is set with it
 src/game/80028D8C.c: func_8002DA74: goto: goto nextHeight
@@ -856,18 +864,8 @@ src/game/80028D8C.c: func_8002EDF0: trick: condition: kind == 0
     the game tests it, though the bit above is set
 src/game/80028D8C.c: func_8002F0F8: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
     first item of a zone is its header
-src/game/80028D8C.c: func_8002F0F8: double: *foundX = nextX; *foundZ = farZ
-    each direction tries both sides
-src/game/80028D8C.c: func_8002F0F8: double: *foundX = nextX; *foundZ = nearZ
-    each direction tries both sides
-src/game/80028D8C.c: func_8002F0F8: double: *foundX = nextX; *foundZ = farZ
-    each direction tries both sides
-src/game/80028D8C.c: func_8002F0F8: double: *foundX = nextX; *foundZ = nearZ
-    each direction tries both sides
-src/game/80028D8C.c: func_8002F0F8: double: *foundX = nextX; *foundZ = farZ
-    each direction tries both sides
-src/game/80028D8C.c: func_8002F0F8: double: *foundX = nextX; *foundZ = nearZ
-    each direction tries both sides
+src/game/80028D8C.c: func_8002F678: trick: shorter as (wall >> 16) < 0x8000: !(wall >> 16 & 0x8000)
+    one bit of the wall, like 0x4000 before it
 src/game/80028D8C.c: func_8002FDC4: trick: statement: if (D_80068E98.unk2A8 < 0) { D_80068E98.unk2A8 = 0; }
     tested at 0x8002FE54, though it never happens
 src/game/80028D8C.c: func_8002FF3C: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
@@ -876,10 +874,20 @@ src/game/80028D8C.c: func_8002FF3C: trick: statement: if (D_80068E98.unk2A8 < 0)
     tested at 0x800301A4, though it never happens
 src/game/80028D8C.c: func_800302AC: trick: statement: if (D_80068E98.unk2A8 < 0) { D_80068E98.unk2A8 = 0; }
     tested at 0x80030360, though it never happens
+src/game/80028D8C.c: func_80030388: pointer: (PathItem *)zone->items[state->pathIndex * 3 + ((ZoneHeader *)zone->items[0])->pathIndex]
+    the header knows where the paths begin
 src/game/80028D8C.c: func_80030388: pointer: (Entry *)-1
     compared with -1 in place of a zone
 src/game/80028D8C.c: func_80030388: pointer: (ZoneHeader *)zone->items[0]
     first item of a zone is its header
+src/game/80028D8C.c: func_80030388: trick: cast: CLEAR_FLAG(D_8006B688, SPAWN_GONE(ID(D_80068E98.unk174))) -> ((flags)[(number) / 32] #ef4f3502
+    spawn numbers have no sign, 0x80030504 and 0x80030528
+src/game/80028D8C.c: func_80030388: trick: operation: CLEAR_FLAG(D_8006B688, SPAWN_GONE(ID(D_80068E98.unk174))) -> ((flags)[(number) /#c5b95256
+    an object has 32 flags in the row
+src/game/80028D8C.c: func_80030388: trick: cast: SET_FLAG(D_8006B688, SPAWN_UNK3(ID(D_80068E98.unk174))) -> ((flags)[(number) / 32] |=#e49f36ff
+    spawn numbers have no sign, 0x80030504 and 0x80030528
+src/game/80028D8C.c: func_80030388: trick: operation: CLEAR_FLAG(D_8006B688, SPAWN_USED(i)) -> ((flags)[(number) / 32] &= ~(1 << (numb#0d8b0649
+    an object has 32 flags in the row
 src/game/80028D8C.c: func_80030AD8: goto: goto nextFace
     a face is done after its second point
 src/game/80028D8C.c: func_80030AD8: trick: operation: (i - 1) & 3
@@ -916,6 +924,8 @@ src/game/80028D8C.c: func_800322D0: pointer: (VolumeDescriptor *)buffer
     the first sector describes the disc
 src/game/80028D8C.c: func_800322D0: goto: goto failed
     one end for each failed read
+src/game/80028D8C.c: func_800322D0: trick: statement: i = 0
+    plain loop over the four folders
 src/game/80028D8C.c: func_800322D0: index: buffer + SECTOR_SIZE
     end of the sector in memory
 src/game/80028D8C.c: func_800322D0: goto: goto failed
@@ -924,13 +934,13 @@ src/game/80028D8C.c: func_800322D0: index: buffer + SECTOR_SIZE
     end of the sector in memory
 src/game/80028D8C.c: func_800322D0: pointer: (FileRecord *)((u8 *)file + file->length)
     records have different lengths
-src/game/80028D8C.c: func_800322D0: pointer: (PathRecord *)((u8 *)folder + (folder->nameLength + (folder->nameLength & 1) + 8))
+src/game/80028D8C.c: func_800322D0: pointer: (PathRecord *)((u8 *)folder + (folder->nameLength + 8 + (folder->nameLength & 1)))
     records of ISO 9660 follow without a gap, at even addresses
 src/game/80028D8C.c: interpolate: extension: static inline s32 interpolate(s32 from, s32 to, s32 fraction) { return ((((to - from) * fra#02134e2b
     all types are mixed by the same formula
 src/game/80028D8C.c: func_80032710: warning: `valueCount' might be used uninitialized in this function: s32 valueCount;
     set either here or from the list of counts
-src/game/80028D8C.c: func_80032710: goto: goto next
+src/game/80028D8C.c: func_80032710: goto: goto nextBlock
     the id is not in this block
 src/game/80028D8C.c: func_80032710: pointer: (u16 *)((u8 *)table + property->offset)
     offsets count from the start of the table
