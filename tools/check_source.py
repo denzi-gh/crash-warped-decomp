@@ -156,11 +156,15 @@ def in_tree(tree, compiler):
 
 def without_node(tree):
     """The modern compiler loses some types."""
-    kinds = {node.kind for node in tree.root.walk()}
+    allowed = {node for node in tree.root.walk() if c_rules.is_for_coprocessor(tree, node)}
+    kinds = {node.kind for node in tree.root.walk() if node not in allowed}
+    text = tree.text
+    for start, end in (place for node in allowed for place in c_rules.around_operands(node)):
+        text = text[:start] + re.sub(r"[^\n]", " ", text[start:end]) + text[end:]
     for rule, words, nodes in HIDDEN:
-        found = re.search(words, tree.text, re.S)
+        found = re.search(words, text, re.S)
         if found and kinds.isdisjoint(nodes):
-            file, number = tree.places[tree.text.count("\n", 0, found.end())]
+            file, number = tree.places[text.count("\n", 0, found.end())]
             line = tree.files[file].split("\n")[number - 1]
             yield Finding(file.as_posix(), number, 0, "-", rule, shortened(f"in a type: {line}"))
 

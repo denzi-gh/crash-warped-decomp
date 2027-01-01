@@ -69,6 +69,19 @@ A shorter calculation is found by trying one hundred sets of numbers. The modern
 | `conflict` | variable, function, type, macro or enum with another meaning in another file, two names for one address |
 | `syntax` | anything that cannot be read, control characters, lines with `#` that the preprocessor leaves for the compiler, arrays with a variable size |
 
+Only the macros of `include/gte.h` for the geometry coprocessor may contain `asm`, two of Sony and 13 of this project with
+one instruction each, see [assembly.md](assembly.md#macros-for-the-geometry-coprocessor):
+
+| Condition | Otherwise |
+| --- | --- |
+| it stands in `func_80019180` or `func_800192F8` | `assembly` |
+| it comes from a macro that `include/gte.h` defines | `assembly` |
+| name and text of the macro are in the lists `SONY` and `OWN` of `tools/c_rules.py`, its only parameter stands in the brackets | `assembly` |
+| the text between the operands is the text of the macro, no other macro changes it | `assembly` |
+| no operand has an effect of its own, such as `count++` or a call | `assembly` at the operand |
+
+Outside of functions they are `syntax`.
+
 ## Questionable
 
 | Kind | Rules |
@@ -129,6 +142,7 @@ Every rule applies after macros are replaced.
 | order of statements, declarations and operands | every order is natural |
 | types that are wider or narrower than needed | nobody knows the original type |
 | one struct or array instead of several variables | looks like real data |
+| a variable that only a macro of `include/gte.h` writes, such as `s32 kept; get_flags(kept);` | its instruction has to be in the game |
 | parameters that nobody uses | some originals have them |
 | functions that do nothing, if they are called | could be left from debugging |
 | three or more statements or numbers that cancel each other | too many combinations |
@@ -152,5 +166,6 @@ Every rule applies after macros are replaced.
 | Test | Result |
 | --- | --- |
 | about 600 planted findings on 550 lines in `tests/source` | each is found in its line, nothing else is reported |
+| 10 tests with the macros of the coprocessor | the macros are allowed, each planted way around a condition is found, and a test fails without the condition |
 | about 80 natural functions in `natural.c` | nothing forbidden |
 | 42 functions of the compiler proof | nothing forbidden, 8 of 38 files need reasons |

@@ -2,6 +2,7 @@
 import re
 from dataclasses import dataclass, replace
 from itertools import takewhile
+from pathlib import Path
 
 from c_tree import bare, code_of, outermost, squeezed
 from c_variables import STEPS, is_assignment, is_statement, is_void_cast, part_of, target_of, variables_at
@@ -75,6 +76,27 @@ UNKNOWN_NAMES = re.compile(
 LOOPS = ("WhileStmt", "DoStmt", "ForStmt")
 CONDITIONS = {"IfStmt": 0, "SwitchStmt": 0, "WhileStmt": 0, "ConditionalOperator": 0, "DoStmt": 1, "ForStmt": 2}
 ASSEMBLY = ("GCCAsmStmt", "FileScopeAsmDecl", "AsmLabelAttr", "SectionAttr")  # the compiler copies their text
+COPROCESSOR = Path("include/gte.h")
+USERS = "func_80019180", "func_800192F8"
+SONY = {
+    "gte_rtps": '"nop; nop; cop2 0x0180001"',
+    "gte_rtpt": '"nop; nop; cop2 0x0280030"',
+}
+OWN = {  # one instruction each
+    "set_xy0": '"mtc2 %0, $0" : : "r"()',
+    "set_z0": '"mtc2 %0, $1" : : "r"()',
+    "set_xy1": '"mtc2 %0, $2" : : "r"()',
+    "set_z1": '"mtc2 %0, $3" : : "r"()',
+    "set_xy2": '"mtc2 %0, $4" : : "r"()',
+    "set_z2": '"mtc2 %0, $5" : : "r"()',
+    "get_flags": '"cfc2 %0, $31" : "=r"()',
+    "get_sz1": '"mfc2 %0, $17" : "=r"()',
+    "get_sz2": '"mfc2 %0, $18" : "=r"()',
+    "get_sz3": '"mfc2 %0, $19" : "=r"()',
+    "store_sxy0": '"swc2 $12, %0" : "=m"()',
+    "store_sxy1": '"swc2 $13, %0" : "=m"()',
+    "store_sxy2": '"swc2 $14, %0" : "=m"()',
+}
 EXTENSIONS = ("StmtExpr", "AddrLabelExpr", "IndirectGotoStmt", "BinaryConditionalOperator", "CompoundLiteralExpr")
 DOUBLED = 2  # before the same end
 LABELS = ("CaseStmt", "DefaultStmt", "LabelStmt")
@@ -139,7 +161,30 @@ def is_argument(node, macro):
 
 def assembly(tree, node):
     if node.kind in ASSEMBLY:
-        yield "assembly", node
+        if is_for_coprocessor(tree, node):
+            operands = (part for part in node.children if any(does_something(inner) for inner in part.walk()))
+            yield from (("assembly", operand) for operand in operands)
+        else:
+            yield "assembly", node
+
+
+def is_for_coprocessor(tree, node):
+    """Exactly a macro of the lists."""
+    macro = node.macro
+    if not macro or macro.file != COPROCESSOR or outermost(node).name not in USERS:
+        return False
+    text = (SONY | OWN).get(macro.name)
+    around = "".join(tree.text[start:end] for start, end in around_operands(node))
+    parameter = re.match(r"\((\w*)\)", macro.text)
+    if not parameter or bool(parameter[1]) != bool(node.children):
+        return False
+    body = re.sub(rf"\b{parameter[1]}\b", "", macro.body, count=1)
+    return text and squeezed(around) == squeezed(body) == squeezed(f"__asm__ volatile({text})")
+
+
+def around_operands(node):
+    ends = [node.start, *(operand.end for operand in node.children)]
+    return zip(ends, [*(operand.start for operand in node.children), node.end])
 
 
 def extensions(tree, node):
