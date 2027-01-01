@@ -183,8 +183,9 @@ void func_8001166C(s32 levelNumber) {
             && D_80065C90.unk144;
         if (isSceneryDrawn) {
             SetRotMatrix(&D_80065C90.unk020);
-            for (element = D_80065C90.unk020.m[0], i = 0; i < 9; i++) {
-                *element++ &= ~3;
+            for (i = 0; i < 9; i++) {
+                element = &D_80065C90.unk020.m[0][i];
+                *element &= ~3;
             }
             header = (ZoneHeader *)D_80065C90.zone->items[0];
             scratch = SCENERY_PLACE;
@@ -198,10 +199,10 @@ void func_8001166C(s32 levelNumber) {
                 *scratch++ = (u32)scenery->unk24;
                 *scratch++ = (u32)scenery->textures;
             }
-            if (D_80065C90.unk1A20.unk028 != D_80041550) {
+            if (UNK1A20->unk028 != D_80041550) {
                 CLEAR_ORDERING();
             }
-            func_80040ED8(D_80060AA4, D_80061A78.current, &D_80065C90.unk1A20, D_80068E98.unk19C);
+            func_80040ED8(D_80060AA4, D_80061A78.current, UNK1A20, D_80068E98.unk19C);
             D_80061A78.current->unk000C = 1;
         } else {
             SetRotMatrix(&D_80065C90.unk020);
@@ -211,23 +212,23 @@ void func_8001166C(s32 levelNumber) {
             }
         }
         if (D_80068E98.unk084 & 0x20000001) {
-            if (D_80065C90.unk1A20.unk088 && D_80065C90.unk1A20.unk378 & 0x10) {
-                func_80043050(D_80065C90.unk1A20.unk088, D_80061A78.current, &D_80065C90.unk1A20);
+            if (UNK1A20->unk088 && UNK1A20->unk378 & 0x10) {
+                func_80043050(UNK1A20->unk088, D_80061A78.current, UNK1A20);
             }
-            if (D_80065C90.unk1A20.unk098 && D_80065C90.unk1A20.unk378 & 0x400000) {
-                func_80043310(D_80065C90.unk1A20.unk098, D_80061A78.current, &D_80065C90.unk1A20);
+            if (UNK1A20->unk098 && UNK1A20->unk378 & 0x400000) {
+                func_80043310(UNK1A20->unk098, D_80061A78.current, UNK1A20);
             }
-            if (D_80065C90.unk1A20.unk378 & 0x1000000) {
-                func_80043FFC(D_80068E98.unk19C, D_80061A78.current, &D_80065C90.unk1A20);
+            if (UNK1A20->unk378 & 0x1000000) {
+                func_80043FFC(D_80068E98.unk19C, D_80061A78.current, UNK1A20);
                 if (D_80061030.unk014->levelNumber != 14 && D_80061030.unk014->levelNumber != 28) {
-                    func_800452A0(D_80068E98.unk19C, D_80061A78.current, &D_80065C90.unk1A20);
+                    func_800452A0(D_80068E98.unk19C, D_80061A78.current, UNK1A20);
                     if (D_80060A90->stateFlags >> 28 == 10) {
-                        func_8005D370(D_80068E98.unk19C, D_80061A78.current, &D_80065C90.unk1A20);
+                        func_8005D370(D_80068E98.unk19C, D_80061A78.current, UNK1A20);
                     }
                 }
             }
-            if (D_80065C90.unk1A20.unk378 & 0x10000000) {
-                func_800435DC(D_80061A78.current, &D_80065C90.unk1A20);
+            if (UNK1A20->unk378 & 0x10000000) {
+                func_800435DC(D_80061A78.current, UNK1A20);
             }
         }
         if (!(D_80068E98.unk084 & 0x40000000)) {
@@ -237,7 +238,7 @@ void func_8001166C(s32 levelNumber) {
         for (source = SAVED_PLACE, target = saved, i = 0; i < SAVED_WORDS; i++) {
             *target++ = *source++;
         }
-        func_8003F3AC((ModelRequest *)D_80061A78.current->chunks, D_80061A78.current, &D_80065C90.unk1A20);
+        func_8003F3AC((ModelRequest *)D_80061A78.current->chunks, D_80061A78.current, UNK1A20);
         if (D_80068E98.unk364 == -1) {
             if (D_80068E98.unk22C) {
                 func_8001CD80(D_80068E98.unk22C, D_80068E98.unk22C->parent, D_80060A98, 0);

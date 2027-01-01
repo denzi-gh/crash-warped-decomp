@@ -98,12 +98,14 @@ s32 func_800123F4(Entry *entry, s32 index) {
     return size;
 }
 
-u8 *func_8001242C(DiscFile *file, u8 *buffer, s32 fromDisc, s32 unused) {
+u8 *func_8001242C(void *source, u8 *buffer, s32 fromDisc, s32 unused) {
+    DiscFile *file;
     u8 result[8];
     CdlLOC position;
     s32 size;
 
     if (D_800608A4 && fromDisc == 1) {
+        file = source;
         size = 0;
         if (buffer == NULL) {
             size = (file->size + SECTOR_SIZE - 1) / SECTOR_SIZE * SECTOR_SIZE;
@@ -307,6 +309,7 @@ void func_80012CBC(s32 number) {
     s32 bestNumber;
     s32 pageNumber;
     s32 i;
+    Page *request;
     Page *page;
 
     if (D_80061030.waitingCount == 0) {
@@ -314,10 +317,10 @@ void func_80012CBC(s32 number) {
     }
     if (D_80061030.unkA2C == NULL) {
         best = -1;
-        page = D_80061030.requests;
-        for (i = 0; i < D_80061030.requestCount; i++, page++) {
-            if (page->state == STATE_WAITING) {
-                pageNumber = page->number;
+        for (i = 0; i < D_80061030.requestCount; i++) {
+            request = &D_80061030.requests[i];
+            if (request->state == STATE_WAITING) {
+                pageNumber = request->number;
                 if ((number == -1 && (best == -1 || pageNumber < bestNumber)) || pageNumber == number) {
                     bestNumber = pageNumber;
                     best = i;
@@ -478,10 +481,10 @@ Page *func_800131CC(Page *page) {
 }
 
 void func_800132F8(Page *page, s32 number) {
-    PageHeader *header;
     Page *first;
     Page *sound;
     s32 result;
+    s32 kind;
     s32 wantedIndex;
     s32 index;
     u32 i;
@@ -562,12 +565,12 @@ again:
         if (!SpuIsTransferCompleted(SPU_TRANSFER_PEEK)) {
             break;
         }
-        header = (PageHeader *)page->data;
+        kind = ((PageHeader *)page->data)->kind;
         wantedIndex = -1;
-        if (header->kind == CONTENT_SOUND_4) {
-            wantedIndex = ((SoundHeader *)header->entries[0]->items[0])->unk00;
+        if (kind == CONTENT_SOUND_4) {
+            wantedIndex = ((SoundHeader *)((PageHeader *)page->data)->entries[0]->items[0])->unk00;
         }
-        index = func_80013B8C(header->kind, wantedIndex);
+        index = func_80013B8C(kind, wantedIndex);
         if (index == NO_FREE_PAGE) {
             if (((PageHeader *)page->data)->kind == CONTENT_SOUND_5) {
                 break;
@@ -586,21 +589,22 @@ again:
         sound->users = 0;
         sound->temporaryUsers = 0;
         SpuSetTransferStartAddr(sound->unk1C);
-        header = (PageHeader *)page->data;
-        switch (header->kind) {
+        switch (((PageHeader *)page->data)->kind) {
         case CONTENT_SOUND_4:
-            func_800518D4(header->entries[0]->items[1], ((SoundHeader *)header->entries[0]->items[0])->size);
+            func_800518D4(((PageHeader *)page->data)->entries[0]->items[1],
+                ((SoundHeader *)((PageHeader *)page->data)->entries[0]->items[0])->size);
             break;
         case CONTENT_SOUND_5:
-            for (i = 0; i < header->entryCount; i++) {
-                if (header->entries[i]->name == page->name) {
-                    func_800518D4(((PageHeader *)page->data)->entries[i]->items[0], func_800123F4(header->entries[i], 0));
+            for (i = 0; i < ((PageHeader *)page->data)->entryCount; i++) {
+                if (((PageHeader *)page->data)->entries[i]->name == page->name) {
+                    func_800518D4(((PageHeader *)page->data)->entries[i]->items[0],
+                        func_800123F4(((PageHeader *)page->data)->entries[i], 0));
                     break;
                 }
             }
             break;
         case CONTENT_SOUND_3:
-            func_800518D4((u8 *)header, PAGE_SIZE);
+            func_800518D4(page->data, PAGE_SIZE);
             break;
         }
     case STATE_SOUND_SENDING:
@@ -1162,12 +1166,9 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
     s32 count;
     s32 pageSize;
     s32 instrumentSize;
-    s32 position;
-    s32 clut;
     s32 column;
     s32 row;
     s32 i;
-    s32 number = levelNumber;
 
     if (level->unk000 != 0) {
         return (s32)SUCCESS;
@@ -1183,11 +1184,11 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
     level->unkA38 = 0;
     level->unkA40 = 1;
     func_80016234(levelNumber);
-    strcpy(name, func_80012288(0, number));
+    strcpy(name, func_80012288(0, levelNumber));
     if (D_800608A4) {
-        level->file = (LevelFile *)func_8001242C(&D_8006C4D8[number], NULL, 1, 0);
+        level->file = (LevelFile *)func_8001242C(&D_8006C4D8[levelNumber], NULL, 1, 0);
     } else {
-        level->file = (LevelFile *)func_8001242C((DiscFile *)name, NULL, 0, 0);
+        level->file = (LevelFile *)func_8001242C(name, NULL, 0, 0);
     }
     level->unk010 = level->file->unk408;
     level->buckets = level->file->buckets;
@@ -1198,9 +1199,9 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
     for (i = BUCKET_COUNT - 1; i >= 0; i--) {
         level->buckets[i] = &level->places[(s32)level->buckets[i]];
     }
-    strcpy(name, func_80012288(1, number));
+    strcpy(name, func_80012288(1, levelNumber));
     if (D_800608A4) {
-        D_80061030.sector = D_8006C4D8[number].pagesSector;
+        D_80061030.sector = D_8006C4D8[levelNumber].pagesSector;
     }
     level->pagesByNumber = malloc(level->file->pageCount * sizeof(Page *));
     for (i = 0; i < level->file->pageCount; i++) {
@@ -1235,17 +1236,13 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
         level->requests[i].data = NULL;
         level->requests[i].users = 0;
     }
-    printf("%d p l%c\n", allocated, func_80012224(number));
+    printf("%d p l%c\n", allocated, func_80012224(levelNumber));
     for (i = 0; i < TEXTURE_PAGE_COUNT; i++) {
         D_80060D70[i].kind = PAGE_TEXTURE;
         column = i % TEXTURE_ROW_PAGES;
         row = i / TEXTURE_ROW_PAGES;
-        position = column << 2;
-        if (i >= 8) {
-            position |= 0x10;
-        }
-        clut = column << 8 | row << 17;
-        D_80060D70[i].unk1C = (row & 1 ? clut | 0x80 : clut) | position | 0x80000002;
+        D_80060D70[i].unk1C = column << 2 | (i >= 8 ? 0x10 : 0) | (row & 1 ? 0x80 : 0) | (column << 8 | row << 17)
+            | 0x80000002;
         if (i < 8) {
             D_80060D70[i].state = STATE_UNAVAILABLE;
         } else if (IS_LOADED(&D_80060D70[i])) {

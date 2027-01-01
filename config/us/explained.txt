@@ -120,12 +120,30 @@ src/game/8001235C.c: func_800132F8: goto: goto again
     the new state is handled at once
 src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
     each page begins with its header
-src/game/8001235C.c: func_800132F8: pointer: (SoundHeader *)header->entries[0]->items[0]
+src/game/8001235C.c: func_800132F8: pointer: (SoundHeader *)((PageHeader *)page->data)->entries[0]->items[0]
     the first item is the sound header
 src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
     each page begins with its header
-src/game/8001235C.c: func_800132F8: pointer: (SoundHeader *)header->entries[0]->items[0]
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: casts: func_800518D4(((PageHeader *)page->data)->entries[0]->items[1], ((SoundHeader *)((PageHeade#5ce072f0
+    page and first item each begin with a header
+src/game/8001235C.c: func_800132F8: pointer: (SoundHeader *)((PageHeader *)page->data)->entries[0]->items[0]
     the first item is the sound header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
+src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
+    each page begins with its header
 src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
     each page begins with its header
 src/game/8001235C.c: func_800132F8: pointer: (PageHeader *)page->data
@@ -148,8 +166,6 @@ src/game/8001235C.c: func_80014BC8: pointer: (LevelFileEnd *)&level->file->place
     level data follows the last place
 src/game/8001235C.c: func_80014BC8: pointer: (Entry *)D_80060D70[i].unk1C
     a loaded texture stands for its entry
-src/game/8001235C.c: func_80014BC8: copy: copy: s32 number = levelNumber
-    second register for the number at 80014BFC
 src/game/8001235C.c: func_80014BC8: trick: statement: pageSize = PAGE_SIZE
     each level sets both values
 src/game/8001235C.c: func_80014BC8: trick: statement: pageSize = PAGE_SIZE
