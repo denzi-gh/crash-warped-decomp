@@ -23,9 +23,9 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 }
 </style>
 <rect width="560" height="432" class="page"/>
-<rect x="0.00" y="0" width="292.88" height="8" class="matching"/>
-<rect x="292.88" y="0" width="254.61" height="8" class="partial"/>
-<rect x="547.49" y="0" width="12.51" height="8" class="open"/>
+<rect x="0.00" y="0" width="430.85" height="8" class="matching"/>
+<rect x="430.85" y="0" width="120.39" height="8" class="partial"/>
+<rect x="551.23" y="0" width="8.77" height="8" class="open"/>
 <text x="0" y="36" class="quiet" text-anchor="start">functions</text>
 <text x="300" y="36" class="quiet" text-anchor="end"><tspan class="matching">■</tspan> matching</text>
 <text x="380" y="36" class="quiet" text-anchor="end"><tspan class="partial">■</tspan> partial</text>
@@ -33,15 +33,15 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 <text x="560" y="36" class="quiet" text-anchor="end">matching bytes</text>
 <path d="M0 46.5H560" class="line"/>
 <text x="0" y="68" class="" text-anchor="start">Game code</text>
-<text x="300" y="68" class="" text-anchor="end">328</text>
-<text x="380" y="68" class="" text-anchor="end">72</text>
-<text x="450" y="68" class="" text-anchor="end">2</text>
-<text x="560" y="68" class="" text-anchor="end">52.63%</text>
+<text x="300" y="68" class="" text-anchor="end">369</text>
+<text x="380" y="68" class="" text-anchor="end">33</text>
+<text x="450" y="68" class="" text-anchor="end">0</text>
+<text x="560" y="68" class="" text-anchor="end">76.26%</text>
 <text x="0" y="92" class="" text-anchor="start">WARPSCUS.BIN</text>
-<text x="300" y="92" class="" text-anchor="end">67</text>
-<text x="380" y="92" class="" text-anchor="end">10</text>
+<text x="300" y="92" class="" text-anchor="end">77</text>
+<text x="380" y="92" class="" text-anchor="end">0</text>
 <text x="450" y="92" class="" text-anchor="end">0</text>
-<text x="560" y="92" class="" text-anchor="end">58.80%</text>
+<text x="560" y="92" class="" text-anchor="end">100.00%</text>
 <text x="0" y="116" class="" text-anchor="start">Assembly without proof</text>
 <text x="300" y="116" class="" text-anchor="end">0</text>
 <text x="380" y="116" class="" text-anchor="end">0</text>
@@ -49,36 +49,36 @@ text { fill: #1f2328; font-variant-numeric: tabular-nums }
 <text x="560" y="116" class="" text-anchor="end">0.00%</text>
 <path d="M0 128.5H560" class="line"/>
 <text x="0" y="150" class="bold" text-anchor="start">Total</text>
-<text x="300" y="150" class="bold" text-anchor="end">395</text>
-<text x="380" y="150" class="bold" text-anchor="end">82</text>
-<text x="450" y="150" class="bold" text-anchor="end">29</text>
-<text x="560" y="150" class="bold" text-anchor="end">52.29%</text>
+<text x="300" y="150" class="bold" text-anchor="end">446</text>
+<text x="380" y="150" class="bold" text-anchor="end">33</text>
+<text x="450" y="150" class="bold" text-anchor="end">27</text>
+<text x="560" y="150" class="bold" text-anchor="end">76.93%</text>
 <text x="0" y="186" class="quiet" text-anchor="start">Not included: 72 functions of original assembly, 409 of Sony's libraries</text>
-<rect x="0.00" y="216" width="97.65" height="8" class="matching"/>
-<rect x="97.65" y="216" width="0.00" height="8" class="partial"/>
-<rect x="97.65" y="216" width="462.35" height="8" class="open"/>
+<rect x="0.00" y="216" width="134.73" height="8" class="matching"/>
+<rect x="134.73" y="216" width="0.00" height="8" class="partial"/>
+<rect x="134.73" y="216" width="425.27" height="8" class="open"/>
 <text x="0" y="252" class="quiet" text-anchor="start">data in bytes</text>
 <text x="300" y="252" class="quiet" text-anchor="end"><tspan class="matching">■</tspan> matching</text>
 <text x="450" y="252" class="quiet" text-anchor="end"><tspan class="open">■</tspan> open</text>
 <text x="560" y="252" class="quiet" text-anchor="end">matching bytes</text>
 <path d="M0 262.5H560" class="line"/>
 <text x="0" y="284" class="" text-anchor="start">Game code</text>
-<text x="300" y="284" class="" text-anchor="end">1,368</text>
-<text x="450" y="284" class="" text-anchor="end">4,972</text>
-<text x="560" y="284" class="" text-anchor="end">21.57%</text>
+<text x="300" y="284" class="" text-anchor="end">1,869</text>
+<text x="450" y="284" class="" text-anchor="end">4,471</text>
+<text x="560" y="284" class="" text-anchor="end">29.47%</text>
 <text x="0" y="308" class="" text-anchor="start">WARPSCUS.BIN</text>
-<text x="300" y="308" class="" text-anchor="end">158</text>
-<text x="450" y="308" class="" text-anchor="end">80</text>
-<text x="560" y="308" class="" text-anchor="end">66.38%</text>
+<text x="300" y="308" class="" text-anchor="end">238</text>
+<text x="450" y="308" class="" text-anchor="end">0</text>
+<text x="560" y="308" class="" text-anchor="end">100.00%</text>
 <text x="0" y="332" class="" text-anchor="start">Only used by assembly</text>
 <text x="300" y="332" class="" text-anchor="end">4</text>
 <text x="450" y="332" class="" text-anchor="end">2,192</text>
 <text x="560" y="332" class="" text-anchor="end">0.18%</text>
 <path d="M0 344.5H560" class="line"/>
 <text x="0" y="366" class="bold" text-anchor="start">Total</text>
-<text x="300" y="366" class="bold" text-anchor="end">1,530</text>
-<text x="450" y="366" class="bold" text-anchor="end">7,244</text>
-<text x="560" y="366" class="bold" text-anchor="end">17.43%</text>
+<text x="300" y="366" class="bold" text-anchor="end">2,111</text>
+<text x="450" y="366" class="bold" text-anchor="end">6,663</text>
+<text x="560" y="366" class="bold" text-anchor="end">24.05%</text>
 <text x="0" y="402" class="quiet" text-anchor="start">Not included: 13,008 bytes of Sony's libraries</text>
-<text x="0" y="422" class="quiet" text-anchor="start">main 265f49c, 31 December 2026</text>
+<text x="0" y="422" class="quiet" text-anchor="start">main 536256d, 1 January 2027</text>
 </svg>
