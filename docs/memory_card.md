@@ -47,6 +47,7 @@ The numbers returned by func_80070F50 and func_80071074. func_80017AE8 opens the
 | --- | --- |
 | `Record.time` | func_80071E14 joins the three bytes to a number and keeps the three smallest |
 | `Record.name` | compared letter by letter, the rest of a record |
+| `LevelRecords` | array of four: func_80071E14 calculates the address of a record from its number, sorts the first three and copies the last one |
 | `SaveGame.checksum` | sum of all words of the four saves, func_80071C5C |
 | `SaveGame.version` | has to be 6, func_80071BD0 |
 | `SaveGame.isEmpty` | 1 in new saves with the name `EMPTY`, 0 after saving |
@@ -73,16 +74,6 @@ Entries of the kind `VIDO` hold a video. D_800721F0 is the memory for up to four
 | 2 | `PACKING_RUNS` | run lengths, func_8006F7E0 |
 | 3 | `PACKING_WINDOW` | copies from the last 4096 bytes, func_8006F8A8 |
 
-## Unfinished functions
-
-| Function | Known gap in the C code |
-| --- | --- |
-| func_800708C0 | order of the first loads, what the loop around the frames counts is open, it runs once |
-| func_8006F64C | two error returns are assumed, the original has one (0x8006F768); start of one pointer |
-| func_8006FFF0 | place of one address, few registers |
-| func_8007060C | the length of the title is compared from a register |
-| func_80071E14 | order of one addition |
-
 ## Finds
 
 | Where | What | Proven |
@@ -90,4 +81,5 @@ Entries of the kind `VIDO` hold a video. D_800721F0 is the memory for up to four
 | 0x8006EAAC | `BESCES-00000DONGLE`: a file with this name and icon kind 3 sets D_80069074 to 42 | yes, the purpose is assumed: a card for developers |
 | 0x8006EB10 | `cdrom:\DRAGON\SPYRO.EXE;1`, started by func_80072194: the Spyro demo on the disc | yes |
 | func_80070E80 | reads the timer before and after `format`, but nothing uses the two numbers | yes, the purpose is assumed: measuring the time for tests |
+| func_800708C0 | the loop around the writing of the frames runs once (counter 0x80070DA0, 0x80070E18) | yes, what it counted is open |
 | func_80071C54 | empty, called with a key before writing and after reading | yes, the purpose is assumed: encryption that was taken out |

@@ -390,7 +390,8 @@ void func_8006F118(u8 *source, u8 *mask, u8 *destination, s32 count, s32 inColum
         return;
     }
     if (inColumns) {
-        width = (width >> 3) - 1;
+        width >>= 3;
+        width--;
         for (y = height - 1; y >= 0; y--) {
             column = mask++;
             for (x = width; x >= 0; x--) {
@@ -503,10 +504,6 @@ Video *func_8006F3C4(s32 width, s32 height, s32 depth, s32 isFullScreen) {
         stride = width >> 1;
         paletteSize = 16 * sizeof(u16);
         break;
-    default:
-        stride = width;
-        paletteSize = VIDEO_COLORS * sizeof(u16);
-        break;
     case 16:
         stride = width * 2;
         paletteSize = 0;
@@ -515,24 +512,31 @@ Video *func_8006F3C4(s32 width, s32 height, s32 depth, s32 isFullScreen) {
         stride = width * 3;
         paletteSize = 0;
         break;
+    default:
+        stride = width;
+        paletteSize = VIDEO_COLORS * sizeof(u16);
+        break;
     }
     imageSize = height * stride;
     video = D_800721F0.videos;
-    for (i = 0; ; i++, video++) {
+    i = 0;
+    while (1) {
         if (i >= D_800721F0.count) {
-            return NULL;
+            goto full;
         }
         if (!video->isUsed) {
             break;
         }
+        i++;
+        video++;
     }
     size = ALIGN(imageSize) + ALIGN(paletteSize);
     if (size > D_800721F0.freeSize) {
-        return NULL;
+        goto full;
     }
     video->isUsed = 1;
-    video->size = size;
     video->image = D_800721F0.free;
+    video->size = size;
     video->palette = (u16 *)(video->image + ALIGN(imageSize));
     D_800721F0.free += size;
     D_800721F0.freeSize -= size;
@@ -548,6 +552,8 @@ Video *func_8006F3C4(s32 width, s32 height, s32 depth, s32 isFullScreen) {
     video->imageSize = imageSize;
     video->paletteSize = paletteSize;
     return video;
+full:
+    return NULL;
 }
 
 void func_8006F514(Video *video) {
@@ -584,7 +590,7 @@ void func_8006F59C(Video *video) {
 }
 
 s32 func_8006F64C(void) {
-    Video *videos;
+    Video *video;
     VideoBuffers *buffers;
     u8 *memory;
     s32 i;
@@ -597,38 +603,39 @@ s32 func_8006F64C(void) {
     D_800721F0.current = NULL;
     if (D_80060ABC == 2 || D_80060ABC == 60) {
         D_800721F0.count = VIDEO_COUNT;
-        videos = malloc(VIDEO_COUNT * sizeof(Video));
-        D_800721F0.videos = videos;
-        if (videos != NULL) {
-            for (i = 0; i < D_800721F0.count; i++) {
-                videos[i].isUsed = 0;
-                videos[i].isClosed = 0;
-            }
-            size = D_800721F0.count * VIDEO_SIZE + sizeof(VideoBuffers) + VIDEO_ALIGNMENT;
-            memory = malloc(size);
-            D_800721F0.memory = memory;
-            if (memory != NULL) {
-                offset = (u32)memory & (VIDEO_ALIGNMENT - 1);
-                if (offset != 0) {
-                    offset = VIDEO_ALIGNMENT - offset;
-                }
-                D_800721F0.free = memory + offset;
-                D_800721F0.freeSize = size - offset;
-                buffers = (VideoBuffers *)D_800721F0.free;
-                D_800721F0.window = buffers->window;
-                D_800721F0.pixels = buffers->pixels;
-                D_800721F0.mask = buffers->mask;
-                D_800721F0.converted = buffers->converted;
-                D_800721F0.free += sizeof(VideoBuffers);
-                D_800721F0.freeSize -= sizeof(VideoBuffers);
-            } else {
-                return NO_MEMORY;
-            }
-        } else {
-            return NO_MEMORY;
+        video = malloc(VIDEO_COUNT * sizeof(Video));
+        D_800721F0.videos = video;
+        if (video == NULL) {
+            goto noMemory;
         }
+        for (i = 0; i < D_800721F0.count; i++) {
+            video->isUsed = 0;
+            video->isClosed = 0;
+            video++;
+        }
+        size = D_800721F0.count * VIDEO_SIZE + sizeof(VideoBuffers) + VIDEO_ALIGNMENT;
+        memory = malloc(size);
+        D_800721F0.memory = memory;
+        if (memory == NULL) {
+            goto noMemory;
+        }
+        offset = (u32)memory & (VIDEO_ALIGNMENT - 1);
+        if (offset != 0) {
+            offset = VIDEO_ALIGNMENT - offset;
+        }
+        D_800721F0.free = memory + offset;
+        D_800721F0.freeSize = size - offset;
+        buffers = (VideoBuffers *)D_800721F0.free;
+        D_800721F0.window = buffers->window;
+        D_800721F0.pixels = buffers->pixels;
+        D_800721F0.mask = buffers->mask;
+        D_800721F0.converted = buffers->converted;
+        D_800721F0.free += sizeof(VideoBuffers);
+        D_800721F0.freeSize -= sizeof(VideoBuffers);
     }
-    return (s32)SUCCESS;
+    return DONE;
+noMemory:
+    return NO_MEMORY;
 }
 
 s32 func_8006F780(void) {
@@ -641,27 +648,24 @@ s32 func_8006F780(void) {
         free(D_800721F0.videos);
         D_800721F0.videos = NULL;
     }
-    return (s32)SUCCESS;
+    return DONE;
 }
 
 s32 func_8006F7E0(u8 *source, u8 *destination) {
     u8 *start = destination;
-    s32 control;
+    s8 control;
     u32 count;
     u8 value;
     u8 high;
-    u8 low;
 
     while (1) {
-        value = *source++;
-        control = (s8)value;
+        control = *source++;
         if (control >= 0) {
             if (control > 0) {
                 count = control + 1;
             } else {
                 high = *source++;
-                low = *source++;
-                count = high << 8 | low;
+                count = high << 8 | *source++;
                 if (count == 0) {
                     return destination - start;
                 }
@@ -675,8 +679,7 @@ s32 func_8006F7E0(u8 *source, u8 *destination) {
                 count = -control;
             } else {
                 high = *source++;
-                low = *source++;
-                count = high << 8 | low;
+                count = high << 8 | *source++;
             }
             while (count--) {
                 *destination++ = *source++;
@@ -689,8 +692,9 @@ s32 func_8006F8A8(u8 *source, u8 *destination, u8 *window) {
     u8 *start = destination;
     u8 *data;
     s32 offset;
+    s32 byte;
     s32 position;
-    s32 from;
+    u16 from;
     u16 count;
     u8 flags;
     u8 flag;
@@ -699,12 +703,12 @@ s32 func_8006F8A8(u8 *source, u8 *destination, u8 *window) {
     u8 low;
 
     offset = *source++;
-    value = *source++;
-    offset = offset << 24 | value << 16;
-    value = *source++;
-    offset |= value << 8;
-    value = *source++;
-    offset |= value;
+    byte = *source++;
+    offset = offset << 24 | byte << 16;
+    byte = *source++;
+    offset |= byte << 8;
+    byte = *source++;
+    offset |= byte;
     data = source + offset;
     position = 1;
     while (1) {
@@ -719,7 +723,7 @@ s32 func_8006F8A8(u8 *source, u8 *destination, u8 *window) {
                 high = *data++;
                 low = *data++;
                 count = (high >> 4) + 2;
-                from = low | (high & 0xF) << 8;
+                from = (high & 0xF) << 8 | low;
                 if (from == 0) {
                     return destination - start;
                 }
@@ -839,7 +843,9 @@ void func_8006FCAC(void) {
     case EVENT_DONE:
         count = func_80071194("bu00:", D_80060908->directory);
         func_8007121C(D_80060908->directory, count);
-        if (count > 0 || ++D_80060908->retries > 10) {
+        if (count <= 0 && ++D_80060908->retries <= 10) {
+            func_800715B4(CARD_STATE_LOAD);
+        } else {
             func_80071590(CARD_FAILED);
             func_8007152C();
             func_800719D8();
@@ -848,8 +854,6 @@ void func_8006FCAC(void) {
             D_80060908->usedBlocks = 0;
             D_80060908->fileCount = count;
             D_80060908->fileIndex = 0;
-        } else {
-            func_800715B4(CARD_STATE_LOAD);
         }
         break;
     case EVENT_TIMEOUT:
@@ -932,8 +936,8 @@ void func_8006FFF0(void) {
     s32 block = D_80060908->usedBlocks;
     s32 fileIndex;
     s32 blockCount;
-    s32 tries;
     s32 i;
+    s32 j;
     u8 *frame;
 
     access.file = &file;
@@ -951,21 +955,21 @@ void func_8006FFF0(void) {
     } else {
         D_80060908->blocks[block].isOurs = 0;
     }
-    for (tries = 0; tries < TRIES; tries++) {
+    for (i = 0; i < TRIES; i++) {
         file = open(path, O_RDONLY);
         if (file >= 0) {
             break;
         }
     }
-    if (func_8006FE28(tries, TRIES, func_8006FE5C, &access)) {
+    if (func_8006FE28(i, TRIES, func_8006FE5C, &access)) {
         return;
     }
-    for (tries = 0; tries < TRIES; tries++) {
+    for (i = 0; i < TRIES; i++) {
         if (read(file, &header, CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
             break;
         }
     }
-    if (func_8006FE28(tries, TRIES, func_8006FE5C, &access)) {
+    if (func_8006FE28(i, TRIES, func_8006FE5C, &access)) {
         return;
     }
     D_80060908->blocks[block].iconCount = header.type - 0x10;
@@ -973,8 +977,8 @@ void func_8006FFF0(void) {
         if (D_80060908->blocks[block].iconCount == -13 && strcmp("BESCES-00000DONGLE", D_80060908->directory[fileIndex].name) == 0) {
             D_80068E98.unk1DC = 42;
         }
-        isDamaged = 1;
         D_80060908->blocks[block].iconCount = 1;
+        isDamaged = 1;
         if (D_80060908->blocks[block].isOurs && D_80060908->ticks < D_80060908->limit) {
             func_8006FE5C(&access);
             return;
@@ -994,26 +998,26 @@ void func_8006FFF0(void) {
     }
     func_80071470(D_80060908->blocks[block].title);
     if (D_80060908->blocks[block].isOurs && !isDamaged) {
-        for (i = 0; i < D_80060908->blocks[block].iconCount; i++) {
-            for (tries = 0; tries < TRIES; tries++) {
-                if (read(file, icons[i], CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
+        for (j = 0; j < D_80060908->blocks[block].iconCount; j++) {
+            for (i = 0; i < TRIES; i++) {
+                if (read(file, icons[j], CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
                     break;
                 }
             }
-            if (func_8006FE28(tries, TRIES, func_8006FE5C, &access)) {
+            if (func_8006FE28(i, TRIES, func_8006FE5C, &access)) {
                 return;
             }
         }
     }
     if (D_80060908->blocks[block].isOurs && !isDamaged) {
         frame = D_80060908->data.frames[0];
-        for (i = 0; i < SAVE_FRAMES; i++, frame += CARD_FRAME_SIZE) {
-            for (tries = 0; tries < TRIES; tries++) {
+        for (j = 0; j < SAVE_FRAMES; j++, frame += CARD_FRAME_SIZE) {
+            for (i = 0; i < TRIES; i++) {
                 if (read(file, frame, CARD_FRAME_SIZE) == CARD_FRAME_SIZE) {
                     break;
                 }
             }
-            if (func_8006FE28(tries, TRIES, func_8006FE5C, &access)) {
+            if (func_8006FE28(i, TRIES, func_8006FE5C, &access)) {
                 return;
             }
         }
@@ -1044,6 +1048,7 @@ void func_8006FFF0(void) {
 }
 
 void func_8007060C(CardHeader *header) {
+    s32 length = TITLE_LENGTH;
     u8 *source = header->title;
     u8 *destination = header->title;
     s32 i;
@@ -1052,7 +1057,7 @@ void func_8007060C(CardHeader *header) {
     u8 second;
     u8 letter;
 
-    for (i = 0; i < TITLE_LENGTH; i += 2) {
+    for (i = 0; i < length; i += 2) {
         first = source[0];
         second = source[1];
         if (first <= 0x80) {
@@ -1145,6 +1150,7 @@ void func_800708C0(s32 state) {
     u8 icons[CARD_ICON_COUNT][CARD_FRAME_SIZE];
     CardHeader header;
     s32 file = -1;
+    s32 selected = D_80060908->selectedBlock;
     CardBlock *block;
     s32 number;
     s32 result;
@@ -1153,8 +1159,8 @@ void func_800708C0(s32 state) {
     s32 k;
     u8 *frame;
 
-    if (D_80060908->usedBlocks > 0 && D_80060908->selectedBlock < D_80060908->usedBlocks) {
-        block = &D_80060908->blocks[D_80060908->selectedBlock];
+    if (D_80060908->usedBlocks > 0 && selected < D_80060908->usedBlocks) {
+        block = &D_80060908->blocks[selected];
     } else {
         block = NULL;
     }
@@ -1765,50 +1771,49 @@ s32 func_80071DA8(s32 index) {
 }
 
 void func_80071E14(void) {
-    LevelRecords *current;
-    LevelRecords *saved;
+    Record *current;
+    Record *saved;
     s32 time;
     s32 savedTime;
     s32 place;
     s32 i;
     s32 j;
     s32 k;
-    Record *record;
 
     for (i = 0; i < LEVEL_COUNT; i++) {
-        current = &D_8006B0E8[i];
+        current = D_8006B0E8[i];
         if (i < SAVE_LEVEL_COUNT) {
-            saved = &D_80060908->data.saves[0].records[i];
+            saved = D_80060908->data.saves[0].records[i];
         } else {
-            saved = &D_80060908->data.saves[1].records[i - SAVE_LEVEL_COUNT];
+            saved = D_80060908->data.saves[1].records[i - SAVE_LEVEL_COUNT];
         }
-        (*saved)[3] = (*current)[3];
+        saved[3] = current[3];
         for (j = 0; j < 3; j++) {
-            time = TIME(&(*current)[j]);
+            time = TIME(&current[j]);
             if (time != 0) {
                 place = -1;
                 for (k = 0; k < 3; k++) {
-                    savedTime = TIME(&(*saved)[k]);
+                    savedTime = TIME(&saved[k]);
                     if (time < savedTime || savedTime == 0) {
                         place = k;
                         break;
                     }
-                    if (time == savedTime && (*current)[j].name[0] == (*saved)[k].name[0] && (*current)[j].name[1] == (*saved)[k].name[1]
-                        && (*current)[j].name[2] == (*saved)[k].name[2] && (*current)[j].name[3] == (*saved)[k].name[3]
-                        && (*current)[j].name[4] == (*saved)[k].name[4] && (*current)[j].name[5] == (*saved)[k].name[5]) {
+                    if (time == savedTime && current[j].name[0] == saved[k].name[0] && current[j].name[1] == saved[k].name[1]
+                        && current[j].name[2] == saved[k].name[2] && current[j].name[3] == saved[k].name[3]
+                        && current[j].name[4] == saved[k].name[4] && current[j].name[5] == saved[k].name[5]) {
                         break;
                     }
                 }
                 if (place != -1) {
-                    for (k = 2, record = &(*saved)[2]; k > place; k--, record--) {
-                        record[0] = record[-1];
+                    for (k = 2; k > place; k--) {
+                        saved[k] = saved[k - 1];
                     }
-                    (*saved)[place] = (*current)[j];
+                    saved[place] = current[j];
                 }
             }
         }
         for (j = 0; j < 3; j++) {
-            (*current)[j] = (*saved)[j];
+            current[j] = saved[j];
         }
     }
 }
