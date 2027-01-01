@@ -143,8 +143,6 @@ s32 func_8002D8E0(void);
 s32 func_8003188C(Vector *position, Box *box);
 s32 func_8003191C(Box *a, Box *b);
 s32 func_80031BD0(Object *object, Vector *a, Vector *b, s32 rangeX, s32 rangeY, s32 rangeZ);
-u32 *func_80032710(void *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer, s32 wanted,
-                   Property **found);
 s32 func_80032DF8(void *properties, s32 id, s32 position, s32 unknown, s32 *count, s32 unknown2, s32 missing);
 s32 func_80032EDC(void *properties, s32 id, s32 position, s32 unknown);
 s32 func_80038E28(Object *object, s32 flags, EventAnswer *answer);
@@ -1357,8 +1355,8 @@ s32 func_80020670(Object *object, s32 progress, Vector *position) {
     if (!object || !path) {
         return -14;
     }
-    if (path->entry->kind == KIND_ZDAT) {
-        origin = &((ZoneSpace *)path->entry->items[1])->area.position;
+    if (path->zone->kind == KIND_ZDAT) {
+        origin = &((ZoneSpace *)path->zone->items[1])->area.position;
         shift = func_80032DF8(path, POINT_SHIFT, 0, 0, NULL, 2, 2);
     }
     count = func_80032EDC(path, PROPERTY_POINTS, 0, 2);

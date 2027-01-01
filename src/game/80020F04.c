@@ -69,12 +69,6 @@ enum {
     AT_END
 };
 
-typedef struct PathItem {
-    s32 unk00;
-    Entry *zone;
-    struct PathItem *path;
-} PathItem;
-
 typedef struct {
     Entry *zone;
     PathItem *path;
@@ -225,8 +219,7 @@ s32 D_80060928 = 0;
 s32 D_8006092C = 1;
 Struct80060AA4 *D_80060AA4;
 Struct80060AA4 *D_80060AA8;
-s32 D_80060AB0;
-s32 D_80060AB4;
+Struct80060AB0 D_80060AB0;
 Struct80060AA4 *D_80060AB8;
 s32 D_80060ABC;
 
@@ -297,8 +290,6 @@ s32 func_80031E10(s32 angle, s32 target, s32 factor);
 s32 func_80031E34(s32 angle, s32 target, s32 factor, s32 limit);
 void func_80031E84(Vector *rotation, Vector *direction, s32 yaw);
 s32 func_80031F9C(s32 angle, s32 target);
-u32 *func_80032710(void *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer, s32 wanted,
-                   Property **found);
 s32 func_80032DF8(void *properties, s32 id, s32 position, s32 unknown, s32 *count, s32 unknown2, s32 missing);
 s32 func_80032EDC(void *properties, s32 id, s32 position, s32 unknown);
 void func_8003505C(EntryReference *reference);
@@ -368,8 +359,8 @@ s32 func_80021084(void) {
 
     D_80068E98.unk204 = 0;
     if (D_80061030.unk010[0] != NAME_NONE) {
-        D_80060AB0 = 0;
-        D_80060AB4 = 0;
+        D_80060AB0.unk0 = 0;
+        D_80060AB0.unk4 = 0;
         D_80068E98.unk084 = D_80068E98.unk070 = 0xC01FFFF;
         progress = 0;
         startNumber = D_80068E98.unk26C;
@@ -443,7 +434,7 @@ s32 func_80021330(Entry *zone) {
         for (j = 1; j < ITEMS_PER_PATH; j++) {
             item = PATH_ITEM(zone, i, j);
             item->zone = zone;
-            item->path = path;
+            item->next = path;
         }
     }
     for (entity = 0; entity < HEADER(zone)->entityCount; entity++) {
@@ -1149,7 +1140,7 @@ s32 func_80023170(s32 column, s32 row, PathReference *found) {
         if (neighbor) {
             count = i ? LAST_NEIGHBOR_COUNT(D_80065C90.path) : FIRST_NEIGHBOR_COUNT(D_80065C90.path);
             for (j = 0; j < count; neighbor++, j++) {
-                reference = &HEADER(((PathItem *)D_80065C90.path)->zone)->neighbors[neighbor->zoneIndex];
+                reference = &HEADER(D_80065C90.path->zone)->neighbors[neighbor->zoneIndex];
                 zone = func_800142B4(reference, OPEN_AND_WAIT, 0);
                 path = PATH(zone, neighbor->pathIndex);
                 grid = (PathGrid *)func_80032710(path, PATH_GRID, 0, 0, NULL, 2, NULL, 0, NULL);
@@ -1382,7 +1373,7 @@ s32 func_80023B68(s32 mode, PathReference *found, s32 sides) {
             if (neighbor) {
                 count = i ? LAST_NEIGHBOR_COUNT(D_80065C90.path) : FIRST_NEIGHBOR_COUNT(D_80065C90.path);
                 for (j = 0; j < count; neighbor++, j++) {
-                    reference = &HEADER(((PathItem *)D_80065C90.path)->zone)->neighbors[neighbor->zoneIndex];
+                    reference = &HEADER(D_80065C90.path->zone)->neighbors[neighbor->zoneIndex];
                     zone = func_800142B4(reference, OPEN_AND_WAIT, 0);
                     path = PATH(zone, neighbor->pathIndex);
                     if (func_80032DF8(path, PATH_MODE, 0, 0, NULL, 2, 0) == mode) {
@@ -3111,7 +3102,7 @@ void func_800281F8(PathCommand *command, s32 side) {
         D_8005C634.mode = 0x20;
     enter:
         neighbor = NEIGHBORS(D_80065C90.path, side == AT_START ? 0 : D_80065C90.unk0E4) + command->unk1;
-        reference = &HEADER(((PathItem *)D_80065C90.path)->zone)->neighbors[neighbor->zoneIndex];
+        reference = &HEADER(D_80065C90.path->zone)->neighbors[neighbor->zoneIndex];
         zone = func_800142B4(reference, OPEN_AND_WAIT, 0);
         path = PATH(zone, neighbor->pathIndex);
         D_8005C634.unk138.zone = *reference;

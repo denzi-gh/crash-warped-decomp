@@ -81,6 +81,46 @@ typedef struct {
 
 typedef struct {
     u32 tag;
+    u8 r0;
+    u8 g0;
+    u8 b0;
+    u8 code;
+    s16 x0;
+    s16 y0;
+    u8 u0;
+    u8 v0;
+    u16 clut;
+    u8 r1;
+    u8 g1;
+    u8 b1;
+    u8 p1;
+    s16 x1;
+    s16 y1;
+    u8 u1;
+    u8 v1;
+    u16 tpage;
+    u8 r2;
+    u8 g2;
+    u8 b2;
+    u8 p2;
+    s16 x2;
+    s16 y2;
+    u8 u2;
+    u8 v2;
+    u16 pad2;
+    u8 r3;
+    u8 g3;
+    u8 b3;
+    u8 p3;
+    s16 x3;
+    s16 y3;
+    u8 u3;
+    u8 v3;
+    u16 pad3;
+} POLY_GT4;
+
+typedef struct {
+    u32 tag;
     u32 code[2];
 } DR_MODE;
 

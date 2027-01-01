@@ -10,9 +10,19 @@
 #define DRAW_WIDTH 512
 #define DRAW_HEIGHT 240
 
+/* several small fields at once */
+#define WORD(field) (*(u32 *)&(field))
+
 typedef struct Chunk {
     struct Chunk *next;
 } Chunk;
+
+typedef struct {
+    CVECTOR color;
+    Texture texture;
+    s16 width;
+    s16 height;
+} Glyph;
 
 typedef void DrawFunction(void);
 
@@ -177,6 +187,18 @@ typedef struct {
     s16 items[0x5F0];
 } Struct80060AA4;
 
+typedef struct {
+    s32 unk0;
+    s32 unk4;
+} Struct80060AB0;
+
 extern DrawBuffers D_80061A78;
+
+static inline void *allocate(s32 size) {
+    void *memory = D_80061A78.current->free;
+
+    D_80061A78.current->free += size;
+    return memory;
+}
 
 #endif

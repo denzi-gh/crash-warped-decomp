@@ -1,9 +1,15 @@
-include/level.h: Struct80065C90: unknown: struct { MATRIX unk000; MATRIX unk020; MATRIX unk040; Transform transform; Transform unk084#bcccd907
+include/level.h: Struct80065C90: unknown: struct { MATRIX unk000; MATRIX unk020; MATRIX unk040; Transform transform; Transform unk084#108ac113
     only these fields are used so far
 include/graphics.h: ModelRequest: unknown: struct { DrawRequest request; DrawFunction *unk24; DrawFunction *unk28; DrawFunction *unk2C#8083d9e8
     only these fields are used so far
+include/graphics.h: Struct80060AB0: unknown: struct { s32 unk0; s32 unk4; }
+    two numbers cleared together at 0x800210D8, meaning unknown
 include/graphics.h: Struct800676B0: unknown: struct { Vector *unk000; Vector *unk004; Vector *unk008; MATRIX *unk00C; MATRIX *unk010; Dr#4e94d66f
     only these fields are used so far
+include/graphics.h: allocate: extension: static inline void *allocate(s32 size) { void *memory = D_80061A78.current->free; D_80061A7#468862d1
+    takes memory from the buffer that is drawn next
+include/graphics.h: WORD: pointer: (*(u32 *)&(field))
+    colours and texture places are copied as words, 0x80019204 and 0x800192C0
 include/timer.h: D_8003AE8C: volatile: extern volatile u32 D_8003AE8C
     the timer interrupt counts it up
 include/pages.h: NOT_FOUND: pointer: ((void *)-10)
@@ -174,22 +180,6 @@ src/game/8001549C.c: func_8001A42C: goto: goto retry
     starts over after an object was removed
 src/game/8001549C.c: func_8001A42C: pointer: (Object *)result
     error number in place of an object
-src/game/8001549C.c: func_80019ACC: trick: shorter as search->programs & 1: 1 << (((ProgramHeader *)object->program->items[0])->unk04 #468da65d
-    the shift picks the bit of the program
-src/game/8001549C.c: func_80019ACC: pointer: (ProgramHeader *)object->program->items[0]
-    first item of a program is its header
-src/game/8001549C.c: func_80019ACC: pointer: ((u16 *)program->items[3])[search->event >> 8]
-    fourth item lists a state per event
-src/game/8001549C.c: func_80019ACC: trick: statement: return 0
-    every way out returns nothing
-src/game/8001549C.c: func_80019ACC: pointer: ((ProgramState *)program->items[4])[state]
-    fifth item holds the states of a program
-src/game/8001549C.c: func_80019ACC: trick: statement: state = 0xFE
-    an event without a list always counts
-src/game/8001549C.c: func_80019ACC: trick: condition: state != STATE_NONE
-    settled above, the game looks once more
-src/game/8001549C.c: func_80019ACC: trick: statement: return 0
-    every way out returns nothing
 src/game/8001549C.c: D_8005D268: size: extern u8 D_8005D268[]
     only its address is used, end of D_8005D120
 src/game/8001549C.c: D_8006EA78: size: extern u32 D_8006EA78[]
@@ -198,8 +188,6 @@ src/game/8001549C.c: D_8006EA80: size: extern u8 D_8006EA80[]
     only its address is used, start of the heap
 src/game/8001549C.c: D_80072230: size: extern u8 D_80072230[]
     only its address is used, end of the overlay
-src/game/8001549C.c: allocate: extension: static inline void *allocate(s32 size) { u8 *block = D_80061A78.current->free; D_80061A78.c#312dd5fd
-    takes memory from the buffer that is drawn next
 src/game/8001549C.c: setShade: extension: static inline void setShade(POLY_FT4 *quad, s32 x0, s32 y0, s32 x1, s32 y1, s32 x2, s32 y2,#4400c3f1
     both quads of the shade are filled alike
 src/game/8001549C.c: endShade: extension: static inline void endShade(s32 frame) { if (frame >= 63) { D_80068E98.unk364 = -1; D_80068#99814516
@@ -234,6 +222,26 @@ src/game/8001549C.c: func_8001832C: pointer: (SpritesAnimation *)animation
     the kind tells the layout
 src/game/8001549C.c: func_80018EBC: pointer: (Texture *)entry->items[4]
     fifth item holds the textures
+src/game/8001549C.c: func_8001A5C8: pointer: ((u16 *)object->program->items[3])[((ProgramHeader *)object->program->items[0])->eventCount#0e8284b0
+    fourth item lists a state per kind
+src/game/8001549C.c: func_8001A5C8: pointer: (ProgramHeader *)object->program->items[0]
+    first item of a program is its header
+src/game/8001549C.c: func_80019ACC: trick: shorter as search->programs & 1: 1 << (((ProgramHeader *)object->program->items[0])->unk04 #468da65d
+    the shift picks the bit of the program
+src/game/8001549C.c: func_80019ACC: pointer: (ProgramHeader *)object->program->items[0]
+    first item of a program is its header
+src/game/8001549C.c: func_80019ACC: pointer: ((u16 *)program->items[3])[search->event >> 8]
+    fourth item lists a state per event
+src/game/8001549C.c: func_80019ACC: trick: statement: return 0
+    every way out returns nothing
+src/game/8001549C.c: func_80019ACC: pointer: ((ProgramState *)program->items[4])[state]
+    fifth item holds the states of a program
+src/game/8001549C.c: func_80019ACC: trick: statement: state = 0xFE
+    an event without a state counts, the game sets it at 0x80019C88
+src/game/8001549C.c: func_80019ACC: trick: condition: state != STATE_NONE
+    settled above, the game looks once more
+src/game/8001549C.c: func_80019ACC: trick: statement: return 0
+    every way out returns nothing
 src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
     error number in place of an object
 src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
@@ -242,7 +250,9 @@ src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
     error number in place of an object
 src/game/8001549C.c: func_80019CE4: goto: goto retry
     starts over after an object was removed
-src/game/8001549C.c: func_80019CE4: pointer: (Object *)result
+src/game/8001549C.c: func_80019CE4: trick: statement: below = NULL
+    the game clears it once more at 0x80019EE0
+src/game/8001549C.c: func_80019CE4: pointer: (Object *)number
     error number in place of an object
 src/game/8001549C.c: func_80019CE4: pointer: (ProgramHeader *)object->program->items[0]
     first item of a program is its header
@@ -250,12 +260,22 @@ src/game/8001549C.c: func_80019CE4: index: arguments[1]
     second argument holds the flags of a box
 src/game/8001549C.c: func_80019CE4: pointer: NOT_CREATED -> ((Object *)-14)
     error number in place of an object
-src/game/8001549C.c: func_8001A5C8: pointer: ((u16 *)object->program->items[3])[((ProgramHeader *)object->program->items[0])->eventCount#0e8284b0
-    fourth item lists a state per kind
-src/game/8001549C.c: func_8001A5C8: pointer: (ProgramHeader *)object->program->items[0]
-    first item of a program is its header
+src/game/8001549C.c: func_80019CE4: trick: operation: TEST_FLAG(D_8006B688, SPAWN_USED(OBJECT_PROPERTY(PROPERTY_ID))) -> ((flags)[(num#c1b7b93a
+    the game reads the number again at 0x80019F18, an object has 32 flags
+src/game/8001549C.c: func_80019CE4: trick: operation: TEST_FLAG(D_8006B688, SPAWN_GONE(OBJECT_PROPERTY(PROPERTY_ID))) -> ((flags)[(num#8889afeb
+    the game reads the number again at 0x80019F78, an object has 32 flags
+src/game/8001549C.c: func_80019CE4: trick: operation: SET_FLAG(D_8006B688, SPAWN_GONE(OBJECT_PROPERTY(PROPERTY_ID))) -> ((flags)[(numb#152fc4e1
+    the game reads the number again at 0x8001A068, an object has 32 flags
+src/game/8001549C.c: func_80019CE4: trick: operation: SET_FLAG(D_8006B688, SPAWN_USED(OBJECT_PROPERTY(PROPERTY_ID))) -> ((flags)[(numb#e4b218b5
+    the game reads the number again at 0x8001A2BC, an object has 32 flags
 src/game/8001549C.c: func_8001AE64: pointer: (ZoneHeader *)zone->items[0]
     first item of a zone is its header
+src/game/8001549C.c: func_8001AE64: trick: operation: TEST_FLAG(D_8006B688, SPAWN_USED(id >> 8)) -> ((flags)[(number) / 32] & 1 << (nu#0b0987c7
+    an object has 32 flags in the row
+src/game/8001549C.c: func_8001AE64: trick: operation: TEST_FLAG(D_8006B688, SPAWN_USED(id >> 8)) -> ((flags)[(number) / 32] & 1 << (nu#0b0987c7
+    an object has 32 flags in the row
+src/game/8001549C.c: func_8001A844: trick: operation: CLEAR_FLAG(D_8006B688, SPAWN_USED(object->id >> 8)) -> ((flags)[(number) / 32] &#f28557fe
+    an object has 32 flags in the row
 src/game/8001B0BC.c: ObjectUnk134: unknown: struct { Vector unk00; s32 unk0C; s32 unk10; s32 unk14; s32 unk18; }
     only the position and four numbers are read
 src/game/8001B0BC.c: scale_box: extension: static inline void scale_box(Object *object, Box *box, Vector *scale) { object->body->box.m#6dde9743
@@ -318,8 +338,6 @@ src/game/8001B0BC.c: func_8001CA68: trick: statement: if (object->unk108 == 4 &&
     compared again at 8001CB8C
 src/game/8001B0BC.c: func_8001CA68: pointer: (ProgramHeader *)object->collider->program->items[0]
     first item of a program is its header
-src/game/8001B0BC.c: allocate: extension: static inline void *allocate(s32 size) { void *memory = D_80061A78.current->free; D_80061A7#468862d1
-    used for each of the three primitives
 src/game/8001B0BC.c: func_8001CD80: pointer: (ModelAnimation *)object->animation
     the first byte tells the kind of picture
 src/game/8001D16C.c: set_vector: extension: static inline void set_vector(Vector *vector, s32 x, s32 y, s32 z) { vector->x = x; vector-#76502641
@@ -422,7 +440,7 @@ src/game/8001D16C.c: func_80020670: warning: `origin' might be used uninitialize
     only set for a zone at 800206F0, the game has no value for other entries
 src/game/8001D16C.c: func_80020670: warning: `shift' might be used uninitialized in this function: s32 shift;
     only set for a zone at 8002070C, the game has no value for other entries
-src/game/8001D16C.c: func_80020670: pointer: (ZoneSpace *)path->entry->items[1]
+src/game/8001D16C.c: func_80020670: pointer: (ZoneSpace *)path->zone->items[1]
     second item of a zone is its space
 src/game/8001D16C.c: func_80020670: goto: goto again
     the search goes on with the next point of the path
@@ -514,9 +532,7 @@ src/game/80020F04.c: func_80021E94: pointer: (TextureGroup *)entry->items[3]
     the item holds textures and their pages
 src/game/80020F04.c: func_80022EB4: pointer: PATH(zone, found.pathIndex) -> ((PathItem *)(zone)->items[(index) * ITEMS_PER_PATH + HEADER#a17d1e0d
     every path has three items
-src/game/80020F04.c: func_80023170: pointer: (PathItem *)D_80065C90.path
-    the current path is an item of its zone
-src/game/80020F04.c: func_80023170: pointer: HEADER(((PathItem *)D_80065C90.path)->zone) -> ((ZoneHeader *)(zone)->items[0])
+src/game/80020F04.c: func_80023170: pointer: HEADER(D_80065C90.path->zone) -> ((ZoneHeader *)(zone)->items[0])
     first item of a zone is its header
 src/game/80020F04.c: func_80023170: pointer: PATH(zone, neighbor->pathIndex) -> ((PathItem *)(zone)->items[(index) * ITEMS_PER_PATH + HE#81bab010
     every path has three items
@@ -524,9 +540,7 @@ src/game/80020F04.c: func_80023170: goto: goto out
     the first find ends both searches
 src/game/80020F04.c: func_800233DC: rest: Vector rotation
     only two of the angles are changed
-src/game/80020F04.c: func_80023B68: pointer: (PathItem *)D_80065C90.path
-    the current path is an item of its zone
-src/game/80020F04.c: func_80023B68: pointer: HEADER(((PathItem *)D_80065C90.path)->zone) -> ((ZoneHeader *)(zone)->items[0])
+src/game/80020F04.c: func_80023B68: pointer: HEADER(D_80065C90.path->zone) -> ((ZoneHeader *)(zone)->items[0])
     first item of a zone is its header
 src/game/80020F04.c: func_80023B68: pointer: PATH(zone, neighbor->pathIndex) -> ((PathItem *)(zone)->items[(index) * ITEMS_PER_PATH + HE#81bab010
     every path has three items
@@ -580,9 +594,7 @@ src/game/80020F04.c: func_800281F8: goto: goto enter
     two kinds of commands choose a neighbour
 src/game/80020F04.c: func_800281F8: pointer: NEIGHBORS(D_80065C90.path, side == AT_START ? 0 : D_80065C90.unk0E4) + command->unk1
     the command holds the number of the neighbour
-src/game/80020F04.c: func_800281F8: pointer: (PathItem *)D_80065C90.path
-    the current path is an item of its zone
-src/game/80020F04.c: func_800281F8: pointer: HEADER(((PathItem *)D_80065C90.path)->zone) -> ((ZoneHeader *)(zone)->items[0])
+src/game/80020F04.c: func_800281F8: pointer: HEADER(D_80065C90.path->zone) -> ((ZoneHeader *)(zone)->items[0])
     first item of a zone is its header
 src/game/80020F04.c: func_800281F8: pointer: PATH(zone, neighbor->pathIndex) -> ((PathItem *)(zone)->items[(index) * ITEMS_PER_PATH + HE#81bab010
     every path has three items
@@ -882,8 +894,6 @@ src/game/80028D8C.c: interpolate: extension: static inline s32 interpolate(s32 f
     all types are mixed by the same formula
 src/game/80028D8C.c: func_80032710: warning: `valueCount' might be used uninitialized in this function: s32 valueCount;
     set either here or from the list of counts
-src/game/80028D8C.c: func_80032710: pointer: (PropertyBlock *)properties
-    objects and paths pass their properties without a type
 src/game/80028D8C.c: func_80032710: goto: goto next
     the id is not in this block
 src/game/80028D8C.c: func_80032710: pointer: (u16 *)((u8 *)table + property->offset)
@@ -948,10 +958,6 @@ src/game/80028D8C.c: func_80032710: pointer: (Vector *)next
     type 7 holds three long numbers
 src/game/80028D8C.c: func_80032710: pointer: (Vector *)target
     type 7 holds three long numbers
-src/game/80028D8C.c: func_80032710: pointer: (PropertyBlock *)properties
-    objects and paths pass their properties without a type
-src/game/80028D8C.c: func_80032710: pointer: (PropertyBlock *)properties
-    objects and paths pass their properties without a type
 src/game/80028D8C.c: func_80032DF8: pointer: (u16 *)value
     the property decides the size of its values
 src/game/80028D8C.c: func_80032DF8: pointer: (s16 *)value

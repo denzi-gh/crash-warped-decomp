@@ -126,7 +126,7 @@ extern DemoFrame *D_80060A60;
 extern DemoRecording *D_80060A88;
 extern Struct80060AA4 *D_80060AA4;
 extern Struct80060AA4 *D_80060AA8;
-extern s32 D_80060AB4;
+extern Struct80060AB0 D_80060AB0;
 extern Struct80060AA4 *D_80060AB8;
 extern s32 D_80060ABC;
 extern u16 D_8006AEE8[0x100];
@@ -185,8 +185,6 @@ s32 func_80031CF0(Vector *a, Vector *b);
 s32 func_80031FB4(Box *box, Area *area);
 void func_80032154(s32 seed);
 s32 func_80032160(s32 limit);
-u32 *func_80032710(void *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer, s32 wanted,
-                   Property **found);
 s32 func_80032DF8(void *properties, s32 id, s32 position, s32 unknown, s32 *count, s32 unknown2, s32 missing);
 Struct80060AA4 *func_80039E3C(Struct80060AA4 *source, Struct80060AA4 *unknown, Struct80060AA4 *target);
 Struct80060AA4 *func_8003A234(Struct80060AA4 *source, Struct80060AA4 *unknown, Struct80060AA4 *target);
@@ -2948,7 +2946,7 @@ void func_80030388(LevelState *state) {
     }
     D_80068E98.unk19C = 0;
     D_80068E98.unk068 = 0;
-    D_80060AB4 = 0;
+    D_80060AB0.unk4 = 0;
     D_80068E98.unk070 = 0xC01FFFF;
     if (!isRestart) {
         D_80068E98.unk074 += 0x100;
@@ -3736,7 +3734,7 @@ static inline s32 interpolate(s32 from, s32 to, s32 fraction) {
     return ((((to - from) * fraction >> 7) + 1) >> 1) + from;
 }
 
-u32 *func_80032710(void *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer, s32 wanted,
+void *func_80032710(PropertyBlock *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer, s32 wanted,
                    Property **found) {
     PropertyTable *table;
     Property *items;
@@ -3764,7 +3762,7 @@ u32 *func_80032710(void *properties, s32 id, s32 position, s32 index, s32 *count
     s32 to;
     s32 i;
 
-    table = &((PropertyBlock *)properties)->table;
+    table = &properties->table;
     high = table->count;
     if (high > 0) {
         high--;
@@ -3999,8 +3997,8 @@ u32 *func_80032710(void *properties, s32 id, s32 position, s32 index, s32 *count
         return (u32 *)values;
     }
 next:
-    if (((PropertyBlock *)properties)->next) {
-        return func_80032710(((PropertyBlock *)properties)->next, id, position, index, count, mode, buffer, wanted,
+    if (properties->next) {
+        return func_80032710(properties->next, id, position, index, count, mode, buffer, wanted,
                              found);
     }
     return NULL;

@@ -1782,33 +1782,33 @@ void func_80071E14(void) {
         } else {
             saved = &D_80060908->data.saves[1].records[i - SAVE_LEVEL_COUNT];
         }
-        saved->unk1B = current->unk1B;
+        (*saved)[3] = (*current)[3];
         for (j = 0; j < 3; j++) {
-            time = TIME(&current->best[j]);
+            time = TIME(&(*current)[j]);
             if (time != 0) {
                 place = -1;
                 for (k = 0; k < 3; k++) {
-                    savedTime = TIME(&saved->best[k]);
+                    savedTime = TIME(&(*saved)[k]);
                     if (time < savedTime || savedTime == 0) {
                         place = k;
                         break;
                     }
-                    if (time == savedTime && current->best[j].name[0] == saved->best[k].name[0] && current->best[j].name[1] == saved->best[k].name[1]
-                        && current->best[j].name[2] == saved->best[k].name[2] && current->best[j].name[3] == saved->best[k].name[3]
-                        && current->best[j].name[4] == saved->best[k].name[4] && current->best[j].name[5] == saved->best[k].name[5]) {
+                    if (time == savedTime && (*current)[j].name[0] == (*saved)[k].name[0] && (*current)[j].name[1] == (*saved)[k].name[1]
+                        && (*current)[j].name[2] == (*saved)[k].name[2] && (*current)[j].name[3] == (*saved)[k].name[3]
+                        && (*current)[j].name[4] == (*saved)[k].name[4] && (*current)[j].name[5] == (*saved)[k].name[5]) {
                         break;
                     }
                 }
                 if (place != -1) {
-                    for (k = 2, record = &saved->best[2]; k > place; k--, record--) {
+                    for (k = 2, record = &(*saved)[2]; k > place; k--, record--) {
                         record[0] = record[-1];
                     }
-                    saved->best[place] = current->best[j];
+                    (*saved)[place] = (*current)[j];
                 }
             }
         }
         for (j = 0; j < 3; j++) {
-            current->best[j] = saved->best[j];
+            (*current)[j] = (*saved)[j];
         }
     }
 }

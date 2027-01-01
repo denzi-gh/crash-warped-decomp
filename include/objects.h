@@ -3,6 +3,7 @@
 
 #include "memory_card.h"
 #include "pages.h"
+#include "psyq.h"
 
 #define OBJECT_COUNT 96
 #define OBJECT_LIST_COUNT 8
@@ -49,6 +50,16 @@ typedef struct {
     EntryReference pages[PAGES_OF_ENTRY];
 } SceneryHeader;
 
+/* first item of KIND_TGEO */
+typedef struct {
+    Vector scale;
+    EntryReference pages[PAGES_OF_ENTRY];
+    u8 unk2C[8];
+    s32 textureCount;
+    u8 unk38[8];
+    s32 pageCount;
+} ModelHeader;
+
 enum {
     ANIMATION_MODEL = 1,
     ANIMATION_SPRITE = 2,
@@ -67,7 +78,7 @@ typedef struct {
 } ModelAnimation;
 
 typedef struct {
-    s32 unk00;
+    CVECTOR color;
     Texture texture;
 } Sprite;
 
@@ -113,7 +124,7 @@ typedef struct {
     s16 unk0A;
     s32 unk0C;
     u8 unk10[4];
-    s32 boxCount;
+    u32 boxCount;
     u8 unk18[4];
     FrameBox boxes[1];
 } Frame;
@@ -246,10 +257,13 @@ typedef struct {
 
 typedef struct PropertyBlock {
     s32 unk00;
-    Entry *entry;
+    Entry *zone;
     struct PropertyBlock *next;
     PropertyTable table;
 } PropertyBlock;
+
+void *func_80032710(PropertyBlock *properties, s32 id, s32 position, s32 index, s32 *count, s32 mode, s32 *buffer,
+                    s32 wanted, Property **found);
 
 /* first item of KIND_GOOL */
 typedef struct {
@@ -276,6 +290,8 @@ typedef struct {
 #define FIRST_CHILD_ADDRESS(object) \
     ((object)->type == OBJECT_LIST ? &((ObjectList *)(object))->child : &(object)->child)
 #define LIST(list) ((Object *)&D_80068E98.list)
+
+#define STATUS_C(object) ((object)->statusC | ((object)->unk108 >= 2 && (object)->unk108 <= 4 ? 0x402 : 0))
 
 typedef struct {
     u32 programs;
