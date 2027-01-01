@@ -160,7 +160,7 @@ s32 func_8001FD08(s32 value, s32 target, s32 step);
 void func_8001FFF0(Vector *point, Vector *position, Vector *rotation, Vector *scale, s32 unknown, Vector *result);
 void func_80020F04(s32 levelNumber);
 void func_8002157C(Entry *zone);
-void func_800215E8(Entry *zone, void *path, s32 progress, s32 flags);
+void func_800215E8(Entry *zone, PathItem *path, s32 progress, s32 flags);
 void func_80026038(void);
 void func_80027D6C(s32 unknown, s32 *arguments);
 u32 func_80028ED8(ZoneSpace *space, u32 node, Area *area, Vector *position, Vector *step, s32 level);

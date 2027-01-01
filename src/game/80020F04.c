@@ -14,14 +14,14 @@
 #define LAST_PROGRESS(path) ((func_80032EDC(path, PATH_POINTS, 0, 2) - 1) << 8)
 
 #define POINT(path, progress) \
-    ((PathPoint *)func_80032710(path, PROPERTY_POINTS, 0, (progress) >> 8, NULL, 2, NULL, 0, NULL))
+    func_80032710(path, PROPERTY_POINTS, 0, (progress) >> 8, NULL, 2, NULL, 0, NULL)
 #define DEGREES(angle) ((angle) * 4096 / 360)
 #define ALONG_VIEW(mode, x, z, cosine, sine) \
     ((mode) == 1 ? ((z) * (sine) >> 4) + ((x) * (cosine) >> 4) : -((z) * (cosine) >> 4) + ((x) * (sine) >> 4))
 
 #define NEIGHBORS(path, progress) \
     ((PathNeighbor *)func_80032710(path, PATH_NEIGHBORS, progress, 0, NULL, 1, NULL, 0, NULL))
-#define SCENERY(path) ((EntryReference *)func_80032710(path, PATH_SCENERY, 0, 0, NULL, 2, NULL, 0, NULL))
+#define SCENERY(path) func_80032710(path, PATH_SCENERY, 0, 0, NULL, 2, NULL, 0, NULL)
 #define NEIGHBOR_COUNT(path, progress) func_80032EDC(path, PATH_NEIGHBORS, progress, 1)
 #define FIRST_NEIGHBORS(path) NEIGHBORS(path, 0)
 #define LAST_NEIGHBORS(path) NEIGHBORS(path, LAST_PROGRESS(path))
@@ -240,13 +240,13 @@ void func_8001AD68(void *properties, s32 position, s32 direction);
 void func_8001AE64(Entry *zone, s32 unknown);
 s32 func_8001DB38(Object *sender, Object *receiver, s32 event, s32 count, s32 *arguments);
 s32 func_8001E34C(Object *sender, s32 event, s32 unknown, s32 count, s32 *arguments);
-void func_800215E8(Entry *zone, void *path, s32 progress, s32 flags);
+void func_800215E8(Entry *zone, PathItem *path, s32 progress, s32 flags);
 s32 func_800214B8(Entry *zone, Entry *other);
 void func_80021530(Entry *zone);
 void func_8002157C(Entry *zone);
 void func_80021E60(ZoneSettings *settings, s32 flags);
 void func_80022DA0(s32 count, EntryReference *references, s32 flags, s32 users);
-void func_80022C9C(void *path, s32 position, s32 direction);
+void func_80022C9C(PathItem *path, s32 position, s32 direction);
 s32 func_80023170(s32 column, s32 row, PathReference *found);
 void func_800233DC(Vector *position, s32 isSudden);
 void func_80023A94(Vector *position, s32 isSudden);
@@ -257,7 +257,7 @@ void func_8002437C(s32 item);
 void func_80024590(Vector *position);
 void func_800247DC(Vector *position, s32 isSudden);
 void func_80024E80(Vector *position);
-void func_80025070(void *path, s32 progress);
+void func_80025070(PathItem *path, s32 progress);
 void func_8002513C(void);
 void func_80025188(Vector *position);
 s32 func_800255BC(Blend *blend, BlendLimits *limits, s32 direction);
@@ -306,7 +306,7 @@ void func_80020F04(s32 levelNumber) {
 
     for (id = D_8006AEE8; *id; id++) {
         if (SPAWN_LEVEL(*id) == levelNumber) {
-            D_8006B688[SPAWN_NUMBER(*id)] |= 8;
+            SET_FLAG(D_8006B688, SPAWN_UNK3(SPAWN_NUMBER(*id)));
         }
     }
 }
@@ -361,10 +361,10 @@ s32 func_80021084(void) {
     if (D_80061030.unk010[0] != NAME_NONE) {
         D_80060AB0.unk0 = 0;
         D_80060AB0.unk4 = 0;
-        D_80068E98.unk084 = D_80068E98.unk070 = 0xC01FFFF;
         progress = 0;
+        D_80068E98.unk084 = D_80068E98.unk070 = 0xC01FFFF;
         startNumber = D_80068E98.unk26C;
-        if (D_80060ABC != D_80061030.unk014->levelNumber) {
+        if (D_80061030.unk014->levelNumber != D_80060ABC) {
             while (1) {
             }
         }
@@ -492,7 +492,7 @@ void func_8002157C(Entry *zone) {
     }
 }
 
-void func_800215E8(Entry *zone, void *path, s32 progress, s32 flags) {
+void func_800215E8(Entry *zone, PathItem *path, s32 progress, s32 flags) {
     s32 pointNumber;
     s32 mode;
     s32 oldMode;
@@ -562,7 +562,7 @@ void func_800215E8(Entry *zone, void *path, s32 progress, s32 flags) {
         if (pointNumber != D_80065C90.unk0E8) {
             changes |= 8;
         }
-        D_80065C90.unk118 = D_80065C90.transform.rotation;
+        D_80065C90.unk118 = CAMERA->rotation;
         hasScenery = HEADER(zone)->sceneryCount;
         if (changes & 7) {
             if (hasScenery) {
@@ -619,7 +619,7 @@ void func_800215E8(Entry *zone, void *path, s32 progress, s32 flags) {
             if (hasScenery) {
                 func_8001440C(SCENERY(path), 1);
             }
-            func_8001AE64(((PathItem *)path)->zone, 0x13B);
+            func_8001AE64(path->zone, 0x13B);
         }
         if (changes & 7) {
             if (changes & 1) {
@@ -659,17 +659,17 @@ void func_800215E8(Entry *zone, void *path, s32 progress, s32 flags) {
                 func_80024330(oldMode);
             }
             func_8002437C(D_80065C90.unk0FC);
-            func_80028740(D_80065C90.path, D_80065C90.progress, &D_80065C90.unk084, &D_80065C90.unk124, 0);
+            func_80028740(D_80065C90.path, D_80065C90.progress, UNK084, &D_80065C90.unk124, 0);
             D_80065C90.unk0C8 = func_80032DF8(D_80065C90.path, 0x1AA, D_80065C90.progress, 0, NULL, 3, 0);
             if (changes & 3) {
                 unknown = 0xFFFF;
-                value = (s16 *)func_80032710(D_80065C90.path, 0x176, 0, 0, NULL, 1, NULL, 0, NULL);
+                value = func_80032710(D_80065C90.path, 0x176, 0, 0, NULL, 1, NULL, 0, NULL);
                 if (value) {
                     unknown = *value;
                 }
                 D_80065C90.unk100 = unknown;
                 unknown = 0xFFFF;
-                value = (s16 *)func_80032710(D_80065C90.path, 0x176, D_80065C90.unk0E4, 0, NULL, 1, NULL, 0, NULL);
+                value = func_80032710(D_80065C90.path, 0x176, D_80065C90.unk0E4, 0, NULL, 1, NULL, 0, NULL);
                 if (value) {
                     unknown = *value;
                 }
@@ -677,7 +677,7 @@ void func_800215E8(Entry *zone, void *path, s32 progress, s32 flags) {
             }
             func_8001AE64(D_80065C90.zone, -1);
         }
-        D_80065C90.transform = D_80065C90.unk084;
+        *CAMERA = *UNK084;
         distance = func_80025C0C();
         if (D_80065C90.unk0C4 != distance) {
             D_80065C90.unk0C4 = distance;
@@ -706,7 +706,6 @@ void func_80021E94(void) {
     s32 unusedBuffer[2];
     s32 offsetsBuffer[3];
     s32 numbersBuffer[2];
-    Vector *view;
     EntryReference first;
     EntryReference second;
     EntryReference third;
@@ -724,179 +723,176 @@ void func_80021E94(void) {
     Object *object;
     Entry *entry;
     TextureGroup *group;
-    u8 *cell;
     s32 i;
 
-    D_80065C90.unk1A20.unk000 = &D_80065C90.transform.position;
-    D_80065C90.unk1A20.unk004 = &D_80065C90.unk084.rotation;
-    D_80065C90.unk1A20.unk008 = &D_80065C90.unk124;
-    D_80065C90.unk1A20.unk00C = &D_80065C90.unk020;
-    D_80065C90.unk1A20.unk010 = &D_80065C90.unk000;
-    D_80065C90.unk1A20.unk384 = 3;
-    D_80065C90.unk1A20.unk36C = 6;
-    D_80065C90.unk1A20.unk380 = 4;
-    D_80065C90.unk1A20.unk37C = 4;
-    D_80065C90.unk1A20.unk014 = D_8003F518;
-    D_80065C90.unk1A20.unk340 = (D_80060A90->transform.position.x - D_80065C90.unk1A20.unk000->x) >> 8;
-    D_80065C90.unk1A20.unk342 = (D_80060A90->transform.position.y - D_80065C90.unk1A20.unk000->y) >> 8;
-    D_80065C90.unk1A20.unk344 = (D_80060A90->transform.position.z - D_80065C90.unk1A20.unk000->z) >> 8;
-    unknown = (u16 *)PATH_PROPERTY(D_80065C90.path, 0x307, D_80065C90.progress, 0, NULL);
+    UNK1A20->unk000 = &CAMERA->position;
+    UNK1A20->unk004 = &UNK084->rotation;
+    UNK1A20->unk008 = &D_80065C90.unk124;
+    UNK1A20->unk00C = &D_80065C90.unk020;
+    UNK1A20->unk010 = &D_80065C90.unk000;
+    UNK1A20->unk384 = 3;
+    UNK1A20->unk36C = 6;
+    UNK1A20->unk380 = 4;
+    UNK1A20->unk37C = 4;
+    UNK1A20->unk014 = D_8003F518;
+    UNK1A20->unk340 = (D_80060A90->transform.position.x - UNK1A20->unk000->x) >> 8;
+    UNK1A20->unk342 = (D_80060A90->transform.position.y - UNK1A20->unk000->y) >> 8;
+    UNK1A20->unk344 = (D_80060A90->transform.position.z - UNK1A20->unk000->z) >> 8;
+    unknown = PATH_PROPERTY(D_80065C90.path, 0x307, D_80065C90.progress, 0, NULL);
     if (unknown) {
-        D_80065C90.unk1A20.unk030 = *unknown;
+        UNK1A20->unk030 = *unknown;
     } else {
-        D_80065C90.unk1A20.unk030 = 6;
+        UNK1A20->unk030 = 6;
     }
     flags = PATH_PROPERTY(D_80065C90.unk0DC, 0x185, D_80065C90.progress, 0, NULL);
     if (flags) {
-        D_80065C90.unk1A20.unk378 = *flags;
+        UNK1A20->unk378 = *flags;
     } else {
-        D_80065C90.unk1A20.unk378 = 0;
+        UNK1A20->unk378 = 0;
     }
-    D_80068E98.unk23C = D_80065C90.unk1A20.unk378;
+    D_80068E98.unk23C = UNK1A20->unk378;
     func_80011F68();
-    D_80065C90.unk1A20.unk028 = D_80065C90.unk1A20.unk378 & 0x80000000 ? D_80041618 : D_80041550;
+    UNK1A20->unk028 = UNK1A20->unk378 & 0x80000000 ? D_80041618 : D_80041550;
 
     words = NULL;
-    if (D_80065C90.unk1A20.unk378 & 0x1001) {
+    if (UNK1A20->unk378 & 0x1001) {
         words = PATH_PROPERTY(D_80065C90.unk0DC, 0x186, D_80065C90.progress, 0, NULL);
     }
     if (words) {
-        if (D_80065C90.unk1A20.unk378 & 1) {
-            D_80065C90.unk1A20.unk36C = 10;
+        if (UNK1A20->unk378 & 1) {
+            UNK1A20->unk36C = 10;
         }
-        D_80065C90.unk1A20.unk038 = words[2];
-        D_80065C90.unk1A20.unk03C = words[1];
-        D_80068E98.unk370 = D_80065C90.unk1A20.unk370 = words[3];
-        D_80068E98.unk374 = D_80065C90.unk1A20.unk374 = words[4];
-        if (!(D_80065C90.unk1A20.unk378 & 0x40000000)) {
-            D_80065C90.unk1A20.unk034 = words[0] << 4;
+        UNK1A20->unk038 = words[2];
+        UNK1A20->unk03C = words[1];
+        D_80068E98.unk370 = UNK1A20->unk370 = words[3];
+        D_80068E98.unk374 = UNK1A20->unk374 = words[4];
+        if (!(UNK1A20->unk378 & 0x40000000)) {
+            UNK1A20->unk034 = words[0] << 4;
             D_80068E98.unk1D4 = D_80068E98.unk238 = words[0];
         } else {
-            D_80065C90.unk1A20.unk034 = D_80068E98.unk238 << 4;
+            UNK1A20->unk034 = D_80068E98.unk238 << 4;
         }
     } else {
-        D_80065C90.unk1A20.unk370 = 0;
-        D_80065C90.unk1A20.unk374 = 0;
+        UNK1A20->unk370 = 0;
+        UNK1A20->unk374 = 0;
         D_80068E98.unk238 = 0x80000000;
     }
 
-    if (D_80065C90.unk1A20.unk378 & 0x400000) {
-        shorts = (s16 *)PATH_PROPERTY(D_80065C90.unk0DC, 0x2AA, D_80065C90.progress, 3, shortsBuffer);
+    if (UNK1A20->unk378 & 0x400000) {
+        shorts = PATH_PROPERTY(D_80065C90.unk0DC, 0x2AA, D_80065C90.progress, 3, shortsBuffer);
         if (D_80061030.unk014->levelNumber == 40) {
-            D_80065C90.unk1A20.unk028 = D_800415A4;
+            UNK1A20->unk028 = D_800415A4;
         }
         if (shorts) {
-            D_80065C90.unk1A20.unk098 = shorts[0];
-            D_80065C90.unk1A20.unk08C = shorts[1];
-            D_80065C90.unk1A20.unk094 = shorts[2];
-            D_80065C90.unk1A20.unk090 = shorts[3];
+            UNK1A20->unk098 = shorts[0];
+            UNK1A20->unk08C = shorts[1];
+            UNK1A20->unk094 = shorts[2];
+            UNK1A20->unk090 = shorts[3];
         }
     } else {
-        D_80065C90.unk1A20.unk098 = 0;
+        UNK1A20->unk098 = 0;
     }
 
-    if (D_80065C90.unk1A20.unk378 & 0x10) {
-        offsets = (s16 *)PATH_PROPERTY(D_80065C90.unk0DC, 0x1B5, D_80065C90.progress, 3, offsetsBuffer);
+    if (UNK1A20->unk378 & 0x10) {
+        offsets = PATH_PROPERTY(D_80065C90.unk0DC, 0x1B5, D_80065C90.progress, 3, offsetsBuffer);
         if (offsets) {
             if (!D_8006087C) {
-                D_80065C90.unk1A20.unk064 = D_80065C90.unk1A20.unk06C;
-                D_80065C90.unk1A20.unk066 = D_80065C90.unk1A20.unk06E;
-                D_80065C90.unk1A20.unk068 = D_80065C90.unk1A20.unk070;
+                UNK1A20->unk064 = UNK1A20->unk06C;
+                UNK1A20->unk066 = UNK1A20->unk06E;
+                UNK1A20->unk068 = UNK1A20->unk070;
                 if (D_80068E98.unk084 & 0x10000000) {
-                    D_80065C90.unk1A20.unk06C -= D_80068E98.unk1B4.x;
-                    D_80065C90.unk1A20.unk06E -= D_80068E98.unk1B4.y;
-                    D_80065C90.unk1A20.unk070 -= D_80068E98.unk1B4.z;
+                    UNK1A20->unk06C -= D_80068E98.unk1B4.x;
+                    UNK1A20->unk06E -= D_80068E98.unk1B4.y;
+                    UNK1A20->unk070 -= D_80068E98.unk1B4.z;
                 } else {
-                    D_80065C90.unk1A20.unk06C -= offsets[0];
-                    D_80065C90.unk1A20.unk06E -= offsets[1];
-                    D_80065C90.unk1A20.unk070 -= offsets[2];
+                    UNK1A20->unk06C -= offsets[0];
+                    UNK1A20->unk06E -= offsets[1];
+                    UNK1A20->unk070 -= offsets[2];
                 }
             }
             if (D_80068E98.unk084 & 0x10000000) {
-                D_80065C90.unk1A20.unk088 = D_80068E98.unk1C0;
+                UNK1A20->unk088 = D_80068E98.unk1C0;
             } else {
-                D_80068E98.unk1C0 = D_80065C90.unk1A20.unk088 = offsets[3];
+                D_80068E98.unk1C0 = UNK1A20->unk088 = offsets[3];
             }
-            D_80065C90.unk1A20.unk080 = offsets[4];
-            D_80065C90.unk1A20.unk084 = offsets[5];
+            UNK1A20->unk080 = offsets[4];
+            UNK1A20->unk084 = offsets[5];
         }
         words = PATH_PROPERTY(D_80065C90.unk0DC, 0x1B6, D_80065C90.progress, 0, NULL);
         if (words) {
-            D_80065C90.unk1A20.unk074 = words[0];
-            D_80065C90.unk1A20.unk078 = words[1];
-            D_80065C90.unk1A20.unk07C = words[2];
+            UNK1A20->unk074 = words[0];
+            UNK1A20->unk078 = words[1];
+            UNK1A20->unk07C = words[2];
         }
     } else {
-        D_80065C90.unk1A20.unk088 = 0;
+        UNK1A20->unk088 = 0;
     }
 
-    if (D_80065C90.unk1A20.unk378 & 0x800004) {
+    if (UNK1A20->unk378 & 0x800004) {
         PATH_PROPERTY(D_80065C90.unk0DC, 0x1B7, D_80065C90.progress, 0, NULL);
+        UNK1A20->unk014 = D_80041E88;
+        UNK1A20->transformTriangle = func_80041648;
+        UNK1A20->transformQuad = D_800418C4;
+        UNK1A20->writeTriangle = D_80042EF8;
+        UNK1A20->writeQuad = D_80042F70;
+        UNK1A20->unk02C = D_8003E520;
+        UNK1A20->unk36C = 8;
+        UNK1A20->unk37C = 5;
         object = D_80068E98.unk240;
-        D_80065C90.unk1A20.unk014 = D_80041E88;
-        D_80065C90.unk1A20.transformTriangle = func_80041648;
-        D_80065C90.unk1A20.transformQuad = D_800418C4;
-        D_80065C90.unk1A20.writeTriangle = D_80042EF8;
-        D_80065C90.unk1A20.writeQuad = D_80042F70;
-        D_80065C90.unk1A20.unk02C = D_8003E520;
-        D_80065C90.unk1A20.unk36C = 8;
-        D_80065C90.unk1A20.unk37C = 5;
         if (object) {
-            view = &D_80065C90.transform.position;
-            D_80065C90.unk1A20.unk058 = OFFSET_XY(object->transform.position, *view);
-            D_80065C90.unk1A20.unk05C = (object->transform.position.z - view->z) >> 8;
+            UNK1A20->unk058 = OFFSET_XY(object->transform.position, CAMERA->position);
+            UNK1A20->unk05C = (object->transform.position.z - CAMERA->position.z) >> 8;
         } else {
-            D_80065C90.unk1A20.unk058 = 0x80008000;
-            D_80065C90.unk1A20.unk05C = -0x8000;
+            UNK1A20->unk058 = 0x80008000;
+            UNK1A20->unk05C = -0x8000;
         }
         object = D_80068E98.unk138;
         if (object) {
-            view = &D_80065C90.transform.position;
-            D_80065C90.unk1A20.unk050 = OFFSET_XY(object->transform.position, *view);
-            D_80065C90.unk1A20.unk054 = (object->transform.position.z - view->z) >> 8;
+            UNK1A20->unk050 = OFFSET_XY(object->transform.position, CAMERA->position);
+            UNK1A20->unk054 = (object->transform.position.z - CAMERA->position.z) >> 8;
         } else {
-            D_80065C90.unk1A20.unk050 = 0x80008000;
-            D_80065C90.unk1A20.unk054 = -0x8000;
+            UNK1A20->unk050 = 0x80008000;
+            UNK1A20->unk054 = -0x8000;
         }
     }
-    if (D_80065C90.unk1A20.unk378 & 8) {
-        longs = (s32 *)PATH_PROPERTY(D_80065C90.unk0DC, 0x1B8, D_80065C90.progress, 0, NULL);
+    if (UNK1A20->unk378 & 8) {
+        longs = PATH_PROPERTY(D_80065C90.unk0DC, 0x1B8, D_80065C90.progress, 0, NULL);
         if (longs) {
-            D_80065C90.unk1A20.unk040 = longs[0];
-            D_80065C90.unk1A20.unk044 = longs[1];
+            UNK1A20->unk040 = longs[0];
+            UNK1A20->unk044 = longs[1];
         }
-        D_80065C90.unk1A20.unk014 = D_80041E1C;
-        D_80065C90.unk1A20.transformTriangle = D_80041C64;
-        D_80065C90.unk1A20.transformQuad = D_80041D28;
-        D_80065C90.unk1A20.writeTriangle = D_80041CF0;
-        D_80065C90.unk1A20.writeQuad = D_80041DD8;
-        D_80065C90.unk1A20.unk360 = D_80068E98.unk280;
+        UNK1A20->unk014 = D_80041E1C;
+        UNK1A20->transformTriangle = D_80041C64;
+        UNK1A20->transformQuad = D_80041D28;
+        UNK1A20->writeTriangle = D_80041CF0;
+        UNK1A20->writeQuad = D_80041DD8;
+        UNK1A20->unk360 = D_80068E98.unk280;
     }
-    if (D_80065C90.unk1A20.unk378 & 0x8000000) {
-        longs = (s32 *)PATH_PROPERTY(D_80065C90.unk0DC, 0x1B8, D_80065C90.progress, 0, NULL);
+    if (UNK1A20->unk378 & 0x8000000) {
+        longs = PATH_PROPERTY(D_80065C90.unk0DC, 0x1B8, D_80065C90.progress, 0, NULL);
         if (longs) {
-            D_80065C90.unk1A20.unk040 = longs[0];
-            D_80065C90.unk1A20.unk044 = longs[1];
+            UNK1A20->unk040 = longs[0];
+            UNK1A20->unk044 = longs[1];
         }
-        D_80065C90.unk1A20.unk014 = D_80043004;
-        D_80065C90.unk1A20.transformTriangle = D_800428D0;
-        D_80065C90.unk1A20.transformQuad = D_800429E4;
-        D_80065C90.unk1A20.writeTriangle = D_80042994;
-        D_80065C90.unk1A20.writeQuad = D_80042ADC;
-        D_80065C90.unk1A20.unk02C = D_8003FA00;
-        D_80065C90.unk1A20.unk36C = 8;
-        D_80065C90.unk1A20.unk360 = 0x282C300;
-        D_80065C90.unk1A20.unk37C = 5;
+        UNK1A20->unk014 = D_80043004;
+        UNK1A20->transformTriangle = D_800428D0;
+        UNK1A20->transformQuad = D_800429E4;
+        UNK1A20->writeTriangle = D_80042994;
+        UNK1A20->writeQuad = D_80042ADC;
+        UNK1A20->unk02C = D_8003FA00;
+        UNK1A20->unk36C = 8;
+        UNK1A20->unk360 = 0x282C300;
+        UNK1A20->unk37C = 5;
     }
-    if (D_80065C90.unk1A20.unk378 & 0x40) {
-        D_80065C90.unk1A20.unk014 = D_80041E58;
-        D_80065C90.unk1A20.transformTriangle = func_80041648;
-        D_80065C90.unk1A20.transformQuad = func_800418CC;
-        D_80065C90.unk1A20.writeTriangle = D_80042648;
-        D_80065C90.unk1A20.writeQuad = D_80042764;
+    if (UNK1A20->unk378 & 0x40) {
+        UNK1A20->unk014 = D_80041E58;
+        UNK1A20->transformTriangle = func_80041648;
+        UNK1A20->transformQuad = func_800418CC;
+        UNK1A20->writeTriangle = D_80042648;
+        UNK1A20->writeQuad = D_80042764;
     }
-    if (D_80065C90.unk1A20.unk378 & 0x4000000) {
-        numbers = (s16 *)PATH_PROPERTY(D_80065C90.unk0D8, 0x2F9, D_80065C90.progress, 3, numbersBuffer);
+    if (UNK1A20->unk378 & 0x4000000) {
+        numbers = PATH_PROPERTY(D_80065C90.unk0D8, 0x2F9, D_80065C90.progress, 3, numbersBuffer);
         D_80068E98.unk2F0 = numbers[0] << 8;
         D_80068E98.unk2F4 = numbers[1] << 8;
         D_80068E98.unk2F8 = numbers[2] << 8;
@@ -904,31 +900,31 @@ void func_80021E94(void) {
     }
     D_80068E98.unk360 = func_80032DF8(D_80065C90.unk0DC, 0x345, D_80065C90.progress, 0, NULL, 3, 0);
 
-    if (D_80065C90.unk1A20.unk378 & 0x1000000) {
+    if (UNK1A20->unk378 & 0x1000000) {
         PATH_PROPERTY(D_80065C90.unk0D8, 0x2ED, D_80065C90.progress, 3, unusedBuffer);
         first.name = func_800120AC("Wat1R");
         entry = func_800142B4(&first, OPEN_AND_WAIT, 0);
         for (i = 0; i < 14; i++) {
-            D_80065C90.unk1A20.unk0B8[i] = entry->items[i];
+            UNK1A20->unk0B8[i] = entry->items[i];
         }
         first.name = func_800120AC("Wat2R");
         entry = func_800142B4(&first, OPEN_AND_WAIT, 0);
         for (i = 0; i < 14; i++) {
-            D_80065C90.unk1A20.unk0B8[i + 14] = entry->items[i];
+            UNK1A20->unk0B8[i + 14] = entry->items[i];
         }
-        D_80065C90.unk1A20.unk128 = D_80065C90.unk1A20.unk0B8[0];
-        if (D_80065C90.unk1A20.unk378 & 0x8000000) {
-            D_80065C90.unk1A20.unk09C = -0x12C0;
-            D_80065C90.unk1A20.unk028 = D_800415A4;
-            D_80065C90.unk1A20.unk0AC = NULL;
-            D_80065C90.unk1A20.unk0B0 = NULL;
+        UNK1A20->unk128 = UNK1A20->unk0B8[0];
+        if (UNK1A20->unk378 & 0x8000000) {
+            UNK1A20->unk09C = -0x12C0;
+            UNK1A20->unk028 = D_800415A4;
+            UNK1A20->unk0AC = NULL;
+            UNK1A20->unk0B0 = NULL;
             group = (TextureGroup *)entry->items[14];
             for (i = 0; i < group->count; i++) {
                 func_80019090(&group->items[i].texture, group->pages);
             }
-            D_80065C90.unk1A20.unk0B4 = group->items;
+            UNK1A20->unk0B4 = group->items;
         } else {
-            D_80065C90.unk1A20.unk09C = 0;
+            UNK1A20->unk09C = 0;
             switch (D_80061030.unk014->levelNumber) {
             case 25:
                 first.name = func_800120AC("Wat6R");
@@ -951,31 +947,29 @@ void func_80021E94(void) {
                 third.name = func_800120AC("WatER");
                 break;
             }
-            D_80065C90.unk1A20.unk0AC = func_800142B4(&first, OPEN_AND_WAIT, 0)->items[0];
-            D_80065C90.unk1A20.unk0B0 = func_800142B4(&second, OPEN_AND_WAIT, 0)->items[0];
+            UNK1A20->unk0AC = func_800142B4(&first, OPEN_AND_WAIT, 0)->items[0];
+            UNK1A20->unk0B0 = func_800142B4(&second, OPEN_AND_WAIT, 0)->items[0];
             entry = func_800142B4(&third, OPEN_AND_WAIT, 0);
-            D_80065C90.unk1A20.unk130 = entry->items[0];
+            UNK1A20->unk130 = entry->items[0];
             group = (TextureGroup *)entry->items[1];
             for (i = 0; i < group->count; i++) {
                 func_80019090(&group->items[i].texture, group->pages);
             }
-            D_80065C90.unk1A20.unk134 = group->items;
+            UNK1A20->unk134 = group->items;
             group = (TextureGroup *)entry->items[2];
             for (i = 0; i < group->count; i++) {
                 func_80019090(&group->items[i].texture, group->pages);
             }
-            D_80065C90.unk1A20.unk13C = group->items;
+            UNK1A20->unk13C = group->items;
             group = (TextureGroup *)entry->items[3];
             for (i = 0; i < group->count; i++) {
                 func_80019090(&group->items[i].texture, group->pages);
             }
-            D_80065C90.unk1A20.unk0B4 = group->items;
-            D_80065C90.unk1A20.unk12C = entry->items[4];
-            cell = D_80065C90.unk1A20.unk12C;
+            UNK1A20->unk0B4 = group->items;
+            UNK1A20->unk12C = entry->items[4];
             row = D_80060A90->transform.position.z >> 19;
             column = D_80060A90->transform.position.x >> 19;
-            cell += (row << 6) + (column >> 1);
-            nibble = *cell;
+            nibble = UNK1A20->unk12C[row * 64 + (column >> 1)];
             if (column & 1) {
                 nibble >>= 4;
             } else {
@@ -984,7 +978,7 @@ void func_80021E94(void) {
             D_80068E98.unk2F0 = -(nibble << 8);
         }
     }
-    if (D_80065C90.unk1A20.unk378 & 0x10000000) {
+    if (UNK1A20->unk378 & 0x10000000) {
         switch (D_80061030.unk014->levelNumber) {
         case 19:
             terrain.name = func_800120AC("Ter1R");
@@ -1004,23 +998,21 @@ void func_80021E94(void) {
         for (i = 0; i < group->count; i++) {
             func_80019090(&group->items[i].texture, group->pages);
         }
-        D_80065C90.unk1A20.unk0B4 = group->items;
-        D_80065C90.unk1A20.unk0B8[0] = entry->items[1];
+        UNK1A20->unk0B4 = group->items;
+        UNK1A20->unk0B8[0] = entry->items[1];
     }
 }
 
-void func_80022C9C(void *path, s32 position, s32 direction) {
+void func_80022C9C(PathItem *path, s32 position, s32 direction) {
     s32 count;
     EntryReference *references;
 
-    references = (EntryReference *)func_80032710(path, direction == TO_END ? 0x209 : 0x208,
-                                                 direction == TO_END ? position - 0x100 : position + 0x100, 0, &count,
-                                                 1, NULL, 0, NULL);
+    references = func_80032710(path, direction == TO_END ? 0x209 : 0x208,
+                               direction == TO_END ? position - 0x100 : position + 0x100, 0, &count, 1, NULL, 0, NULL);
     if (references && count) {
         func_80022DA0(count, references, 0x14, 1);
     }
-    references = (EntryReference *)func_80032710(path, direction == TO_END ? 0x208 : 0x209, position, 0, &count, 1,
-                                                 NULL, 0, NULL);
+    references = func_80032710(path, direction == TO_END ? 0x208 : 0x209, position, 0, &count, 1, NULL, 0, NULL);
     if (references && count) {
         func_80022DA0(count, references, 0xC, 1);
     }
@@ -1055,7 +1047,6 @@ void func_80022DA0(s32 count, EntryReference *references, s32 flags, s32 users) 
 
 void func_80022EB4(Vector *position, s32 isSudden) {
     Object *object = D_8005C634.unk00C;
-    Transform *camera;
     PathReference found;
     PathGrid *grid;
     Entry *zone;
@@ -1071,9 +1062,9 @@ void func_80022EB4(Vector *position, s32 isSudden) {
     s32 point;
 
     if (object) {
-        path = D_80065C90.path;
         zone = D_80065C90.zone;
-        grid = (PathGrid *)func_80032710(path, PATH_GRID, 0, 0, NULL, 2, NULL, 0, NULL);
+        path = D_80065C90.path;
+        grid = func_80032710(D_80065C90.path, PATH_GRID, 0, 0, NULL, 2, NULL, 0, NULL);
         row = ((object->transform.position.z >> 8) - grid->z) / grid->cellDepth;
         rowCount = grid->rowCount;
         if (row < 0) {
@@ -1111,14 +1102,13 @@ void func_80022EB4(Vector *position, s32 isSudden) {
             path = PATH(zone, found.pathIndex);
         }
         func_800215E8(zone, path, point << 8, 0);
-        camera = &D_80065C90.transform;
-        camera->position.x = object->transform.position.x;
-        camera->position.y = object->transform.position.y;
-        camera->position.z = object->transform.position.z;
-        camera->rotation.x = object->transform.rotation.x & 0xFFF;
-        camera->rotation.y = (object->transform.rotation.y + 0x800) & 0xFFF;
-        camera->rotation.z = object->transform.rotation.z & 0xFFF;
-        D_80065C90.unk114 = camera->rotation.y;
+        CAMERA->position.x = object->transform.position.x;
+        CAMERA->position.y = object->transform.position.y;
+        CAMERA->position.z = object->transform.position.z;
+        CAMERA->rotation.x = object->transform.rotation.x & 0xFFF;
+        CAMERA->rotation.y = (object->transform.rotation.y + 0x800) & 0xFFF;
+        CAMERA->rotation.z = object->transform.rotation.z & 0xFFF;
+        D_80065C90.unk114 = CAMERA->rotation.y;
     } else {
         func_800215E8(D_80065C90.zone, D_80065C90.path, D_80065C90.progress, 0);
     }
@@ -1143,7 +1133,7 @@ s32 func_80023170(s32 column, s32 row, PathReference *found) {
                 reference = &HEADER(D_80065C90.path->zone)->neighbors[neighbor->zoneIndex];
                 zone = func_800142B4(reference, OPEN_AND_WAIT, 0);
                 path = PATH(zone, neighbor->pathIndex);
-                grid = (PathGrid *)func_80032710(path, PATH_GRID, 0, 0, NULL, 2, NULL, 0, NULL);
+                grid = func_80032710(path, PATH_GRID, 0, 0, NULL, 2, NULL, 0, NULL);
                 if (grid && grid->row == row && grid->column == column) {
                     side = i ? AT_END : AT_START;
                     goto out;
@@ -1173,8 +1163,6 @@ void func_800233DC(Vector *position, s32 isSudden) {
     Vector rotation;
     Transform transform;
     s32 progress;
-    Transform *camera;
-    Transform *unturned;
     s32 x;
     s32 z;
     s32 newX;
@@ -1187,10 +1175,11 @@ void func_800233DC(Vector *position, s32 isSudden) {
     s32 rest;
     s32 blend;
     s32 length;
-    s32 targetLength;
+    s32 way;
     s32 amount;
     s32 part;
-    s32 side;
+    s32 targetLength;
+    s32 turned;
 
     if (isSudden) {
         D_8005C634.unk020 = 0x1001;
@@ -1208,11 +1197,8 @@ void func_800233DC(Vector *position, s32 isSudden) {
     if (distance > 0x138800) {
         part = angle % 682;
         if (part < 228 || part > 454) {
-            side = AT_START;
-            if (D_80065C90.progress >= D_80065C90.unk0E4 >> 1) {
-                side = AT_END;
-            }
-            if (func_80023B68(0x400, &D_8005C634.unk138, side)) {
+            if (func_80023B68(0x400, &D_8005C634.unk138,
+                              D_80065C90.progress >= D_80065C90.unk0E4 >> 1 ? AT_END : AT_START)) {
                 D_8005C634.unk00B = 1;
                 func_80024E80(position);
                 func_8002513C();
@@ -1234,19 +1220,29 @@ void func_800233DC(Vector *position, s32 isSudden) {
     }
     if (D_8005C634.unk00A) {
         yaw = D_8005C634.unk01C;
-    } else if (D_8005C634.unk010.value) {
-        yaw = func_80031E10(yaw, D_8005C634.unk01C, D_8005C634.unk010.value >> 2);
-        D_8005C634.unk01C = yaw;
+    } else {
+        amount = D_8005C634.unk010.value;
+        if (amount) {
+            turned = D_8005C634.unk01C - yaw;
+            if (turned > 0x800) {
+                turned -= 0x1000;
+            } else if (turned < -0x800) {
+                turned += 0x1000;
+            }
+            yaw = func_80031E10(yaw, D_8005C634.unk01C, amount >> 2);
+            D_8005C634.unk01C = yaw;
+        }
     }
-    if (D_8005C634.blends[0].value) {
-        yaw = func_80031E10(yaw, D_8005C634.unk05C[0].unk4, D_8005C634.blends[0].value >> 2);
+    amount = D_8005C634.blends[0].value;
+    if (amount) {
+        yaw = func_80031E10(yaw, D_8005C634.unk05C[0].unk4, amount >> 2);
     }
     D_80065C90.unk114 = yaw;
     if (D_8005C634.unk020 != 0x1001) {
         yaw = func_80031E10(D_8005C634.unk020, yaw, 0x80);
     }
     D_8005C634.unk020 = yaw;
-    difference = yaw - (ratan2(D_80065C90.unk084.position.x, D_80065C90.unk084.position.z) & 0xFFF);
+    difference = yaw - (ratan2(UNK084->position.x, UNK084->position.z) & 0xFFF);
     if (difference > 0x800) {
         difference -= 0x1000;
     }
@@ -1264,13 +1260,15 @@ void func_800233DC(Vector *position, s32 isSudden) {
     }
     if (D_80065C90.unk0F8) {
         if (difference < 0) {
-            difference = -difference;
+            way = -difference * 0x1200 >> 8;
+        } else {
+            way = difference * 0x1200 >> 8;
         }
         place.zone = D_80065C90.zone;
         place.path = D_80065C90.path;
         place.progress = D_80065C90.progress;
         place.direction = D_80065C90.unk0F8;
-        rest = func_800260B4(&place, difference * 0x1200 >> 8, &progress);
+        rest = func_800260B4(&place, way, &progress);
         if (rest && func_80028484(&place, &next)) {
             D_80065C90.unk0F8 = next.direction;
             func_800260B4(&next, rest, &progress);
@@ -1283,17 +1281,14 @@ void func_800233DC(Vector *position, s32 isSudden) {
     }
     amount = D_8005C634.blends[0].value;
     if (amount) {
-        D_80065C90.transform.position.y -= amount * 0x194B0 >> 10;
+        CAMERA->position.y -= amount * 0x194B0 >> 10;
     }
     blend = 0;
     if (distance >= 0xC8000) {
         part = angle % 682;
         if (part < 228 || part > 454) {
-            side = AT_START;
-            if (D_80065C90.progress >= D_80065C90.unk0E4 >> 1) {
-                side = AT_END;
-            }
-            if (func_80023B68(0x400, &D_8005C634.unk138, side)
+            if (func_80023B68(0x400, &D_8005C634.unk138,
+                              D_80065C90.progress >= D_80065C90.unk0E4 >> 1 ? AT_END : AT_START)
                 && !func_80023DBC(&D_8005C634.unk138, position, &transform)) {
                 blend = distance - 0xC8000;
                 if (blend > 0x64000) {
@@ -1304,14 +1299,13 @@ void func_800233DC(Vector *position, s32 isSudden) {
         }
     }
     if (blend) {
-        unturned = &D_80065C90.unk084;
-        rotation.x = unturned->rotation.x;
-        rotation.y = unturned->rotation.y;
-        unturned->rotation.x = func_80031E10(unturned->rotation.x, transform.rotation.x, blend);
-        unturned->rotation.y = func_80031E10(unturned->rotation.y, transform.rotation.y, blend);
+        rotation.x = UNK084->rotation.x;
+        rotation.y = UNK084->rotation.y;
+        UNK084->rotation.x = func_80031E10(UNK084->rotation.x, transform.rotation.x, blend);
+        UNK084->rotation.y = func_80031E10(UNK084->rotation.y, transform.rotation.y, blend);
         func_80025188(&target);
-        unturned->rotation.x = rotation.x;
-        unturned->rotation.y = rotation.y;
+        UNK084->rotation.x = rotation.x;
+        UNK084->rotation.y = rotation.y;
     } else {
         func_80025188(&target);
     }
@@ -1328,18 +1322,17 @@ void func_800233DC(Vector *position, s32 isSudden) {
     if (amount && targetLength >= 0) {
         length += (targetLength - length) * amount >> 10;
     }
-    camera = &D_80065C90.transform;
-    func_80030A34(&offset, -length, camera->rotation.x, camera->rotation.y);
-    newX = camera->position.x + offset.x;
-    newY = camera->position.y + offset.y;
-    newZ = camera->position.z + offset.z;
-    camera->position.x = newX;
-    camera->position.y = newY;
-    camera->position.z = newZ;
+    func_80030A34(&offset, -length, CAMERA->rotation.x, CAMERA->rotation.y);
+    newX = CAMERA->position.x + offset.x;
+    newY = CAMERA->position.y + offset.y;
+    newZ = CAMERA->position.z + offset.z;
+    CAMERA->position.x = newX;
+    CAMERA->position.y = newY;
+    CAMERA->position.z = newZ;
     if (blend) {
-        camera->position.x = newX + ((transform.position.x - newX) * blend >> 8);
-        camera->position.y = newY + ((transform.position.y - newY) * blend >> 8);
-        camera->position.z = newZ + ((transform.position.z - newZ) * blend >> 8);
+        CAMERA->position.x = newX + ((transform.position.x - newX) * blend >> 8);
+        CAMERA->position.y = newY + ((transform.position.y - newY) * blend >> 8);
+        CAMERA->position.z = newZ + ((transform.position.z - newZ) * blend >> 8);
     }
 }
 
@@ -1422,7 +1415,6 @@ s32 func_80023DBC(PathReference *reference, Vector *position, Transform *result)
 
 void func_80023EBC(Vector *position, s32 isSudden) {
     Object *object = D_8005C634.unk00C;
-    Transform *camera;
     Transform transform;
     PathPlace places[2];
     PathPlace next;
@@ -1473,18 +1465,16 @@ void func_80023EBC(Vector *position, s32 isSudden) {
     } else {
         func_800215E8(D_80065C90.zone, D_80065C90.path, D_80065C90.progress, 0);
     }
-    camera = &D_80065C90.transform;
-    camera->position.x = object->transform.position.x;
-    camera->position.y = object->transform.position.y;
-    camera->position.z = object->transform.position.z;
-    camera->rotation.x = object->transform.rotation.x & 0xFFF;
-    camera->rotation.y = (object->transform.rotation.y + 0x800) & 0xFFF;
-    camera->rotation.z = object->transform.rotation.z & 0xFFF;
+    CAMERA->position.x = object->transform.position.x;
+    CAMERA->position.y = object->transform.position.y;
+    CAMERA->position.z = object->transform.position.z;
+    CAMERA->rotation.x = object->transform.rotation.x & 0xFFF;
+    CAMERA->rotation.y = (object->transform.rotation.y + 0x800) & 0xFFF;
+    CAMERA->rotation.z = object->transform.rotation.z & 0xFFF;
 }
 
 void func_80024124(Vector *position, s32 isSudden) {
     Object *object = D_8005C634.unk00C;
-    Transform *camera;
     Transform transform;
     PathPlace places[2];
     PathPlace next;
@@ -1527,14 +1517,13 @@ void func_80024124(Vector *position, s32 isSudden) {
     } else {
         func_800215E8(D_80065C90.zone, D_80065C90.path, D_80065C90.progress, 0);
     }
-    camera = &D_80065C90.transform;
-    camera->position.x = object->transform.position.x;
-    camera->position.y = object->transform.position.y;
-    camera->position.z = object->transform.position.z;
-    camera->rotation.x = object->transform.rotation.x & 0xFFF;
-    camera->rotation.y = (object->transform.rotation.y + 0x800) & 0xFFF;
-    camera->rotation.z = object->transform.rotation.z & 0xFFF;
-    D_80065C90.unk114 = camera->rotation.y;
+    CAMERA->position.x = object->transform.position.x;
+    CAMERA->position.y = object->transform.position.y;
+    CAMERA->position.z = object->transform.position.z;
+    CAMERA->rotation.x = object->transform.rotation.x & 0xFFF;
+    CAMERA->rotation.y = (object->transform.rotation.y + 0x800) & 0xFFF;
+    CAMERA->rotation.z = object->transform.rotation.z & 0xFFF;
+    D_80065C90.unk114 = CAMERA->rotation.y;
 }
 
 void func_80024330(s32 mode) {
@@ -1596,12 +1585,11 @@ void func_80024590(Vector *position) {
     s32 far;
     s32 factor;
     s32 distance;
-    Vector *view;
 
     if (!func_80032710(D_80065C90.unk0D8, 0x252, D_80065C90.progress, 0, NULL, 0, NULL, 0, NULL)) {
         return;
     }
-    values = (s16 *)func_80032710(D_80065C90.unk0D8, 0x254, D_80065C90.progress, 0, NULL, 3, buffer, 0, NULL);
+    values = func_80032710(D_80065C90.unk0D8, 0x254, D_80065C90.progress, 0, NULL, 3, buffer, 0, NULL);
     if (!values) {
         return;
     }
@@ -1611,8 +1599,7 @@ void func_80024590(Vector *position) {
     if (D_80068E98.unk288 != 0x100) {
         factor = factor * D_80068E98.unk288 >> 8;
     }
-    view = &D_80065C90.transform.position;
-    distance = view->z - position->z;
+    distance = CAMERA->position.z - position->z;
     if (distance > far) {
         distance = far;
     }
@@ -1620,7 +1607,7 @@ void func_80024590(Vector *position) {
     if (distance < 0) {
         distance = 0;
     }
-    view->z -= distance * factor >> 8;
+    CAMERA->position.z -= distance * factor >> 8;
 }
 
 void func_800246A0(Vector *position, s32 isSudden) {
@@ -1717,7 +1704,6 @@ void func_80024AD4(Vector *position) {
     PathPlace places[2];
     PathPlace next;
     Transform transform;
-    Transform *camera;
     s32 near;
     s32 far;
     s32 angle;
@@ -1752,12 +1738,11 @@ void func_80024AD4(Vector *position) {
         } else {
             func_800215E8(D_80065C90.zone, D_80065C90.path, D_80065C90.progress, 0);
         }
-        camera = &D_80065C90.transform;
         remaining = D_8005C634.unk074 - 1;
         blend = ((D_8005C634.unk078 - remaining) << 10) / D_8005C634.unk078;
-        camera->position.x = ((transform.position.x - D_8005C634.unk07C.x) * blend >> 10) + D_8005C634.unk07C.x;
-        camera->position.y = ((transform.position.y - D_8005C634.unk07C.y) * blend >> 10) + D_8005C634.unk07C.y;
-        camera->position.z = ((transform.position.z - D_8005C634.unk07C.z) * blend >> 10) + D_8005C634.unk07C.z;
+        CAMERA->position.x = ((transform.position.x - D_8005C634.unk07C.x) * blend >> 10) + D_8005C634.unk07C.x;
+        CAMERA->position.y = ((transform.position.y - D_8005C634.unk07C.y) * blend >> 10) + D_8005C634.unk07C.y;
+        CAMERA->position.z = ((transform.position.z - D_8005C634.unk07C.z) * blend >> 10) + D_8005C634.unk07C.z;
         func_80025188(position);
         if (--D_8005C634.unk074) {
             return;
@@ -1817,8 +1802,8 @@ void func_80024F54(Vector *position) {
     } while (D_8005C634.mode != 0x10);
 }
 
-void func_80025070(void *path, s32 progress) {
-    s32 *values = (s32 *)func_80032710(path, PATH_EVENTS, progress, 0, NULL, 1, NULL, 0, NULL);
+void func_80025070(PathItem *path, s32 progress) {
+    s32 *values = func_80032710(path, PATH_EVENTS, progress, 0, NULL, 1, NULL, 0, NULL);
     s32 length;
     s32 event;
     s32 count;
@@ -1851,9 +1836,6 @@ void func_80025188(Vector *position) {
     Vector direction;
     s32 limitsBuffer[2];
     s32 buffer[2];
-    Vector *view = &D_80065C90.transform.position;
-    Transform *camera;
-    Transform *next = &D_80065C90.unk084;
     s16 *factors;
     s16 *limits;
     s32 x;
@@ -1865,35 +1847,34 @@ void func_80025188(Vector *position) {
     s32 min;
     s32 max;
 
-    direction.x = position->x - view->x;
-    direction.y = position->y - view->y;
-    direction.z = position->z - view->z;
-    func_80031E84(&rotation, &direction, next->rotation.y);
+    direction.x = position->x - CAMERA->position.x;
+    direction.y = position->y - CAMERA->position.y;
+    direction.z = position->z - CAMERA->position.z;
+    func_80031E84(&rotation, &direction, UNK084->rotation.y);
     rotation.x = (rotation.x + D_80065C90.unk0C8) & 0xFFF;
     if (D_8005C634.unk007) {
         if (D_8005C634.unk007 == 1) {
-            x = next->rotation.x;
-            y = next->rotation.y;
-            z = next->rotation.z;
+            x = UNK084->rotation.x;
+            y = UNK084->rotation.y;
+            z = UNK084->rotation.z;
         } else {
             x = rotation.x;
             y = rotation.y;
             z = rotation.z;
         }
     } else {
-        factors = (s16 *)func_80032710(D_80065C90.unk0DC, 0x183, D_80065C90.progress, 0, NULL, 3, buffer, 0, NULL);
+        factors = func_80032710(D_80065C90.unk0DC, 0x183, D_80065C90.progress, 0, NULL, 3, buffer, 0, NULL);
         if (!factors) {
-            factors = (s16 *)func_80032710(D_80065C90.unk0D8, 0x183, D_80065C90.progress, 0, NULL, 3, buffer, 0,
-                                           NULL);
+            factors = func_80032710(D_80065C90.unk0D8, 0x183, D_80065C90.progress, 0, NULL, 3, buffer, 0, NULL);
         }
         if (factors) {
-            x = func_80031E10(rotation.x, next->rotation.x, factors[0]);
-            y = func_80031E10(rotation.y, next->rotation.y, factors[1]);
-            z = func_80031E10(rotation.z, next->rotation.z, factors[2]);
+            x = func_80031E10(rotation.x, UNK084->rotation.x, factors[0]);
+            y = func_80031E10(rotation.y, UNK084->rotation.y, factors[1]);
+            z = func_80031E10(rotation.z, UNK084->rotation.z, factors[2]);
         } else {
-            x = func_80031F9C(rotation.x, next->rotation.x);
-            y = func_80031F9C(rotation.y, next->rotation.y);
-            z = func_80031F9C(rotation.z, next->rotation.z);
+            x = func_80031F9C(rotation.x, UNK084->rotation.x);
+            y = func_80031F9C(rotation.y, UNK084->rotation.y);
+            z = func_80031F9C(rotation.z, UNK084->rotation.z);
         }
         if (D_8005C634.blends[0].value) {
             x = func_80031E10(x, D_8005C634.unk05C[0].unk0, D_8005C634.blends[0].value >> 2);
@@ -1916,9 +1897,9 @@ void func_80025188(Vector *position) {
             z = func_80031E34(D_80065C90.unk118.z, z, 0x80, 0x2D);
         }
     }
-    limits = (s16 *)func_80032710(D_80065C90.unk0D8, 0x119, D_80065C90.progress, 0, NULL, 3, limitsBuffer, 0, NULL);
+    limits = func_80032710(D_80065C90.unk0D8, 0x119, D_80065C90.progress, 0, NULL, 3, limitsBuffer, 0, NULL);
     if (limits) {
-        base = D_80065C90.unk084.rotation.x & 0xFFF;
+        base = UNK084->rotation.x & 0xFFF;
         difference = (x & 0xFFF) - base;
         if (difference > 0x800) {
             difference -= 0x1000;
@@ -1932,7 +1913,7 @@ void func_80025188(Vector *position) {
             difference = -limits[3];
         }
         x = (base + difference) & 0xFFF;
-        base = D_80065C90.unk084.rotation.y & 0xFFF;
+        base = UNK084->rotation.y & 0xFFF;
         difference = (y & 0xFFF) - base;
         if (difference > 0x800) {
             difference -= 0x1000;
@@ -1950,10 +1931,9 @@ void func_80025188(Vector *position) {
         y = (base + difference) & 0xFFF;
         z &= 0xFFF;
     }
-    camera = &D_80065C90.transform;
-    camera->rotation.x = x;
-    camera->rotation.y = y;
-    camera->rotation.z = z;
+    CAMERA->rotation.x = x;
+    CAMERA->rotation.y = y;
+    CAMERA->rotation.z = z;
 }
 
 s32 func_800255BC(Blend *blend, BlendLimits *limits, s32 direction) {
@@ -2123,14 +2103,14 @@ void func_800259A0(PathPlace *place, s32 *nearest, s32 *farthest) {
     } else {
         state = &D_8005C634.unk088[0];
     }
-    distances = (s16 *)func_80032710(item, 0x142, progress, 0, NULL, 3, buffer, 0, NULL);
+    distances = func_80032710(item, 0x142, progress, 0, NULL, 3, buffer, 0, NULL);
     if (!distances) {
         if (place->path == D_80065C90.path) {
             item = D_80065C90.unk0D8;
         } else {
             item = PATH_ITEM(place->zone, index, 1);
         }
-        distances = (s16 *)func_80032710(item, 0x142, progress, 0, NULL, 3, buffer, 0, NULL);
+        distances = func_80032710(item, 0x142, progress, 0, NULL, 3, buffer, 0, NULL);
     }
     if (mode & 0x240D) {
         near = distances[0] << 8;
@@ -2160,7 +2140,7 @@ s32 func_80025C0C(void) {
 
 s32 func_80025C54(void) {
     s32 buffer[2];
-    s16 *angles = (s16 *)func_80032710(D_80065C90.unk0DC, 0x16E, D_80065C90.progress, 0, NULL, 3, buffer, 0, NULL);
+    s16 *angles = func_80032710(D_80065C90.unk0DC, 0x16E, D_80065C90.progress, 0, NULL, 3, buffer, 0, NULL);
     s32 angle;
     s32 otherAngle;
 
@@ -2334,7 +2314,6 @@ s32 func_8002616C(PathPlace *place, Vector *position, s32 *nearest, s32 *farthes
     PathPoint *point;
     PathPointAngles *angles;
     Vector *origin;
-    Vector *view;
     void *item;
     s32 progress;
     s32 mode;
@@ -2358,14 +2337,13 @@ s32 func_8002616C(PathPlace *place, Vector *position, s32 *nearest, s32 *farthes
     progress = place->progress;
     mode = func_80026140(func_80032DF8(path, PATH_MODE, 0, 0, NULL, 2, 0));
     if (path == D_80065C90.path) {
-        view = &D_80065C90.transform.position;
-        offset.x = position->x - view->x;
-        offset.y = position->y - view->y;
-        offset.z = position->z - view->z;
-        turn = D_80065C90.unk084.rotation.y;
+        offset.x = position->x - CAMERA->position.x;
+        offset.y = position->y - CAMERA->position.y;
+        offset.z = position->z - CAMERA->position.z;
+        turn = UNK084->rotation.y;
     } else {
         pointNumber = progress >> 8;
-        point = (PathPoint *)func_80032710(path, PROPERTY_POINTS, 0, pointNumber, NULL, 2, NULL, 0, NULL);
+        point = func_80032710(path, PROPERTY_POINTS, 0, pointNumber, NULL, 2, NULL, 0, NULL);
         origin = (Vector *)path->zone->items[1];
         offset.x = position->x - ((origin->x + point->x) << 8);
         offset.y = position->y - ((origin->y + point->y) << 8);
@@ -2373,8 +2351,7 @@ s32 func_8002616C(PathPlace *place, Vector *position, s32 *nearest, s32 *farthes
         if (mode != 2) {
             index = func_80032DF8(path, PATH_INDEX, 0, 0, NULL, 2, 0);
             item = PATH_ITEM(place->zone, index, 1);
-            angles = (PathPointAngles *)func_80032710(item, PROPERTY_POINTS, 0, pointNumber * 2, NULL, 2, NULL, 0,
-                                                      NULL);
+            angles = func_80032710(item, PROPERTY_POINTS, 0, pointNumber * 2, NULL, 2, NULL, 0, NULL);
             turn = angles->rotation.y;
         }
     }
@@ -2879,7 +2856,6 @@ void func_80027AB8(Vector *position) {
     CommandRange *height;
     CommandRange *side;
     CommandRange *depth;
-    Transform *camera;
     s32 argument;
     s32 distance;
     s32 min;
@@ -2894,19 +2870,19 @@ void func_80027AB8(Vector *position) {
     s32 offsetX;
     s32 offsetZ;
 
-    height = (CommandRange *)func_80032710(D_80065C90.unk0D8, 0x1E3, D_80065C90.progress, 0, NULL, 0, NULL, 0, NULL);
+    height = func_80032710(D_80065C90.unk0D8, 0x1E3, D_80065C90.progress, 0, NULL, 0, NULL, 0, NULL);
     if (height) {
         min = height->min;
         max = height->max;
         if (min <= max) {
-            distance = position->y - D_80065C90.transform.position.y;
+            distance = position->y - CAMERA->position.y;
             if (distance < min << 8 || distance > max << 8) {
                 argument = height->unk4 << 8;
                 func_80027D6C(0, &argument);
             }
         }
     }
-    side = (CommandRange *)func_80032710(D_80065C90.unk0D8, 0x1E2, D_80065C90.progress, 0, NULL, 0, NULL, 0, NULL);
+    side = func_80032710(D_80065C90.unk0D8, 0x1E2, D_80065C90.progress, 0, NULL, 0, NULL, 0, NULL);
     if (side) {
         min = side->min;
         max = side->max;
@@ -2914,7 +2890,7 @@ void func_80027AB8(Vector *position) {
             side = NULL;
         }
     }
-    depth = (CommandRange *)func_80032710(D_80065C90.unk0D8, 0x1E4, D_80065C90.progress, 0, NULL, 0, NULL, 0, NULL);
+    depth = func_80032710(D_80065C90.unk0D8, 0x1E4, D_80065C90.progress, 0, NULL, 0, NULL, 0, NULL);
     if (depth) {
         depthMin = depth->min;
         depthMax = depth->max;
@@ -2923,10 +2899,9 @@ void func_80027AB8(Vector *position) {
         }
     }
     if (side || depth) {
-        camera = &D_80065C90.transform;
-        x = position->x - camera->position.x;
-        z = position->z - camera->position.z;
-        angle = -D_80065C90.unk084.rotation.y;
+        x = position->x - CAMERA->position.x;
+        z = position->z - CAMERA->position.z;
+        angle = -UNK084->rotation.y;
         cosine = func_8003C364(angle);
         sine = func_8003C2F0(angle);
         offsetX = x >> 8;
@@ -2946,8 +2921,10 @@ void func_80027AB8(Vector *position) {
 
 void func_80027D6C(s32 opcode, s32 *arguments) {
     CameraMessage *message;
+    s32 *source;
     s32 *target;
     s32 count;
+    s32 i;
 
     if (D_8005C634.messageCount < MESSAGE_COUNT) {
         switch (opcode) {
@@ -2968,9 +2945,8 @@ void func_80027D6C(s32 opcode, s32 *arguments) {
         }
         message = &D_8005C634.messages[D_8005C634.messageCount];
         message->opcode = opcode;
-        target = message->arguments;
-        while (--count >= 0) {
-            *target++ = *arguments++;
+        for (i = count - 1, source = arguments, target = message->arguments; i >= 0; i--) {
+            *target++ = *source++;
         }
         D_8005C634.messageCount++;
     }
@@ -3043,8 +3019,7 @@ void func_800280A4(s32 flags) {
 
     flags &= ~D_8005C634.unk058;
     if (flags) {
-        command = (PathCommand *)func_80032710(D_80065C90.path, 0x1A8, LAST_PROGRESS(D_80065C90.path), 0, NULL, 1,
-                                               NULL, 0, NULL);
+        command = func_80032710(D_80065C90.path, 0x1A8, LAST_PROGRESS(D_80065C90.path), 0, NULL, 1, NULL, 0, NULL);
         if (command) {
             for (; command->size; command = NEXT_COMMAND(command)) {
                 if (command->flags == flags) {
@@ -3052,7 +3027,7 @@ void func_800280A4(s32 flags) {
                 }
             }
         }
-        command = (PathCommand *)func_80032710(D_80065C90.path, 0x1A8, 0, 0, NULL, 1, NULL, 0, NULL);
+        command = func_80032710(D_80065C90.path, 0x1A8, 0, 0, NULL, 1, NULL, 0, NULL);
         if (command) {
             for (; command->size; command = NEXT_COMMAND(command)) {
                 if (command->flags == flags) {
@@ -3066,7 +3041,6 @@ void func_800280A4(s32 flags) {
 void func_800281F8(PathCommand *command, s32 side) {
     PathNeighbor *neighbor;
     EntryReference *reference;
-    Transform *camera;
     Entry *zone;
     PathItem *path;
     s32 mask;
@@ -3114,11 +3088,10 @@ void func_800281F8(PathCommand *command, s32 side) {
         }
         D_8005C634.unk138.direction = side;
         if (command->kind == 3 && command->unk0) {
-            camera = &D_80065C90.transform;
             D_8005C634.unk074 = D_8005C634.unk078 = 16;
-            D_8005C634.unk07C.x = camera->position.x;
-            D_8005C634.unk07C.y = camera->position.y;
-            D_8005C634.unk07C.z = camera->position.z;
+            D_8005C634.unk07C.x = CAMERA->position.x;
+            D_8005C634.unk07C.y = CAMERA->position.y;
+            D_8005C634.unk07C.z = CAMERA->position.z;
         }
         if (command->kind == 1) {
             func_80025070(path, D_8005C634.unk138.progress);
@@ -3145,6 +3118,7 @@ s32 func_80028484(PathPlace *place, PathPlace *result) {
 
 s32 func_800284E8(PathPlace *found, PathPlace *place, s32 all) {
     PathNeighbor *neighbor;
+    PathPlace *next;
     Entry *zone;
     PathItem *path;
     s32 count;
@@ -3173,21 +3147,22 @@ s32 func_800284E8(PathPlace *found, PathPlace *place, s32 all) {
     if (!count) {
         return 0;
     }
+    next = found;
     bit = 1;
     for (i = 0, foundCount = 0; i < count; neighbor++, i++, bit <<= 1) {
         if (mask & bit) {
             zone = func_800142B4(&HEADER(place->zone)->neighbors[neighbor->zoneIndex], OPEN_AND_WAIT, 0);
             path = PATH(zone, neighbor->pathIndex);
-            found->zone = zone;
-            found->path = path;
+            next->zone = zone;
+            next->path = path;
             if (neighbor->side == AT_START) {
-                found->direction = TO_END;
-                found->progress = 0;
+                next->direction = TO_END;
+                next->progress = 0;
             } else {
-                found->direction = TO_START;
-                found->progress = LAST_PROGRESS(path);
+                next->direction = TO_START;
+                next->progress = LAST_PROGRESS(path);
             }
-            found++;
+            next++;
             foundCount++;
         }
     }
@@ -3219,13 +3194,11 @@ void func_80028740(PathItem *path, s32 progress, Transform *result, Vector *unkn
         return;
     }
     if (path == D_80065C90.path) {
-        angles = (PathPointAngles *)func_80032710(D_80065C90.unk0D8, PROPERTY_POINTS, 0, (progress >> 8) * 2, NULL, 2,
-                                                  NULL, 0, NULL);
+        angles = func_80032710(D_80065C90.unk0D8, PROPERTY_POINTS, 0, (progress >> 8) * 2, NULL, 2, NULL, 0, NULL);
     } else {
         index = func_80032DF8(path, PATH_INDEX, 0, 0, NULL, 2, 0);
         item = PATH_ITEM(zone, index, 1);
-        angles = (PathPointAngles *)func_80032710(item, PROPERTY_POINTS, 0, (progress >> 8) * 2, NULL, 2, NULL, 0,
-                                                  NULL);
+        angles = func_80032710(item, PROPERTY_POINTS, 0, (progress >> 8) * 2, NULL, 2, NULL, 0, NULL);
     }
     result->position.x = (origin->x + point->x) << 8;
     result->position.y = (origin->y + point->y) << 8;
@@ -3264,7 +3237,7 @@ s32 func_80028A78(void) {
     s32 isSudden;
 
     if (D_80061030.unk014->levelNumber < 8 && !D_80068E98.unk208 && D_80065BC8.controllers[0].held & 0x10
-        && D_80065C90.unk1A20.unk378 & 0x400) {
+        && UNK1A20->unk378 & 0x400) {
         argument = 0x8000;
         func_80027D6C(0, &argument);
         func_8001E34C(NULL, 0x4300, 0, 0, NULL);
@@ -3285,7 +3258,7 @@ s32 func_80028A78(void) {
     func_80027AB8(position);
     func_800256D4();
     func_80027E68();
-    D_80068E98.unk0A4 = D_80065C90.unk1A20.unk378 & 0x400 ? 0 : 0x100;
+    D_80068E98.unk0A4 = UNK1A20->unk378 & 0x400 ? 0 : 0x100;
     if (D_8005C634.mode != 0x10) {
         switch (D_8005C634.mode) {
         case 0x20:
