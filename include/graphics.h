@@ -12,6 +12,7 @@
 
 /* several small fields at once */
 #define WORD(field) (*(u32 *)&(field))
+#define HALF(field) (*(u16 *)&(field))
 
 typedef struct Chunk {
     struct Chunk *next;

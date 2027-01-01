@@ -28,6 +28,9 @@ except for the [macros](#macros-for-the-geometry-coprocessor) in `func_80019180`
 | 0x80038B40 to 0x80045750, assembly | 96 | 70 | 24 | 2 |
 | 0x8005D370 to 0x8005DDC4, assembly between the data | 3 | 2 | 1 | 0 |
 
+The two in the C part are `func_80019180` and `func_800192F8`, only listed for the geometry coprocessor. They do not stay
+assembly: written in C with the macros of `include/gte.h`, both are identical.
+
 `tests/test_assembly.py` compiles C that comes close to the proofs and checks this table.
 Sony's libraries were not searched. In `WARPSCUS.BIN` nothing is listed.
 
@@ -88,5 +91,3 @@ for these two functions only, see [source.md](source.md#forbidden).
 - `func_8001166C` calls `func_8005D370` and `func_8001E78C` calls `func_8005D968`, both lie in the data and are proven.
   `func_8005D898` lies between them, and only these two call it. It takes its values from `$t8` and `$t9` and returns
   one in `$s5`, so it is probably assembly too.
-- `func_80019180` and `func_800192F8` lie in the C part and are only listed for the geometry coprocessor. They were
-  probably C functions. They stay assembly for now and do not count as finished.

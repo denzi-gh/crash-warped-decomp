@@ -1,5 +1,6 @@
 #include "controllers.h"
 #include "graphics.h"
+#include "gte.h"
 #include "level.h"
 #include "memory_card.h"
 #include "objects.h"
@@ -25,12 +26,20 @@
 
 #define BUFFER_COUNT 2
 
+#define ADDRESS_BITS 0xFFFFFF
+#define QUAD_LENGTH 9
+#define SHADED_QUAD_LENGTH 12
+#define SHADED_QUAD_CODE 0x3C
+#define PACK_XY(x, y) ((u16)(x) | (y) << 16)
+#define SHADE(part, brightness) ((part) * (brightness) >> 7)
+
 #define FADE_FULL 256
 #define VISIBLE_HEIGHT 216
 #define PICTURE_HALF 134
 #define PICTURE_X 256
 #define PICTURE_Y 108
 
+#define SKY_NONE 0
 #define SKY_PLAIN 1
 #define SKY_SPLIT 2
 #define COLOR_PARTS(color) (color) & 0xFF, (color) >> 8 & 0xFF, (color) >> 16 & 0xFF
@@ -61,10 +70,10 @@
 #define TYPE_ANALOG 0x73
 #define NO_DIRECTION 8
 #define DEAD_ZONE 102
-#define PRESSED_BUTTONS(data) (~((data).buttons >> 8 | (data).buttons << 8) & 0xFFFF)
+#define PRESSED_BUTTONS(data) ~(((data).buttons & 0xFF) << 8 | (data).buttons >> 8)
 
 #define OBJECT_PROPERTY(id) func_80032DF8(properties, id, 0, 0, NULL, 2, 0)
-#define POINTS(properties) ((s16 *)func_80032710(properties, PROPERTY_POINTS, 0, 0, NULL, 2, NULL, 0, NULL))
+#define POINTS(properties) func_80032710(properties, PROPERTY_POINTS, 0, 0, NULL, 2, NULL, 0, NULL)
 #define PROPERTY_ID 0x9F
 #define PROPERTY_ARGUMENTS 0xA4
 #define PROPERTY_PROGRAM 0xA9
@@ -74,7 +83,6 @@
 
 #define PROGRAM_BOX 0x22
 #define BOX_HEIGHT 0x19000
-
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
@@ -110,8 +118,8 @@ extern u32 D_80060B90[SOUND_PAGE_COUNT];
 extern MATRIX D_80065C70;
 extern Struct80067A38 D_80067A38[86];
 extern u32 D_8006EA78[];
-extern u8 D_8006EA80[];
-extern u8 D_80072230[];
+extern u8 D_8006EA80;
+extern u8 D_80072230;
 extern u32 _ramsize;
 extern u32 _stacksize;
 
@@ -226,7 +234,8 @@ s32 func_80071DA8(s32 index);
 s32 func_80072094(s32 index);
 long ratan2(long y, long x);
 
-static inline void setShade(POLY_FT4 *quad, s32 x0, s32 y0, s32 x1, s32 y1, s32 x2, s32 y2, s32 x3, s32 y3) {
+static inline void drawShade(POLY_FT4 *quad, s32 frame, s32 x0, s32 y0, s32 x1, s32 y1, s32 x2, s32 y2, s32 x3,
+                             s32 y3) {
     quad->r0 = 8;
     quad->g0 = 8;
     quad->b0 = 8;
@@ -250,13 +259,10 @@ static inline void setShade(POLY_FT4 *quad, s32 x0, s32 y0, s32 x1, s32 y1, s32 
     func_8004F2F4(quad);
     SetSemiTrans(quad, 1);
     AddPrim(LAST_ORDERING(D_80061A78.current), quad);
-}
-
-static inline void endShade(s32 frame) {
     if (frame >= 63) {
         D_80068E98.unk364 = -1;
-        D_80068E98.unk208 = 0x120;
         D_80068E98.unk070 &= ~0x800000;
+        D_80068E98.unk208 = 0x120;
     }
 }
 
@@ -268,9 +274,9 @@ s32 func_800154AC(void) {
     u8 *memory;
     s32 i;
 
-    memory = (u8 *)getScratchAddr(0) + SCRATCHPAD_SIZE - 1;
-    for (i = SCRATCHPAD_SIZE - 1; i >= 0; i--) {
-        *memory-- = 0;
+    memory = (u8 *)getScratchAddr(0);
+    for (i = 0; i < SCRATCHPAD_SIZE; i++) {
+        memory[i] = 0;
     }
     SetVideoMode(0);
     InitGeom();
@@ -282,10 +288,10 @@ s32 func_800154AC(void) {
     func_800160D8();
     func_80032144();
     D_80061030.unk024 = 0;
-    for (i = 3; i >= 0; i--) {
+    for (i = 0; i < 4; i++) {
         D_80060B90[i] = NAME_NONE;
     }
-    for (i = TEXTURE_PAGE_COUNT - 1; i >= 0; i--) {
+    for (i = 0; i < TEXTURE_PAGE_COUNT; i++) {
         D_80060D70[i].name = NAME_NONE;
     }
     func_80017AE8();
@@ -354,11 +360,11 @@ void func_800156E0(s32 count) {
 
 void func_80015798(void) {
     s32 i;
-    s32 isAtEnd;
 
     for (i = 0; i < D_80065BC8.count; i++) {
         Controller *controller = &D_80065BC8.controllers[i];
         u32 buttons;
+        u32 playerButtons;
         u32 mapped;
         u32 number;
         s32 x;
@@ -388,12 +394,18 @@ void func_80015798(void) {
                 x = controller->data.stickX;
                 y = controller->data.stickY;
                 x -= D_80068E98.unk2C0;
-                x = x < 0 ? x * 128 / (D_80068E98.unk2C0 - D_80068E98.unk2C8)
-                          : x * 128 / (D_80068E98.unk2D0 - D_80068E98.unk2C0);
+                if (x < 0) {
+                    x = x * 128 / (D_80068E98.unk2C0 - D_80068E98.unk2C8);
+                } else {
+                    x = x * 128 / (D_80068E98.unk2D0 - D_80068E98.unk2C0);
+                }
                 x = LIMIT(x, -128, 127);
                 y -= D_80068E98.unk2C4;
-                y = y < 0 ? y * 127 / (D_80068E98.unk2C4 - D_80068E98.unk2CC)
-                          : y * 127 / (D_80068E98.unk2D4 - D_80068E98.unk2C4);
+                if (y < 0) {
+                    y = y * 127 / (D_80068E98.unk2C4 - D_80068E98.unk2CC);
+                } else {
+                    y = y * 127 / (D_80068E98.unk2D4 - D_80068E98.unk2C4);
+                }
                 y = LIMIT(y, -128, 127);
                 if (D_80065C90.zone && ((ZoneHeader *)D_80065C90.zone->items[0])->settings.flags & 0x200000) {
                     controller->stickAngle = func_8001FD58(ratan2(x, y) & 0xFFF, 0x200, 0x5000);
@@ -407,7 +419,7 @@ void func_80015798(void) {
                     controller->stickDirection = NO_DIRECTION;
                 }
                 buttons = PRESSED_BUTTONS(controller->data);
-                controller->held = buttons;
+                controller->held = buttons & 0xFFFF;
                 if (controller->data.type == TYPE_ANALOG_STICK) {
                     mapped = buttons & 0xF961;
                     if (buttons & 2) {
@@ -432,7 +444,7 @@ void func_80015798(void) {
                 x = y = 0;
                 controller->stickDistance = 0;
                 controller->stickDirection = NO_DIRECTION;
-                controller->held = PRESSED_BUTTONS(controller->data);
+                controller->held = PRESSED_BUTTONS(controller->data) & 0xFFFF;
                 break;
             }
             if (controller->unk44 && i == 0) {
@@ -476,9 +488,12 @@ void func_80015798(void) {
                 break;
             case 4:
                 if (D_80068E98.unk208 == 0 || D_80068E98.unk208 == -1) {
+                    Object *object = D_80068E98.unk190;
+                    s32 isAtEnd;
+
                     isAtEnd = D_80060A60 >= &D_80060A88->frames[D_80060A88->frameCount];
-                    if (D_80068E98.unk190) {
-                        func_8001DB38(NULL, D_80068E98.unk190, 0xE00, 1, &isAtEnd);
+                    if (object) {
+                        func_8001DB38(NULL, object, 0xE00, 1, &isAtEnd);
                         D_80068E98.unk070 = 0x108;
                         D_80068E98.unk204 = 3;
                     } else {
@@ -487,14 +502,15 @@ void func_80015798(void) {
                 }
                 break;
             case 2:
-                buttons = controller->held;
+                playerButtons = controller->held;
                 controller->stickDirection = NO_DIRECTION;
                 controller->stickDistance = 0;
                 if (D_80060A60 == D_80060A88->frames) {
                     D_80061A78.shown->unk0018 = D_80060A88->unkC98;
                 }
-                controller->held = D_80060A60++->buttons;
-                if ((buttons & 0x9F0 && controller->data.status == 0)
+                controller->held = D_80060A60->buttons;
+                D_80060A60++;
+                if ((playerButtons & 0x9F0 && controller->data.status == 0)
                     || D_80060A60 >= &D_80060A88->frames[D_80060A88->frameCount]) {
                     if (D_80068E98.unk190) {
                         D_80068E98.unk204 = 4;
@@ -519,13 +535,11 @@ void func_80015798(void) {
         }
         number = (D_80065BC8.controllers[i].held & 0xF000) >> 12;
         if (number) {
-            Direction *direction = &D_8005BF00[number];
-
-            controller->stickDirection = direction->number;
-            controller->stickAngle = direction->angle;
-            controller->stickDistance = direction->unk08;
-            x = direction->x;
-            y = -direction->y;
+            controller->stickDirection = D_8005BF00[number].number;
+            controller->stickAngle = D_8005BF00[number].angle;
+            controller->stickDistance = D_8005BF00[number].unk08;
+            x = D_8005BF00[number].x;
+            y = -D_8005BF00[number].y;
         } else {
             switch (controller->stickDirection) {
             case 0:
@@ -645,7 +659,7 @@ s32 func_80016234(s32 levelNumber) {
             printf("fwc %d\n", D_800608F4++);
             goto retry;
         }
-        start = D_80072230;
+        start = &D_80072230;
         if (start < D_800608E0) {
             start = D_800608E0;
         }
@@ -659,7 +673,7 @@ s32 func_80016234(s32 levelNumber) {
     } else {
         D_8005BC98[KIND_VIDO].unk08 = NULL;
         D_8005BC98[KIND_VIDO].unk18 = NULL;
-        start = D_8006EA80;
+        start = &D_8006EA80;
         if (start < D_800608E0) {
             start = D_800608E0;
         }
@@ -712,13 +726,15 @@ s32 func_800163F8(void) {
 }
 
 s32 func_80016544(void) {
+    DrawBuffer *buffer;
     s32 i;
 
     func_800165F8(D_80061A78.current);
     func_8004C600(0);
     free(D_80061A78.buffers[0].chunkMemory);
     for (i = 0; i < D_80061A78.count; i++) {
-        free(D_80061A78.buffers[i].memory);
+        buffer = &D_80061A78.buffers[i];
+        free(buffer->memory);
     }
     if (D_80060ABC == 2 || D_80060ABC == 60) {
         func_8007170C();
@@ -742,7 +758,7 @@ void func_80016634(s32 isLoading) {
     DrawBuffer *buffer;
     u32 *values;
     s16 *line;
-    s32 number;
+    s32 value;
     u32 upperColor;
     u32 lowerColor;
     s32 horizon;
@@ -792,17 +808,19 @@ void func_80016634(s32 isLoading) {
                 upperColor = values[1];
                 if (kind == SKY_SPLIT) {
                     lowerColor = values[2];
-                    line = (s16 *)func_80032710(D_80065C90.unk0D8, PROPERTY_HORIZON, D_80065C90.progress, 0, NULL, 3,
-                                                &number, 0, NULL);
+                    line = func_80032710(D_80065C90.unk0D8, PROPERTY_HORIZON, D_80065C90.progress, 0, NULL, 3, &value,
+                                         0, NULL);
                     horizon = line ? *line : 0;
                 }
             }
         }
         if (kind == SKY_SPLIT) {
-            tilt = func_8003C2F0(D_80065C90.transform.rotation.x) * 170;
+            tilt = func_8003C2F0(CAMERA->rotation.x) * 170;
             tilt = D_80065C90.unk0C4 * tilt >> 20;
-            horizon = tilt - (horizon - VISIBLE_HEIGHT / 2);
-            horizon -= D_80068E98.unk184 * 120 >> 3;
+            horizon = tilt + VISIBLE_HEIGHT / 2 - horizon;
+            if (D_80068E98.unk184) {
+                horizon -= D_80068E98.unk184 * 120 >> 3;
+            }
             if (horizon < 0) {
                 upperColor = lowerColor;
                 kind = SKY_PLAIN;
@@ -811,6 +829,8 @@ void func_80016634(s32 isLoading) {
             }
         }
         switch (kind) {
+        case SKY_NONE:
+            break;
         case SKY_PLAIN:
             func_80016CE4(0, 0, DRAW_WIDTH, VISIBLE_HEIGHT, COLOR_PARTS(upperColor));
             break;
@@ -890,9 +910,8 @@ void func_80016634(s32 isLoading) {
 }
 
 void func_80016CE4(s32 x, s32 y, s32 width, s32 height, s32 red, s32 green, s32 blue) {
-    Fill *fill = (Fill *)D_80061A78.current->free;
+    Fill *fill = allocate(sizeof(Fill));
 
-    D_80061A78.current->free += sizeof(Fill);
     fill->length = FILL_LENGTH;
     fill->code = FILL_CODE;
     fill->red = red;
@@ -1027,13 +1046,11 @@ void func_80017204(s32 frame) {
 
     if (frame >= 7 && frame < 30) {
         quad = allocate(sizeof(POLY_FT4));
-        setShade(quad, 256, 60, 384, 120, 128, 120, 256, 180);
-        endShade(frame);
+        drawShade(quad, frame, 256, 60, 384, 120, 128, 120, 256, 180);
     }
     if (frame >= 31) {
         quad = allocate(sizeof(POLY_FT4));
-        setShade(quad, 0, 0, 512, 0, 0, 240, 512, 240);
-        endShade(frame);
+        drawShade(quad, frame, 0, 0, DRAW_WIDTH, 0, 0, DRAW_HEIGHT, DRAW_WIDTH, DRAW_HEIGHT);
     }
 }
 
@@ -1140,13 +1157,14 @@ void func_80017834(u32 amount, u32 amountBefore) {
     s32 right;
     s32 top;
     s32 bottom;
+    s32 width;
+    s32 height;
     s32 distance;
-    u32 width;
 
+    quad = allocate(sizeof(POLY_F4));
     width = amount * 25;
     x = amount * 100 / 8;
     y = amount * 60 / 8;
-    quad = allocate(sizeof(POLY_F4));
     D_80061A78.drawn->drawing.ofs[0] = D_80061A78.drawn->unk0000 == 1 ? DRAW_WIDTH - x : -x;
     D_80061A78.drawn->drawing.ofs[1] = 12 - y;
     if (amount) {
@@ -1173,11 +1191,12 @@ void func_80017834(u32 amount, u32 amountBefore) {
         quad->b0 = 0;
         func_8004F2D4(quad);
         AddPrim(LAST_ORDERING(D_80061A78.current), quad);
+        height = amount * 15;
         quad = allocate(sizeof(POLY_F4));
         quad->x0 = x;
-        quad->y0 = bottom - amount * 15;
+        quad->y0 = bottom - height;
         quad->x1 = left;
-        quad->y1 = bottom - amount * 15;
+        quad->y1 = bottom - height;
         quad->x2 = x;
         quad->y2 = bottom;
         quad->x3 = left;
@@ -1207,7 +1226,7 @@ void func_80017834(u32 amount, u32 amountBefore) {
     distance -= distance / 24 * amount;
     if (D_80065C90.unk0C4 != distance) {
         D_80065C90.unk0C4 = distance;
-        func_8004F724(D_80065C90.unk0C4);
+        func_8004F724(distance);
     }
 }
 
@@ -1392,7 +1411,7 @@ s32 func_800181E0(u32 name, s32 load) {
     Entry *entry;
 
     for (i = level->file->entryCount - 1; i >= 0; i--) {
-        entry = level->file->places[i].entry;
+        entry = (level->file->places + i)->entry;
         if (!((s32)entry & 3)) {
             switch (entry->kind) {
             case KIND_WGEO:
@@ -1423,12 +1442,10 @@ void func_8001832C(s32 kind, SpriteAnimation *animation, s32 index, RECT *rect) 
     Sprite *sprite;
     Texture *texture;
     s32 depth;
-    s32 left;
-    s32 right;
-    s32 top;
-    s32 bottom;
-    s32 width;
-    s32 height;
+    s32 x;
+    s32 y;
+    s32 w;
+    s32 h;
 
     switch (animation->kind) {
     case ANIMATION_SPRITE:
@@ -1449,35 +1466,39 @@ void func_8001832C(s32 kind, SpriteAnimation *animation, s32 index, RECT *rect) 
         rect->h = 1;
         break;
     case TEXTURE_PIXELS:
-        left = right = texture->u0;
-        top = bottom = texture->v0;
-        left = MIN(left, texture->u1);
-        top = MIN(top, texture->v1);
-        right = MAX(right, texture->u1);
-        bottom = MAX(bottom, texture->v1);
-        left = MIN(left, texture->u2);
-        top = MIN(top, texture->v2);
-        right = MAX(right, texture->u2);
-        bottom = MAX(bottom, texture->v2);
-        width = right - left + 1;
-        height = bottom - top + 1;
+        x = texture->u0;
+        y = texture->v0;
+        w = x;
+        h = y;
+        x = MIN(x, texture->u1);
+        y = MIN(y, texture->v1);
+        w = MAX(w, texture->u1);
+        h = MAX(h, texture->v1);
+        x = MIN(x, texture->u2);
+        y = MIN(y, texture->v2);
+        w = MAX(w, texture->u2);
+        h = MAX(h, texture->v2);
+        w -= x;
+        w++;
+        h -= y;
+        h++;
         rect->x = (texture->page & 0xF) << 6;
-        rect->y = (texture->page << 4 & 0x100) + top;
+        rect->y = (texture->page << 4 & 0x100) + y;
         switch (depth) {
         case 0:
-            rect->x += left / 4;
-            rect->w = width / 4;
+            rect->x += x / 4;
+            rect->w = w / 4;
             break;
         case 1:
-            rect->x += left / 2;
-            rect->w = width / 2;
+            rect->x += x / 2;
+            rect->w = w / 2;
             break;
         case 2:
-            rect->x += left;
-            rect->w = width;
+            rect->x += x;
+            rect->w = w;
             break;
         }
-        rect->h = height;
+        rect->h = h;
         break;
     }
 }
@@ -1579,20 +1600,17 @@ s32 func_80018820(s32 direction, void *header, s32 index, void *palette, void *p
 }
 
 void func_800188EC(void) {
-    Transform *transform;
-
     D_80065C70.t[0] = D_80065C70.t[1] = D_80065C70.t[2] = 0;
     D_80065C90.unk0C4 = 288;
     func_8004F724(D_80065C90.unk0C4);
     func_8004F704(0, 0);
-    transform = &D_80065C90.transform;
-    func_80018DA8(transform);
-    transform->position.x = 0;
-    transform->position.y = 0;
-    transform->position.z = 0x1F400;
-    transform->rotation.x = 0;
-    transform->rotation.y = 0;
-    transform->rotation.z = 0;
+    func_80018DA8(CAMERA);
+    CAMERA->position.x = 0;
+    CAMERA->position.y = 0;
+    CAMERA->position.z = 0x1F400;
+    CAMERA->rotation.x = 0;
+    CAMERA->rotation.y = 0;
+    CAMERA->rotation.z = 0;
     D_80065C90.unk0A8 = 0;
     D_80068E98.unk110 = 0;
     D_80068E98.unk114 = 0;
@@ -1625,11 +1643,11 @@ void func_80018A54(void) {
     s32 shake;
     s32 volume;
     s32 mode;
-    Transform *view = &D_80065C90.transform;
+    Vector *direction;
 
     func_80021E94();
-    sineZ = func_8003C2F0(-view->rotation.z);
-    cosineZ = func_8003C364(-view->rotation.z);
+    sineZ = func_8003C2F0(-CAMERA->rotation.z);
+    cosineZ = func_8003C364(-CAMERA->rotation.z);
     D_80065C90.unk000.m[0][0] = cosineZ;
     D_80065C90.unk000.m[0][1] = -sineZ;
     D_80065C90.unk000.m[0][2] = 0;
@@ -1639,8 +1657,8 @@ void func_80018A54(void) {
     D_80065C90.unk000.m[2][0] = 0;
     D_80065C90.unk000.m[2][1] = 0;
     D_80065C90.unk000.m[2][2] = ONE;
-    sineX = func_8003C2F0(-view->rotation.x);
-    cosineX = func_8003C364(-view->rotation.x);
+    sineX = func_8003C2F0(-CAMERA->rotation.x);
+    cosineX = func_8003C364(-CAMERA->rotation.x);
     turn.m[0][0] = ONE;
     turn.m[0][1] = 0;
     turn.m[0][2] = 0;
@@ -1651,8 +1669,8 @@ void func_80018A54(void) {
     turn.m[2][1] = sineX;
     turn.m[2][2] = cosineX;
     MulMatrix(&D_80065C90.unk000, &turn);
-    sineY = func_8003C2F0(-view->rotation.y);
-    cosineY = func_8003C364(-view->rotation.y);
+    sineY = func_8003C2F0(-CAMERA->rotation.y);
+    cosineY = func_8003C364(-CAMERA->rotation.y);
     turn.m[0][0] = cosineY;
     turn.m[0][1] = 0;
     turn.m[0][2] = sineY;
@@ -1663,9 +1681,9 @@ void func_80018A54(void) {
     turn.m[2][1] = 0;
     turn.m[2][2] = cosineY;
     MulMatrix(&D_80065C90.unk000, &turn);
-    position.x = view->position.x >> 8;
-    position.y = view->position.y >> 8;
-    position.z = view->position.z >> 8;
+    position.x = CAMERA->position.x >> 8;
+    position.y = CAMERA->position.y >> 8;
+    position.z = CAMERA->position.z >> 8;
     func_8004F514(&D_80065C90.unk000, &position);
     func_80018988(&D_80065C90.unk020, &D_80065C90.unk000);
     D_80065C90.unk040 = D_80065C90.unk020;
@@ -1675,7 +1693,7 @@ void func_80018A54(void) {
         if (shake == 0) {
             D_80068E98.unk068 = 0;
         } else {
-            D_80068E98.unk068 = (shake > 0 ? 1 - shake : -shake - 1) << 8;
+            D_80068E98.unk068 = (shake > 0 ? -shake + 1 : -shake - 1) << 8;
             if (!D_80068E98.unk220) {
                 D_80068E98.unk220 = 1;
                 volume = abs(shake) << 5;
@@ -1683,20 +1701,21 @@ void func_80018A54(void) {
             }
         }
     }
-    D_80068E98.unk0F4.x = D_80065C90.transform.position.x;
-    D_80068E98.unk0F4.y = D_80065C90.transform.position.y;
-    D_80068E98.unk0F4.z = D_80065C90.transform.position.z;
-    D_80068E98.unk100.x = D_80065C90.transform.rotation.x;
-    D_80068E98.unk100.y = D_80065C90.transform.rotation.y;
-    D_80068E98.unk100.z = D_80065C90.transform.rotation.z;
+    D_80068E98.unk0F4.x = CAMERA->position.x;
+    D_80068E98.unk0F4.y = CAMERA->position.y;
+    D_80068E98.unk0F4.z = CAMERA->position.z;
+    D_80068E98.unk100.x = CAMERA->rotation.x;
+    D_80068E98.unk100.y = CAMERA->rotation.y;
+    D_80068E98.unk100.z = CAMERA->rotation.z;
     mode = func_80032DF8(D_80065C90.path, PATH_MODE, 0, 0, NULL, 2, 0);
     if (mode != 8 && mode != 0x800 && mode != 0x1000) {
-        D_80065C90.unk114 = D_80065C90.unk084.rotation.y & 0xFFF;
+        D_80065C90.unk114 = UNK084->rotation.y & 0xFFF;
     }
     D_80068E98.unk09C = D_80065C90.unk114;
-    D_80065C90.unk130.x = func_8003C2F0(D_80065C90.unk114) >> 4;
-    D_80065C90.unk130.y = 0;
-    D_80065C90.unk130.z = func_8003C364(D_80065C90.unk114) >> 4;
+    direction = &D_80065C90.unk130;
+    direction->x = func_8003C2F0(D_80065C90.unk114) >> 4;
+    direction->y = 0;
+    direction->z = func_8003C364(D_80065C90.unk114) >> 4;
     func_80018EBC((ZoneHeader *)D_80065C90.zone->items[0]);
 }
 
@@ -1741,9 +1760,9 @@ void func_80018EBC(ZoneHeader *header) {
                 scenery->position.y = model->position.y >> 2;
                 scenery->position.z = model->position.z >> 2;
             } else {
-                distance.x = (model->position.x >> 2) - (D_80065C90.transform.position.x >> 10);
-                distance.y = (model->position.y >> 2) - (D_80065C90.transform.position.y >> 10);
-                distance.z = (model->position.z >> 2) - (D_80065C90.transform.position.z >> 10);
+                distance.x = (model->position.x >> 2) - (CAMERA->position.x >> 10);
+                distance.y = (model->position.y >> 2) - (CAMERA->position.y >> 10);
+                distance.z = (model->position.z >> 2) - (CAMERA->position.z >> 10);
                 scenery->position.x = distance.x;
                 scenery->position.y = distance.y;
                 scenery->position.z = distance.z;
@@ -1776,6 +1795,123 @@ Entry *func_80019090(Texture *texture, EntryReference *pages) {
         texture->v3 = (texture->v3 & 0x7F) | id;
     }
     return pages[page].place->entry;
+}
+
+void func_80019180(Sprite *sprite, s32 depth, Entry *page, Box *area, u32 *ordering) {
+    s32 value;
+    s32 distance;
+    s32 start;
+    u32 *place;
+    u32 texture;
+    POLY_FT4 *quad;
+
+    value = PACK_XY(area->min.x, area->max.y);
+    set_xy0(value);
+    set_z0(0);
+    value = PACK_XY(area->max.x, area->max.y);
+    set_xy1(value);
+    set_z1(0);
+    value = PACK_XY(area->min.x, area->min.y);
+    set_xy2(value);
+    set_z2(0);
+    gte_rtpt();
+    get_flags(value);
+    if (value >= 0) {
+        quad = allocate(sizeof(POLY_FT4));
+        WORD(quad->r0) = WORD(sprite->color);
+        get_sz1(distance);
+        get_sz2(value);
+        store_sxy2(WORD(quad->x2));
+        distance += value;
+        get_sz3(value);
+        store_sxy1(WORD(quad->x1));
+        start = depth + ORDERING_COUNT;
+        distance = start - D_80065C90.unk0C4 / 2 - ((u32)(distance + value) >> 5);
+        place = &ordering[LIMIT(distance, 0, ORDERING_COUNT - 1)];
+        quad->tag = *place | QUAD_LENGTH << 24;
+        *place = (u32)quad & ADDRESS_BITS;
+        value = PACK_XY(area->max.x, area->min.y);
+        store_sxy0(WORD(quad->x0));
+        set_xy0(value);
+        set_z0(0);
+        gte_rtps();
+        WORD(quad->u0) = WORD(sprite->texture.u0);
+        WORD(quad->u1) = WORD(sprite->texture.u1);
+        texture = WORD(sprite->texture.u2);
+        HALF(quad->u2) = texture;
+        HALF(quad->u3) = texture >> 16;
+        store_sxy2(WORD(quad->x3));
+    }
+}
+
+void func_800192F8(Object *object, Glyph *glyph, s32 depth, Entry *page, Box *area, u32 *ordering, s32 isShaded,
+                   s32 isBehind) {
+    s32 value;
+    s32 distance;
+    s32 start;
+    u32 *place;
+    u32 tag;
+    u32 texture;
+    POLY_GT4 *quad;
+
+    value = PACK_XY(area->min.x, area->max.y);
+    set_xy0(value);
+    set_z0(0);
+    value = PACK_XY(area->max.x, area->max.y);
+    set_xy1(value);
+    set_z1(0);
+    value = PACK_XY(area->min.x, area->min.y);
+    set_xy2(value);
+    set_z2(0);
+    gte_rtpt();
+    get_flags(value);
+    if (value >= 0) {
+        quad = allocate(sizeof(POLY_GT4));
+        if (isShaded) {
+            quad->r0 = SHADE(glyph->color.r, object->unk020.colors[0].red);
+            quad->g0 = SHADE(glyph->color.g, object->unk020.colors[0].green);
+            quad->b0 = SHADE(glyph->color.b, object->unk020.colors[0].blue);
+            quad->r1 = SHADE(glyph->color.r, object->unk020.colors[1].red);
+            quad->g1 = SHADE(glyph->color.g, object->unk020.colors[1].green);
+            quad->b1 = SHADE(glyph->color.b, object->unk020.colors[1].blue);
+            quad->r2 = SHADE(glyph->color.r, object->unk020.colors[2].red);
+            quad->g2 = SHADE(glyph->color.g, object->unk020.colors[2].green);
+            quad->b2 = SHADE(glyph->color.b, object->unk020.colors[2].blue);
+            quad->r3 = SHADE(glyph->color.r, object->unk020.colors[3].red);
+            quad->g3 = SHADE(glyph->color.g, object->unk020.colors[3].green);
+            quad->b3 = SHADE(glyph->color.b, object->unk020.colors[3].blue);
+        } else {
+            WORD(quad->r3) = WORD(quad->r2) = WORD(quad->r1) = WORD(quad->r0) = WORD(glyph->color);
+        }
+        get_sz1(distance);
+        quad->code = glyph->color.cd | SHADED_QUAD_CODE;
+        get_sz2(value);
+        store_sxy2(WORD(quad->x2));
+        distance += value;
+        get_sz3(value);
+        store_sxy1(WORD(quad->x1));
+        start = depth + ORDERING_COUNT;
+        distance = start - D_80065C90.unk0C4 / 2 - ((u32)(distance + value) >> 5);
+        place = &ordering[LIMIT(distance, 0, ORDERING_COUNT - 1)];
+        tag = *place;
+        if (isBehind && (tag & ADDRESS_BITS) != ADDRESS_BITS) {
+            place = (u32 *)(((u32)place & ~ADDRESS_BITS) | (tag & ADDRESS_BITS));
+            tag = *place;
+        }
+        quad->tag = tag | SHADED_QUAD_LENGTH << 24;
+        *place = ((u32)quad & ADDRESS_BITS) | (tag & ~ADDRESS_BITS);
+        value = PACK_XY(area->max.x, area->min.y);
+        store_sxy0(WORD(quad->x0));
+        set_xy0(value);
+        set_z0(0);
+        gte_rtps();
+        WORD(quad->u0) = WORD(glyph->texture.u0);
+        WORD(quad->u1) = WORD(glyph->texture.u1);
+        texture = WORD(glyph->texture.u2);
+        HALF(quad->u2) = texture;
+        HALF(quad->u3) = texture >> 16;
+        store_sxy2(WORD(quad->x3));
+    }
 }
 
 s32 func_80019624(void) {
@@ -2102,17 +2238,17 @@ Object *func_8001A42C(Object *parent, s32 program, s32 kind, s32 count, s32 *arg
             }
         }
     }
-    if (object) {
-        func_8001962C(object, parent);
-        object->unk004 = 3;
-        result = func_8001A5C8(object, program, kind, count, arguments, 0);
-        memset(&object->unk020, 0, sizeof(object->unk020));
-        if (IS_ERROR(result)) {
-            return (Object *)result;
-        }
-        return object;
+    if (!object) {
+        return NO_FREE_OBJECT;
     }
-    return NO_FREE_OBJECT;
+    func_8001962C(object, parent);
+    object->unk004 = 3;
+    result = func_8001A5C8(object, program, kind, count, arguments, 0);
+    memset(&object->unk020, 0, sizeof(object->unk020));
+    if (IS_ERROR(result)) {
+        return (Object *)result;
+    }
+    return object;
 }
 
 s32 func_8001A5C8(Object *object, s32 program, s32 kind, s32 count, s32 *arguments, s32 isPlaced) {
@@ -2179,10 +2315,10 @@ s32 func_8001A5C8(Object *object, s32 program, s32 kind, s32 count, s32 *argumen
                 object->collider = NULL;
                 object->creator = NULL;
                 object->unk05C = NULL;
+                object->unk054 = D_80068E98.unk000;
                 object->unk0B4 = program << 16 | kind;
                 object->animation = NULL;
                 object->onceCode = NULL;
-                object->unk054 = D_80068E98.unk000;
                 state = ((u16 *)object->program->items[3])[((ProgramHeader *)object->program->items[0])->eventCount
                                                            + (object->unk0B4 & 0xFFFF)];
                 if (state == STATE_NONE) {
