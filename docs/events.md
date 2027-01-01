@@ -109,7 +109,7 @@ func_80020670 finds the place on the path of an object.
 | func_80020670 | shifts the number of the point up at 0x80020798 and down again at 0x8002079C | proven, that a macro for a progress did it is assumed, `POINT` in `src/game/80020F04.c` is one |
 | func_80020670 | has a value for the start and the shift of the points only if the path belongs to a zone, set at 0x800206F0 and 0x8002070C | proven, that every path belongs to one is not |
 | func_80020670 | asks at 0x80020C58 for a fraction below 0, where it never is | proven |
-| func_8001DB38 | asks a second time for `NO_STATE`, at 0x8001DD70 and 0x8001DDB8. The first test at 0x8001DCEC has already sent it away | proven |
+| func_8001DB38 | asks a second time for `NO_STATE`, at 0x8001DD70 and 0x8001DDB8, before it tells the sender that nobody accepted. The first test at 0x8001DCEC has already sent it away | proven |
 | func_8001E78C | an object that carries another one gives it the change of its x and y rotation, but the whole z rotation | the code is proven, that it is a mistake is assumed |
 | func_8001E78C | gives the number 1 to func_8002D0E8, which never reads this argument | proven |
 | func_8001D16C | writes the address of the table D_8005D120 into the scratchpad at 0x1F80005C, func_8001E78C does it again before func_8002AA94 | proven |
@@ -119,7 +119,5 @@ func_80020670 finds the place on the path of an object.
 
 | Function | What is missing |
 | --- | --- |
-| func_8001D2D4 | the original keeps the counter of the loop and the result in one register |
-| func_8001DB38, func_8001DDF4 | other registers |
-| func_8001E78C | the original jumps from two places into the part for `SPRING_DEPTH`, and from the first movement over the second |
-| func_80020670 | the original has 32 bytes more on the stack that nobody uses, and other registers |
+| func_8001E78C | the original stores the height of the slope at 0x8001F27C before it loads the player, and has nothing behind the jump at 0x8001EF54 |
+| func_80020670 | the original has 32 bytes more on the stack that nobody uses, behind `direction`, and two other registers at 0x80020924 |

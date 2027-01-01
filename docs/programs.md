@@ -135,6 +135,5 @@ of the four direction buttons:
 
 | Function | What is missing |
 | --- | --- |
-| func_80035538 | the original reserves 16 bytes that nobody uses, and has other registers and a shared exit |
-| func_80035410 | the same 16 bytes, exit and registers |
-| func_80036B88 | the original has 24 bytes more on the stack, and a second pointer to the scale |
+| func_80035410, func_80035538 | the original reserves 16 bytes at 0x80035410 and 0x80035540 that nobody uses, though neither calls a function, and so has one exit for all ways. Nothing else is missing. Assumed: space for the arguments of a call that is gone, or a vector that nobody uses |
+| func_80036B88 | the original has 16 bytes more on the stack that nobody uses, behind `rotation`, so they are not the space for arguments. Nothing else is missing |
