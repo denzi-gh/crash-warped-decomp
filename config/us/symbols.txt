@@ -3,14 +3,74 @@ main = 0x80011628; // type:func
 _stacksize = 0x80060880;
 _ramsize = 0x80060884;
 
+// Entries of the drawing in tables and pointers
+func_8003CE70 = 0x8003CE70; // type:func // size:0x1E4
+D_8003CFA8 = 0x8003CFA8; // type:alabel
+D_8003CFFC = 0x8003CFFC; // type:alabel
+D_8003D030 = 0x8003D030; // type:alabel
+func_8003D078 = 0x8003D078; // type:func // size:0x964
+D_8003D09C = 0x8003D09C; // type:alabel
+D_8003D0C0 = 0x8003D0C0; // type:alabel
+D_8003D0E4 = 0x8003D0E4; // type:alabel
+D_8003D32C = 0x8003D32C; // type:alabel
+D_8003D36C = 0x8003D36C; // type:alabel
+D_8003D3AC = 0x8003D3AC; // type:alabel
+D_8003D470 = 0x8003D470; // type:alabel
+D_8003D524 = 0x8003D524; // type:alabel
+D_8003D748 = 0x8003D748; // type:alabel
+D_8003D788 = 0x8003D788; // type:alabel
+D_8003D80C = 0x8003D80C; // type:alabel
+D_8003D8F8 = 0x8003D8F8; // type:alabel
+D_8003D954 = 0x8003D954; // type:alabel
+func_8003D9DC = 0x8003D9DC; // type:func // size:0x624
+D_8003DA2C = 0x8003DA2C; // type:alabel
+D_8003DA9C = 0x8003DA9C; // type:alabel
+func_8003E000 = 0x8003E000; // type:func // size:0x13AC
+D_8003E034 = 0x8003E034; // type:alabel
+D_8003E040 = 0x8003E040; // type:alabel
+D_8003E078 = 0x8003E078; // type:alabel
+D_8003E370 = 0x8003E370; // type:alabel
+D_8003E39C = 0x8003E39C; // type:alabel
+D_8003E3AC = 0x8003E3AC; // type:alabel
+D_8003E67C = 0x8003E67C; // type:alabel
+D_8003E6D0 = 0x8003E6D0; // type:alabel
+D_8003E754 = 0x8003E754; // type:alabel
+D_8003E8C8 = 0x8003E8C8; // type:alabel
+D_8003EA9C = 0x8003EA9C; // type:alabel
+D_8003EBE0 = 0x8003EBE0; // type:alabel
+D_8003EC34 = 0x8003EC34; // type:alabel
+D_8003F044 = 0x8003F044; // type:alabel
+D_8003F2FC = 0x8003F2FC; // type:alabel
+D_8003F36C = 0x8003F36C; // type:alabel
+func_8003F3AC = 0x8003F3AC; // type:func // size:0x174
+D_8003F518 = 0x8003F518; // type:alabel
+func_8003F944 = 0x8003F944; // type:func // size:0xA68
+D_8003FA00 = 0x8003FA00; // type:alabel
+D_8003FA80 = 0x8003FA80; // type:alabel
+D_8003FA9C = 0x8003FA9C; // type:alabel
+D_8003FC18 = 0x8003FC18; // type:alabel
+D_8003FC40 = 0x8003FC40; // type:alabel
+D_8003FC50 = 0x8003FC50; // type:alabel
+func_800408BC = 0x800408BC; // type:func // size:0x310
+D_80040988 = 0x80040988; // type:alabel
+D_800409B4 = 0x800409B4; // type:alabel
+D_800409C8 = 0x800409C8; // type:alabel
+D_800409E4 = 0x800409E4; // type:alabel
+D_80040A9C = 0x80040A9C; // type:alabel
+D_80040AB8 = 0x80040AB8; // type:alabel
+D_80040BBC = 0x80040BBC; // type:alabel
+
 // Addresses stored by game code
 func_80041648 = 0x80041648; // type:func
 func_80041768 = 0x80041768; // type:func
 func_800418CC = 0x800418CC; // type:func
 func_80041A3C = 0x80041A3C; // type:func
 
-// String without reference
+// String and numbers without reference
+D_8005C5D8 = 0x8005C5D8;
+D_8005C77C = 0x8005C77C;
 D_800608C0 = 0x800608C0;
+D_80060910 = 0x80060910;
 
 // Fills the end of WARPSCUS.BIN
 D_80072224 = 0x80072224;
