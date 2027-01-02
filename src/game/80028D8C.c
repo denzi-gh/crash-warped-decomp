@@ -141,11 +141,6 @@ typedef struct {
 } FileRecord;
 
 typedef struct {
-    s8 x;
-    s8 z;
-} WallOffset;
-
-typedef struct {
     s32 x;
     s32 z;
 } Point;
@@ -155,7 +150,6 @@ typedef union {
     s32 words[3];
 } EdgeFlags;
 
-extern WallOffset D_8005C074[0x98];
 extern s32 D_8005C7D4[16];
 extern u8 D_8005C814[16];
 extern s32 D_8005C824[6][4];
@@ -2501,7 +2495,7 @@ s32 func_8002F0F8(Vector *position, s32 x, s32 z, s32 *foundX, s32 *foundZ, Obje
         *foundZ = z;
         return tries + 2;
     }
-    for (i = 0; i < 0x98; i++) {
+    for (i = 0; i < WALL_OFFSET_COUNT; i++) {
         offsetX = offset->x;
         offsetZ = offset->z;
         offset++;
