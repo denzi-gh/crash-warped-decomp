@@ -178,6 +178,18 @@ src/game/8001235C.c: func_80015110: trick: statement: return (s32)SUCCESS
     every way out reports success
 src/game/8001235C.c: func_80012EAC: pointer: (ZoneHeader *)D_80065C90.zone->items[0]
     first item of a zone is its header
+src/game/8001235C.c: D_8005BC98: warning: initialization from incompatible pointer type: {"ZDAT", NULL, NULL, func_80021330, func_80021474},
+    some return a result, some do not, nobody reads it
+src/game/8001235C.c: D_8005BC98: warning: initialization from incompatible pointer type: {"OPAT", func_8002049C, func_80020638, NULL,#a3bfb463
+    some return a result, some do not, nobody reads it
+src/game/8001235C.c: D_8005BC98: warning: initialization from incompatible pointer type: {"GOOL", NULL, NULL, func_80019624},
+    some return a result, some do not, nobody reads it
+src/game/8001235C.c: D_8005BC98: warning: initialization from incompatible pointer type: {"ADIO", func_8003315C, NULL, NULL, NULL, fu#ed54b7cb
+    some return a result, some do not, nobody reads it
+src/game/8001235C.c: D_8005BC98: warning: initialization from incompatible pointer type: {"MIDI", func_80034B8C, NULL, NULL, NULL, fu#61cbbd6f
+    some return a result, some do not, nobody reads it
+src/game/8001235C.c: D_8005BC98: warning: initialization from incompatible pointer type: {"PBAK", func_80030780, NULL, NULL, NULL, fu#466ff8cf
+    some return a result, some do not, nobody reads it
 src/game/8001549C.c: func_80018008: pointer: (Texture *)entry->items[4]
     item with the textures of the scenery
 src/game/8001549C.c: func_80018048: pointer: (Texture *)entry->items[3]

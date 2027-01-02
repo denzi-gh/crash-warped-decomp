@@ -75,6 +75,23 @@ Crash 1 uses the same numbers for the same steps (`ns.c`).
 | `CONTENT_TEXTURE` | 1 | page on the disc with a texture | func_800126D0 copies it to VRAM |
 | `CONTENT_SOUND_3` to `CONTENT_SOUND_5` | 3 to 5 | page on the disc with sounds | func_800132F8 sends it to the sound RAM, into a slot of the same number |
 
+## Kinds of entries
+
+D_8005BC98 has one row for each of the 22 kinds. The third word of an entry is its index, `KIND_COUNT` the limit of each
+loop, 0x1C bytes the distance of two rows. Nothing in the game reads the names, that they have 8 bytes is assumed.
+
+| Field | Called by | Kinds |
+| --- | --- | --- |
+| `unk08` | func_80014BC8, before the memory for pages is taken | NONE, SLST, CPAT, BINF, OPAT, ADIO, MIDI, PBAK, VIDO |
+| `unk0C` | func_80014BC8, as its last step | LDAT, OPAT |
+| `loaded` | func_800126D0, for each entry of a page that is now in memory | TGEO, WGEO, ZDAT, GOOL |
+| `unloaded` | func_80012B00, for each entry of a page that is given up | ZDAT |
+| `unk18` | func_80015110, before the memory of the level is freed | NONE, SLST, BINF, OPAT, ADIO, MIDI, PBAK, VIDO |
+
+SVTX, TPAG, INST, VCOL, LINK, RAWD, IPAL and SDIO have no function. VIDO has its two only in levels 2 and 60. That the
+table belongs to this file is assumed: it lies between those of `80011F68.c` and `8001549C.c`, and
+`8001549C.c` writes the row of VIDO.
+
 ## Textures in VRAM
 
 func_80014BC8 gives each of the 16 texture slots its place. Slot `i` lies at x = `i % 4` × 256, y = `i / 4` × 128, the same
@@ -130,7 +147,11 @@ func_80015230 divides the sound RAM from its end downwards.
 | Find | Where | Proven |
 | --- | --- | --- |
 | func_8001235C is never called | whole game | yes |
-| string `de ls\n` that nothing uses | 0x800608C0 | yes |
+| string `de ls\n` that nothing uses, behind D_800608B8 and in front of the first text of func_800132F8 | 0x800608C0 | yes, a switched off `printf` in a function from func_800126D0 on is assumed |
+| first values of `VIDO` in D_8005BC98 that nobody reads, func_80016234 sets both before each level | 0x8005BEEC, 0x8005BEFC | yes |
+| errors of func_8002049C, func_8002A97C, func_8006F64C (no memory) and func_80020638 that nobody reads | 0x80014E04, 0x800150D0 | yes |
+| functions of the table that do nothing: func_80019624 (GOOL), func_8002D93C (BINF), func_80030794 (PBAK) | D_8005BC98 | yes |
+| sound is switched off twice: func_80015110 calls func_800351EC and func_80033238 itself and again through the table, where they do nothing | 0x80015110 | yes |
 | 8 bytes of the stack that nothing uses | func_80013050 | the bytes are in the frame, the reason is open |
 | texture `Cr30T` is never kept from the last level | func_80014BC8 | yes |
 | debug texts `hrce`, `hde`, `de l`, `!mem`, `%d p l%c` | func_8001242C to func_80014BC8 | yes |

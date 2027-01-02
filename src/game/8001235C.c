@@ -28,9 +28,6 @@ extern u32 D_80060B90[SOUND_PAGE_COUNT];
 extern s16 D_80060B1C;
 extern s32 D_800691FC;
 
-s32 D_800608A4 = 1;
-RECT D_800608B8 = {0, 0, 256, 128};
-
 char *func_80012054(s32 number);
 u32 func_800120AC(char *text);
 char func_80012224(s32 digit);
@@ -53,13 +50,62 @@ EntryPlace *func_80014B50(u32 name);
 void func_80015230(Level *level, s32 top, s32 instrumentSize, s32 pageSize, s32 count);
 void func_80015468(Level *level, s32 index);
 s32 func_80016234(s32 levelNumber);
+s32 func_800163F8(void);
+s32 func_80016544(void);
 void func_80016634(s32 flag);
 s32 func_800181E0(u32 name, s32 load);
+void func_800182B4(Entry *entry);
+void func_80018304(Entry *entry);
+s32 func_80019624(void);
+s32 func_8002049C(void);
+void func_800205F4(void);
+s32 func_80020638(void);
+s32 func_80021084(void);
+s32 func_80021330(Entry *zone);
+s32 func_80021474(Entry *zone);
+s32 func_80026018(void);
+s32 func_8002A97C(void);
+s32 func_8002A9DC(void);
+s32 func_8002D8E0(void);
+s32 func_8002D93C(void);
+void func_80030780(void);
+void func_80030794(void);
+void func_8003315C(void);
 void func_80033238(void);
+void func_80034B8C(void);
 void func_80035078(EntryReference *reference);
 void func_800351EC(void);
 void func_8004C8AC(RECT *rect, void *image);
 void func_800518D4(u8 *data, s32 size);
+s32 func_8006F64C(void);
+s32 func_8006F780(void);
+
+EntryKind D_8005BC98[KIND_COUNT] = {
+    {"NONE", func_800163F8, NULL, NULL, NULL, func_80016544},
+    {"SVTX"},
+    {"TGEO", NULL, NULL, func_80018304},
+    {"WGEO", NULL, NULL, func_800182B4},
+    {"SLST", func_8002A97C, NULL, NULL, NULL, func_8002A9DC},
+    {"TPAG"},
+    {"LDAT", NULL, func_80021084},
+    {"ZDAT", NULL, NULL, func_80021330, func_80021474},
+    {"CPAT", func_80026018},
+    {"BINF", func_8002D8E0, NULL, NULL, NULL, func_8002D93C},
+    {"OPAT", func_8002049C, func_80020638, NULL, NULL, func_800205F4},
+    {"GOOL", NULL, NULL, func_80019624},
+    {"ADIO", func_8003315C, NULL, NULL, NULL, func_80033238},
+    {"MIDI", func_80034B8C, NULL, NULL, NULL, func_800351EC},
+    {"INST"},
+    {"VCOL"},
+    {"LINK"},
+    {"RAWD"},
+    {"IPAL"},
+    {"PBAK", func_80030780, NULL, NULL, NULL, func_80030794},
+    {"SDIO"},
+    {"VIDO", func_8006F64C, NULL, NULL, NULL, func_8006F780},
+};
+
+s32 D_800608A4 = 1;
 
 s32 func_8001235C(Entry *entry) {
     PageHeader *header = (PageHeader *)entry;
@@ -178,6 +224,7 @@ u32 func_80012634(u32 *data, s32 size) {
 }
 
 s32 func_800126D0(s32 index) {
+    static RECT D_800608B8 = {0, 0, 256, 128};
     Page *page = &D_80061030.pages[index];
     Page *texture;
     Page *sound;
