@@ -199,6 +199,5 @@ the camera, handles them with func_80027E68.
 | --- | --- |
 | func_800215E8 | room for 8 bytes on the stack that no instruction uses |
 | func_800233DC | other registers. The unused difference to `unk01C` at 0x800235FC is proven, that it was brought into the range of half a turn is assumed |
-| func_80024918 | the original still has the address of D_80065C90 for the last call, the C forms it again |
 | func_80024AD4 | direction of one jump at the end, room for a third place on the stack that no instruction uses |
 | func_80026464 | room for a seventh place on the stack that no instruction uses |

@@ -1213,13 +1213,14 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
         }
     }
     level->pageCount = PAGE_COUNT;
-    for (i = PAGE_COUNT; i >= 0; i--) {
+    i = PAGE_COUNT;
+    while (1) {
         level->pages[0].data = malloc(i * PAGE_SIZE);
-        if (level->pages[0].data != NULL) {
+        if (level->pages[0].data != NULL || --i < 0) {
+            level->pageCount = i;
             break;
         }
     }
-    level->pageCount = i;
     allocated = 0;
     for (i = 0; i < level->pageCount; i++) {
         allocated++;
@@ -1241,8 +1242,8 @@ s32 func_80014BC8(Level *level, s32 levelNumber) {
         D_80060D70[i].kind = PAGE_TEXTURE;
         column = i % TEXTURE_ROW_PAGES;
         row = i / TEXTURE_ROW_PAGES;
-        D_80060D70[i].unk1C = column << 2 | (i >= 8 ? 0x10 : 0) | (row & 1 ? 0x80 : 0) | (column << 8 | row << 17)
-            | 0x80000002;
+        D_80060D70[i].unk1C = (column << 2 | (i >= 8 ? 0x10 : 0) | (row & 1 ? 0x80 : 0))
+            | (column << 8 | row << 17) | 0x80000002;
         if (i < 8) {
             D_80060D70[i].state = STATE_UNAVAILABLE;
         } else if (IS_LOADED(&D_80060D70[i])) {
