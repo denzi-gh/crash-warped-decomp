@@ -60,7 +60,10 @@ void func_800452A0(s32 unknown, DrawBuffer *buffer, Struct800676B0 *unknown2);
 void func_8005D370(s32 unknown, DrawBuffer *buffer, Struct800676B0 *unknown2);
 extern DrawFunction D_80041550;
 
+s32 D_80060878 = 0;
 s32 D_8006087C = 0;
+u32 _stacksize = 0x1000;
+u32 _ramsize = 0x200000;
 s32 D_80060888 = 0;
 u32 D_80060A58;
 u32 D_80060A5C;

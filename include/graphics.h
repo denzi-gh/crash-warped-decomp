@@ -195,6 +195,56 @@ typedef struct {
 
 extern DrawBuffers D_80061A78;
 
+void D_8003D470(ObjectBody *body, Vector *rotation, Vector *scale, u8 *model);
+void D_8003E754(ObjectBody *body, Vector *rotation, Vector *scale, u8 *model);
+void D_8003F044(ObjectBody *body, Vector *rotation, Vector *scale, u8 *model);
+void func_80040C20(ObjectBody *body, Vector *rotation, Vector *scale, u8 *model);
+void func_8003CB24(void);
+void func_8003CE70(void);
+void D_8003CFA8(void);
+void D_8003CFFC(void);
+void D_8003D030(void);
+void func_8003D054(void);
+void func_8003D078(void);
+void D_8003D09C(void);
+void D_8003D0C0(void);
+void D_8003D0E4(void);
+void D_8003D32C(void);
+void D_8003D36C(void);
+void D_8003D3AC(void);
+void D_8003D524(void);
+void D_8003D748(void);
+void D_8003D788(void);
+void D_8003D80C(void);
+void D_8003D8F8(void);
+void D_8003D954(void);
+void D_8003DA2C(void);
+void D_8003DA9C(void);
+void D_8003DEF4(void);
+void D_8003E034(void);
+void D_8003E040(void);
+void D_8003E078(void);
+void D_8003E370(void);
+void D_8003E39C(void);
+void D_8003E3AC(void);
+void D_8003E67C(void);
+void D_8003E6D0(void);
+void D_8003E8C8(void);
+void D_8003EA9C(void);
+void D_8003EBE0(void);
+void D_8003EC34(void);
+void D_8003F2FC(void);
+void D_8003F36C(void);
+void D_8003F518(void);
+void D_8003FA80(void);
+void D_8003FA9C(void);
+void D_8003FC18(void);
+void D_8003FC40(void);
+void D_8003FC50(void);
+void D_80040A9C(void);
+void D_80040AB8(void);
+void D_80040BBC(void);
+
 static inline void *allocate(s32 size) {
     void *memory = D_80061A78.current->free;
 

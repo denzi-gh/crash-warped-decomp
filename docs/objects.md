@@ -109,6 +109,23 @@ func_80015798 reads both controllers once in every frame.
 | `NO_DIRECTION` | 8, stored when the stick is nearer to the middle than `DEAD_ZONE`. 0 to 7 press the matching buttons |
 | `DemoRecording`, `DemoFrame` | see [collisions.md](collisions.md). While `unk204` is 2, `buttons` replaces the held buttons and `ticks` the timer |
 
+## Tables
+
+The functions of this file read the first two. The others lie behind them and in front of the first table of
+`src/game/8001B0BC.c`. Variables follow the order of the files, so `80028D8C.c` and `80035410.c`, which read the last
+two, cannot define them, and `warpscus.c`, which reads D_8005C014 and D_8005C028, is another program. That they belong to
+this file and not to the next one is assumed. The same holds for D_8006090C, which only `warpscus.c` uses, and the 16 bytes
+behind it.
+
+| Table | Content | Evidence |
+| --- | --- | --- |
+| D_8005BF00 | direction, angle, distance and place of the stick for each combination of the four buttons | the index is four bits. The angles give the same directions as func_80015798 works out for the stick |
+| D_8005C000 | brightness for every 16th step of `FADE_FULL` | func_800176A0 reads the row of the level and the next one, 16 and 17 at the end. A fade starts at 0x120, which is step 18, which fits 19 numbers |
+| D_8005C014 | name of the player, "CRASH B." until a save is loaded | compared with and copied to `SaveGame.name`, 20 bytes up to the next table |
+| D_8005C028 | letters and the second byte of their Shift-JIS code, the first is 0x81 | func_8007060C and func_80070760 stop at 0xFF |
+| D_8005C074 | distances to the cells around a cell, nearest first | func_8002F0F8 reads 0x98 rows. They are all pairs up to 16, except 0 and 0, with `x` not below `z`, sorted by their distance. Signs and exchanged numbers give the other cells |
+| D_8005C1A4 | the origin | func_80035D08 measures from it in place of an object |
+
 ## Draw buffers
 
 func_80016634 moves the three pointers in D_80061A78 at the end of a frame, as long as D_80061054 is 0.
@@ -152,6 +169,9 @@ func_80016634 moves the three pointers in D_80061A78 at the end of a frame, as l
 | func_80017204 | the block for frames 7 to 29 also waits for frame 63, which can never be true: compare at 0x800172E8, stores from 0x80017304 to 0x80017320 | proven |
 | func_80016234 | when D_800608A4 is 0, the checksum of the overlay is read with a number of sectors that was never set | proven, whether D_800608A4 can be 0 here is not |
 | func_80015798 | a mouse (type 0x12) that answers is marked as not answered at 0x800158C8, so its buttons are never read. Any other unknown type counts as a controller without a stick | the test is proven, that 0x12 is the mouse comes from Sony's numbering |
+| D_8005BF00 | the rows for opposite buttons, 5, 7, 10, 11, 13, 14 and 15, are never read: func_80015798 drops down next to up and right next to left. The distance 256 in the row without a button is not read either | proven |
+| D_8005C028 | `<`, `>` and `\` become the codes of angle brackets and of the yen sign, 0x8171, 0x8172 and 0x818F. The second rows of `,` and `-` only serve to read titles, the code in the row of `\0` has no effect | proven |
+| 0x80060910 | 16 bytes that no instruction of both programs addresses: two zeros, 0x808080 and 0x8000. The third looks like a grey | the first is proven, the colour assumed |
 | func_80016234 | a wrong checksum prints "fwc" with a counter and loads the overlay again, without end | proven |
 | func_80018820 | the buffer has 272 bytes, but func_8001832C describes palettes of up to 512: one that does not start at 16 bytes would write behind it | the sizes are proven, that it ever happens is not |
 | func_800181E0 | works out the address of a place as a pointer: at 0x80018234 the index comes first, as in func_80034D14 at 0x80034E00 and 0x80034E98. A plain index puts the base first | the pointer is proven, how it was written is not |

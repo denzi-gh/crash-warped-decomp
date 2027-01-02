@@ -27,8 +27,6 @@
 #define WINDOW_SIZE 0x1000
 #define MASK_BITS 8
 
-#define CODED_LETTER_COUNT 38
-
 #define STACK_START 0x801FFF00
 
 #define TIME(record) ((record)->time[0] + ((record)->time[1] << 8) + ((record)->time[2] << 16))
@@ -110,16 +108,9 @@ typedef struct {
     char *path;
 } CardAccess;
 
-typedef struct {
-    u8 letter;
-    u8 code;
-} CodedLetter;
-
 extern MemoryCard *D_80060908;
 extern s32 D_8006090C;
-extern char D_8005C014[PLAYER_NAME_LENGTH];
 extern s32 D_80060ABC;
-extern CodedLetter D_8005C028[CODED_LETTER_COUNT];
 extern s32 D_80060A68;
 extern s32 D_80060A6C;
 extern s32 D_80060A70;

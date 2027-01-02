@@ -14,6 +14,7 @@
 #define CARD_ICON_COUNT 3
 #define TITLE_LENGTH 64
 #define PLAYER_NAME_LENGTH 20
+#define CODED_LETTER_COUNT 37
 
 #define SAVE_FRAMES ((sizeof(SaveGame) * SAVE_COUNT + CARD_FRAME_SIZE - 1) / CARD_FRAME_SIZE)
 
@@ -98,6 +99,13 @@ typedef struct {
     } data;
 } MemoryCard;
 
+typedef struct {
+    u8 letter;
+    u8 code;
+} CodedLetter;
+
+extern char D_8005C014[PLAYER_NAME_LENGTH];
+extern CodedLetter D_8005C028[CODED_LETTER_COUNT];
 extern LevelRecords D_8006B0E8[LEVEL_COUNT];
 extern u32 D_8006C2D8[64][2];
 

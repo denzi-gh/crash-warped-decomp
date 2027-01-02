@@ -134,9 +134,9 @@ typedef struct {
 typedef struct {
     char name[8];
     s32 (*unk08)(void);
-    void (*unk0C)(void);
+    s32 (*unk0C)(void);
     void (*loaded)(Entry *entry);
-    void (*unloaded)(Entry *entry);
+    s32 (*unloaded)(Entry *entry);
     s32 (*unk18)(void);
 } EntryKind;
 

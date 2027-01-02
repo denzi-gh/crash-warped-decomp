@@ -5,6 +5,7 @@
 #include "objects.h"
 
 #define SPAWN_COUNT 768
+#define WALL_OFFSET_COUNT 152
 
 typedef struct {
     s16 x;
@@ -83,6 +84,12 @@ typedef struct {
     DemoFrame frames[1];
 } DemoRecording;
 
+typedef struct {
+    s8 x;
+    s8 z;
+} WallOffset;
+
+extern WallOffset D_8005C074[WALL_OFFSET_COUNT];
 extern Struct80065C90 D_80065C90;
 
 #define CAMERA (&D_80065C90.transform)

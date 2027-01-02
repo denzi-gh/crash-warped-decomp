@@ -57,6 +57,20 @@ The space of a zone is a tree. A node has 16 bits, a leaf has the lowest bit set
 | `VolumeDescriptor`, `PathRecord`, `FileRecord` | layout of ISO 9660, func_800322D0 checks its mark `CD001` |
 | `_SsSetNrpnVabAttr0` to `19` | see below |
 
+## Tables
+
+| Table | Rows | Evidence |
+| --- | --- | --- |
+| D_8005C7D4 | 16 | func_80029E40 takes the row from the bits 10 to 13 of a node, func_80029B10 adds 0x20 and stores it in `Object.unk118` |
+| D_8005C814 | 16 | one for each effect from 0x30 to 0x3F, func_80029B5C |
+| D_8005C824 | 6 faces | four corners each. By the numbers that func_8002DA74 gives the corners: largest z, largest x, smallest z, smallest x, top, bottom |
+| D_8005C884 | 32 | one bit for each cell. func_8003BBFC shifts this round area to a wall and adds it to the blocked cells at 0x1F800100. It reads the copy that func_8002D8E0 makes at 0x1F800380 |
+| D_8005C904 | 6 faces | four edges each. The edge i lies between the corners i and i + 1 of the same face, checked for all 24 |
+
+`D_80060A2C` and `D_80060A30` stay in the original data. func_8003079C stores them through `$at`, so another file defines them.
+Only the instruction 0x10 of the object programs reads them, both from one address. Whether that file was
+`80035410.c` or the assembly, and whether it is one variable or two, is open.
+
 ## Sound attributes
 
 Sony's `SsSepOpen` fills the table `_SsFCALL` of `LIBSND.H`. The last 20 pointers are `ccentry`, one for each sound attribute.
@@ -85,6 +99,7 @@ Sony's code for changing sound attributes from music is not in the game.
 | 0x800609C4 `vcm?X`, 0x800609CC `pb??B` | names of the wall maps and demo recordings. The last question mark becomes the level, the first one of `pb??B` a random number | yes |
 | func_800322D0 | debug text `rfs\n`, then the folders `S0` to `S3` and the file `WARP` are searched | yes |
 | D_8006C2D8 | four bits for each spawn point are counted up to 15 when the level starts there | the counting is proven, that it means attempts is assumed |
+| D_80060A2C | with D_80060A30 a third random generator next to D_800609D4 and D_800609D8, only for object programs. func_8003079C sets both back to their first values, 12345 and 0xBAEC2, when a demo starts | yes |
 | func_8002FBD0 | clears the records of 20 levels, the table has 40 | the sizes are proven, that it is a mistake is assumed |
 | func_8002B4E8 | a flag of 0x400000 is compared with 1, which is never true | yes |
 | func_8002EDF0 | the height of a node is calculated with the level of the node before, that of the first node with an unset value | the code is proven, that it is a mistake is assumed |

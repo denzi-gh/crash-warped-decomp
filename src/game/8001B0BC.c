@@ -100,12 +100,6 @@ typedef struct {
 } SpritesRequest;
 
 extern Object *D_80060A90;
-extern void (*D_8005C1B0[16])(ObjectBody *body, Vector *rotation, Vector *scale, u8 *model);
-extern void (*D_8005C1F0[16])(void);
-extern void (*D_8005C230[8])(void);
-extern void (*D_8005C250[8])(void);
-extern void (*D_8005C270[34])(void);
-extern void (*D_8005C2F8[34])(void);
 extern s32 D_8006AEB8;
 extern RECT D_8006AEC8[2];
 
@@ -123,14 +117,146 @@ s32 func_8003C364(s32 angle);
 s32 func_8003C3D0(Vector *position, Transform *camera, s32 unknown, s32 shift, MATRIX *matrix, s32 distance,
                   s32 unknown2, s32 unknown3);
 s32 func_8003D9DC(u32 value); /* square root */
-void func_8003DEF4(void);
-void func_8003E034(void);
 void func_8003F3AC(ModelRequest *request, DrawBuffer *buffer, Struct800676B0 *unknown);
 void func_8004D464(DR_ENV *primitive, DRAWENV *drawing);
 void func_8004F6E4(s32 *x, s32 *y);
 void func_8004F704(s32 x, s32 y);
 void func_8004F724(s32 distance);
 int atoi(const char *text);
+
+void (*D_8005C1B0[16])(ObjectBody *body, Vector *rotation, Vector *scale, u8 *model) = {
+    NULL,
+    NULL,
+    D_8003E754,
+    D_8003F044,
+    D_8003D470,
+    D_8003D470,
+    D_8003D470,
+    D_8003D470,
+    D_8003F044,
+    D_8003F044,
+    D_8003F044,
+    D_8003D470,
+    D_8003D470,
+    func_80040C20,
+    func_80040C20,
+    D_8003F044
+};
+
+DrawFunction *D_8005C1F0[16] = {
+    NULL,
+    NULL,
+    D_8003D030,
+    func_8003D054,
+    func_8003D078,
+    D_8003D09C,
+    D_8003E67C,
+    D_8003D0C0,
+    D_8003CFA8,
+    D_8003CFFC,
+    func_8003CE70,
+    D_8003D3AC,
+    D_8003EBE0,
+    D_8003E67C,
+    D_8003D3AC,
+    D_8003EC34
+};
+
+DrawFunction *D_8005C230[8] = {
+    D_8003E078,
+    D_8003D0E4,
+    D_8003E078,
+    D_8003E040,
+    D_8003E040,
+    D_8003FC40,
+    D_8003E078,
+    D_8003E078
+};
+
+DrawFunction *D_8005C250[8] = {
+    D_80040AB8,
+    D_8003FA9C,
+    D_8003EA9C,
+    D_8003DA9C,
+    D_8003E8C8,
+    D_8003FC18,
+    D_80040A9C,
+    func_8003CB24
+};
+
+DrawFunction *D_8005C270[34] = {
+    NULL,
+    NULL,
+    D_8003E3AC,
+    D_8003E3AC,
+    D_8003D524,
+    D_8003D524,
+    D_8003FC50,
+    D_8003F2FC,
+    D_8003FC50,
+    D_8003F2FC,
+    D_8003E6D0,
+    D_8003D788,
+    D_8003E6D0,
+    D_8003D788,
+    D_8003D954,
+    D_8003D80C,
+    D_8003D954,
+    D_8003D80C,
+    D_8003F36C,
+    D_8003D748,
+    D_8003F36C,
+    D_8003D748,
+    D_80040BBC,
+    D_8003E39C,
+    D_80040BBC,
+    D_8003E39C,
+    D_8003DA2C,
+    D_8003D8F8,
+    D_8003DA2C,
+    D_8003D8F8,
+    D_8003D32C,
+    D_8003D36C,
+    D_8003D32C,
+    D_8003D36C
+};
+
+DrawFunction *D_8005C2F8[34] = {
+    D_8003F518,
+    D_8003F518,
+    D_8003F518,
+    D_8003E370,
+    D_8003F518,
+    D_8003E370,
+    D_8003F518,
+    D_8003F518,
+    D_8003E370,
+    D_8003E370,
+    D_8003FA80,
+    D_8003FA80,
+    D_8003E370,
+    D_8003E370,
+    D_8003FA80,
+    D_8003FA80,
+    D_8003E370,
+    D_8003E370,
+    D_8003FA80,
+    D_8003FA80,
+    D_8003E370,
+    D_8003E370,
+    D_8003FA80,
+    D_8003FA80,
+    D_8003E370,
+    D_8003E370,
+    D_8003FA80,
+    D_8003FA80,
+    D_8003E370,
+    D_8003E370,
+    D_8003FA80,
+    D_8003FA80,
+    D_8003E370,
+    D_8003E370
+};
 
 s32 D_80060920 = 0;
 ModelRequest *D_80060A98;
@@ -412,7 +538,7 @@ void func_8001B7A0(Object *object, DrawSettings *settings) {
         } else {
             request->request.unk18 = D_80068E98.unk19C;
         }
-        request->unk24 = object->statusB & 0x40000 ? func_8003E034 : func_8003DEF4;
+        request->unk24 = object->statusB & 0x40000 ? D_8003E034 : D_8003DEF4;
         if (!mode) {
             mode = UNK1A20->unk36C;
         }

@@ -184,7 +184,6 @@ typedef struct {
 } Struct8005C634;
 
 extern DrawFunction D_8003E520;
-extern DrawFunction D_8003F518;
 extern DrawFunction D_8003FA00;
 extern DrawFunction D_80041550;
 extern DrawFunction D_800415A4;
@@ -206,14 +205,80 @@ extern DrawFunction D_80042ADC;
 extern DrawFunction D_80042EF8;
 extern DrawFunction D_80042F70;
 extern DrawFunction D_80043004;
-extern s8 D_8005C5E8[37][2];
-extern Struct8005C634 D_8005C634;
-extern BlendLimits D_8005C794;
-extern BlendLimits D_8005C7A4;
-extern BlendLimits D_8005C7B4[BLEND_STATE_COUNT];
 extern u16 D_8006AEE8[0x100];
 extern s32 D_8006087C;
 extern EntryReference D_80060A64;
+
+s8 D_8005C5E8[][2] = {
+    {0, 0},
+    {11, 3},
+    {14, 3},
+    {10, 3},
+    {12, 3},
+    {25, 3},
+    {6, 3},
+    {15, 4},
+    {22, 4},
+    {21, 4},
+    {18, 4},
+    {17, 4},
+    {3, 4},
+    {16, 5},
+    {28, 5},
+    {26, 5},
+    {20, 5},
+    {29, 5},
+    {4, 5},
+    {38, 5},
+    {39, 5},
+    {30, 6},
+    {19, 6},
+    {13, 6},
+    {27, 6},
+    {24, 6},
+    {5, 6},
+    {35, 7},
+    {32, 7},
+    {34, 7},
+    {23, 7},
+    {36, 7},
+    {7, 7},
+    {33, 8},
+    {37, 8},
+    {31, 8},
+    {-1}
+};
+
+Struct8005C634 D_8005C634 = {
+    0x10,
+    {0},
+    0,
+    {0},
+    0,
+    0,
+    NULL,
+    {0},
+    0,
+    0x1001,
+    {0},
+    0,
+    0,
+    0,
+    0,
+    0,
+    {0},
+    {0},
+    0,
+    0,
+    {{0, 0, -1}}
+};
+
+BlendLimits D_8005C794 = {64, 64, 32, 3};
+BlendLimits D_8005C7A4 = {24, 24, 8, 1};
+BlendLimits D_8005C7B4[BLEND_STATE_COUNT] = {
+    {34, 12, 3, 3},
+    {170, 60, 13, 3}
+};
 
 s32 D_80060928 = 0;
 s32 D_8006092C = 1;

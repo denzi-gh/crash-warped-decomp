@@ -71,10 +71,35 @@ func_8001E78C moves the object. D_8005C380 has 25 rows of `Movement` for the pla
 | --- | --- | --- |
 | `speedUp` | 0x00 | added to `unk104` while the stick is used |
 | `highestSpeed` | 0x04 | limit of `unk104` |
-| `slowDown` | 0x08 | func_8001E4BC multiplies the velocity by it and divides by 256 |
+| `slowDown` | 0x08 | func_8001E4BC multiplies the velocity by it and divides by 256. For func_8001E78C only 0 or not 0 counts |
 | `slowDownTurning` | 0x0C | subtracted while the stick points to another side |
 | `slowDownFree` | 0x10 | subtracted while the stick is free |
 | `turnSpeed` | 0x14 | third argument of func_8001FAC8 |
+
+A row is chosen only with bit 0x80 of `statusB` and `D_80068E98.unk0A4` at 0x100, and for the player not in kinds 1, 8, 9 and 10.
+The table begins where func_8001E78C loads its address (0x8001E9D8), and the same function loads the last row at 0x8001EBF0.
+For each flag the first condition that holds counts, and 0x10 goes before 0x8, 0x8 before 0x4:
+
+| `stateFlags` | Further condition | Row |
+| --- | --- | --- |
+| none of these | | 0 |
+| 0x4 | kind 2 | 10, with `unk108` 5: 4 |
+| | kind 4 | 15 |
+| | `stateFlags` 0x200000 | 9 |
+| | `stateFlags` 0x80000 | 7, in kind 3 or with `unk108` 5: 14 |
+| | `statusA` 0x2000 | 5 |
+| | kind 3 | 17, with `unk108` 5: 23 |
+| | kind 11, kind 12 | 19, 21 |
+| | all others | 1, with `unk108` 5: 4 |
+| 0x8 | `stateFlags` 0x80000 | 8, in kind 3 or with `unk108` 5: 14 |
+| | `statusA` 0x2000 | 6 |
+| | kind 2, kind 3 | 2, 18 |
+| | kind 11, kind 12 | 20, 22 |
+| | all others | 2, with `unk108` 5: 24 |
+| 0x10 | | 3 |
+
+With bit 0x2000000 of `statusA`, or shortly after `PROGRAM_FRAME` (see below), it is row 11, through D_80060924. If
+`stateFlags` has a bit of 0x282000 then, only the highest speed of row 13 is used, as a limit for all three axes.
 
 | Name | Evidence |
 | --- | --- |
@@ -113,6 +138,15 @@ func_80020670 finds the place on the path of an object.
 | func_8001E78C | an object that carries another one gives it the change of its x and y rotation, but the whole z rotation | the code is proven, that it is a mistake is assumed |
 | func_8001E78C | gives the number 1 to func_8002D0E8, which never reads this argument | proven |
 | func_8001D16C | writes the address of the table D_8005D120 into the scratchpad at 0x1F80005C, func_8001E78C does it again before func_8002AA94 | proven |
+| D_8005C380 | nobody reads rows 12 and 16, at 0x8005C4A0 and 0x8005C500. Row 16 is the same as row 9 | proven for the code of both programs, that they are left over is assumed |
+| D_8005C380 | of row 13 only `highestSpeed` is read, at 0x8001E8F8, 0x8001E92C and 0x8001E960 | proven |
+| D_8005C380 | rows 8 and 20 have a 30 in `slowDown` that nobody reads, in rows 7, 14 and 19 it only counts as not 0 | proven |
+| func_8001E78C | the slow down to 230 / 256 can never run: it needs bit 0x2000000 of `statusA` off, but the code around it is only reached with the bit on | proven |
+| D_8005C380 | `slowDownFree` of rows 7 and 14 is never read: func_8001E78C leaves out these two rows | proven |
+| D_8005C380 | `speedUp` of rows 5 and 6 is two thirds of rows 1 and 2, rounded down | proven, that the original calculated it is assumed |
+| D_8005C380 | row 0 has 2048 in `slowDownFree` and 0 in `turnSpeed`, ten other rows have 0x800, the same number, in `turnSpeed` | proven, that the number is one place too early is assumed |
+| D_80060924 | only ever points to row 11 | proven |
+| 0x8005C5D8 | four numbers 2, 0, 3, 1 behind the table. Nobody reads them, so their type and their file are unknown | proven for the code of both programs |
 | func_8001E4BC, func_8001E78C | have a result, but no value for it on most ways. No caller reads it | proven |
 
 ## Unfinished
