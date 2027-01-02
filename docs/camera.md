@@ -171,6 +171,15 @@ the camera, handles them with func_80027E68.
 | `Blend` | func_800255BC moves `value` by `speed` to 0 or `FULL`, the sign of `direction` decides which |
 | `BlendLimits` | `speed` changes by `acceleration` and is at most `maxSpeed`. Up to `slowDistance` the distance is shifted by `slowShift` |
 
+## Tables
+
+| Variable | What the code proves | Assumed |
+| --- | --- | --- |
+| D_8005C5E8 | pairs of signed numbers: func_80021084 reads both at 0x80021168 and 0x80021170 before it tests the first one for the end. In level 2 the second one chooses the start in `unk2DC` of the level file, unless bit 0 of `unk1C8` is set: then it is start 2 | that the first one is the level the player comes from: the numbers 0, 3 to 7 and 10 to 39 stand there once each |
+| D_8005C634 | func_80026038 writes the same numbers as at the start, mode 0x10 and 0x1001 in `unk020`. A negative `unk8` of `BlendInput`, as at the start, leaves the distance alone in func_800233DC | that it ends with `unk138`, the last field that is used |
+| D_8005C794, D_8005C7A4 | the limits of the blends in `blends` and `unk010`, each with its own address | |
+| D_8005C7B4 | one for each of the two blends in `unk088`: step 0x10 at 0x80025974, two rounds at 0x8002596C | |
+
 ## Marked objects
 
 | Name | Evidence |
@@ -192,6 +201,8 @@ the camera, handles them with func_80027E68.
 | func_80027298 | going forwards an equally near point counts as nearer, going backwards it does not | proven |
 | func_800233DC | computes the difference to `unk01C` at 0x800235FC and never uses it | proven |
 | func_800246A0, func_800247DC | the same function twice | proven |
+| D_8005C5E8 | in level 2 the starts 3 to 7 belong to five levels and one of the levels 3 to 7 each, start 5 also to 38 and 39, start 8 to 31, 33 and 37. Level 0 leads to start 0, a level that is not in the table to start 1 | the numbers are proven, that they are the five rooms with their bosses is assumed |
+| 0x8005C77C | six numbers, 0, 0, 1, 0, 0, 0, between D_8005C634 and D_8005C794: no instruction has their address and no field of D_8005C634 in use reaches them | that the C part does not use them is proven, whether they belong to the structure is unknown |
 
 ## Unfinished
 
