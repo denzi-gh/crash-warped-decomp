@@ -8,6 +8,7 @@ FOLDERS = ("asm/us/main/game", "asm/us/main/assembly", "asm/us/warpscus")
 SAVED = {f"$s{i}" for i in range(8)} | {"$fp"}
 ARGUMENTS = {"$a0", "$a1", "$a2", "$a3"}
 TEMPORARY = {f"$t{i}" for i in range(10)}
+LOADS = {"lw", "lh", "lhu", "lb", "lbu", "lwl", "lwr", "mflo", "mfhi"}
 STORES = {"sw", "sh", "sb", "swl", "swr", "swc2"}
 COPROCESSOR = re.compile(r"(lwc2|swc2|mtc2|mfc2|ctc2|cfc2|cop2|rtp[st]|nclip|mvmva|avsz[34]|nc[dst]s?|ncc[st]|cdp|cc|dpc[st]|dpcl|intpl|sqr|op|gp[fl])$")
 PROOF, HINT = "proven", "hint"
@@ -44,6 +45,57 @@ def always_taken(code, position):
     return (operation == "b" or operation == "bgez" and "$zero" in operands) and not is_shift
 
 
+def jumps(operation):
+    return operation[0] in "bj" and operation != "break"
+
+
+def reads_next(code, position, register):
+    """Whether it is read before it is set, up to the next jump and its slot."""
+    for index, (operation, operands) in enumerate(code[position:], position):
+        target, sources = split_operands(operation, operands)
+        if register in sources or target == register or index > position and jumps(code[index - 1][0]):
+            return register in sources
+    return False
+
+
+def changes_its_condition(address, code, position):
+    """Whether the slot of a branch changes the tested register for both ways."""
+    operation, operands = code[position]
+    label = re.search(r"\.L(\w{8})$", operands)
+    if operation[0] != "b" or not label or position + 2 >= len(code):
+        return False
+    target, sources = split_operands(*code[position + 1])
+    if code[position + 1][0] in ("addu", "addiu", "subu"):  # GCC undoes them on the other way
+        return False
+    ways = position + 2, (int(label[1], 16) - address) // 4
+    return target in registers(operands) and target in sources and all(w >= 0 and reads_next(code, w, target) for w in ways)
+
+
+def low_half_first(code):
+    """Whether mflo and then mfhi read the same product."""
+    steps = []
+    for operation, _ in code:
+        if jumps(operation):
+            steps = []
+        elif operation in ("mult", "multu", "mflo", "mfhi"):
+            steps = [*steps[-2:], operation]
+        if steps in (["mult", "mflo", "mfhi"], ["multu", "mflo", "mfhi"]):
+            return True
+    return False
+
+
+def unchecked_division(code):
+    for position, (operation, _) in enumerate(code):
+        if operation in ("div", "divu") and "break" not in [name for name, _ in code[position + 1 : position + 4]]:
+            return True
+    return False
+
+
+def calls_without_frame(code):
+    frame = any(re.match(r"addiu \$sp, \$sp, -|subu \$sp, \$sp, ", " ".join(line)) for line in code)
+    return not frame and any(operation in ("jal", "jalr") for operation, _ in code)
+
+
 def reasons(address, code):
     end = address + 4 * len(code)
     saved = {r for operation, operands in code if operation == "sw" and "($sp)" in operands for r in registers(operands)}
@@ -64,7 +116,11 @@ def reasons(address, code):
         jumped = jumped or (position > 0 and code[position - 1][0].startswith(("b", "j")))
         if always_taken(code, position):
             yield PROOF, "jumps with a branch that is always taken"
-        if operation in ("lw", "lh", "lhu", "lb", "lbu", "mflo", "mfhi") and target == "$at":
+        if changes_its_condition(address, code, position):
+            yield PROOF, "changes the register of a branch for both ways"
+        if position and jumps(code[position - 1][0]) and (operation in LOADS or COPROCESSOR.match(operation)):
+            yield PROOF, "loads in the slot of a jump"
+        if operation in LOADS and target == "$at":
             yield PROOF, "uses $at as an ordinary register"
         if operation in ("add", "addi", "sub", "neg"):
             yield PROOF, "calculates with a stop on overflow"
@@ -73,6 +129,12 @@ def reasons(address, code):
         for data in re.findall(r"%lo\(D_([0-9A-F]{8})\)", operands):
             if end <= int(data, 16) < end + 16:
                 yield HINT, "keeps its data behind its code"
+    if low_half_first(code):
+        yield HINT, "reads the low half of a product first"
+    if unchecked_division(code):
+        yield PROOF, "divides without a check for zero"
+    if calls_without_frame(code):
+        yield PROOF, "calls without a place on the stack"
     if lost := sorted((written & SAVED) - saved):
         yield HINT, f"overwrites {' '.join(lost)} without saving"
     if "$gp" in written:

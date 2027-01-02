@@ -14,9 +14,9 @@ class NextFunctions(Tool):
         self.assertEqual(before["func_80030A34"], ["main/game/80028D8C", "41", "2"])
         self.assertEqual(before["func_80032144"], ["main/game/80028D8C", "4", "1"])  # a variable
         self.assertEqual(before["func_80037AE4"], ["main/game/80035410", "66", "5"])  # without its table
-        self.assertLess({"func_80070760", "func_80038B40"}, before.keys())
+        self.assertLess({"func_80070760", "func_80038D88"}, before.keys())
         self.assertFalse({"sprintf", "func_80038DD8"} & before.keys())  # library, proven assembly
-        self.assertEqual(len(before), 506)  # as in progress.py
+        self.assertEqual(len(before), 497)  # as in progress.py
         (self.folder / "src/a.c").write_text("int func_80011FD0(void); int func_80032154(void (*f)(int)) { return 1; }")
         self.assertEqual(before.keys() - self.listed().keys(), {"func_80032154"})
 
@@ -37,7 +37,7 @@ class NextFunctions(Tool):
 
     def test_number_of_functions(self):
         lines = self.run_tool("next_functions", "--count", "3").splitlines()
-        self.assertEqual((len(lines), lines[-1]), (5, "506 open functions"))
+        self.assertEqual((len(lines), lines[-1]), (5, "497 open functions"))
 
     def test_c_that_cannot_be_read(self):
         (self.folder / "src/a.c").write_text("int f( {")
