@@ -33,6 +33,13 @@ This lists what their names rest on.
 | `TextRequest` | func_8001166C goes through the list and draws each text with func_8001C824 |
 | D_80060A98, D_80060A9C | requests that func_8001CD80 draws on their own, each into an area with its own `DRAWENV` |
 
+## Variables of `main`
+
+| Name | Evidence |
+| --- | --- |
+| D_80060878 | lies in front of D_8006087C, which func_8001166C reaches through `$gp`, and files keep their order. func_80011F68 loads it with its full address |
+| `_stacksize`, `_ramsize` | names from Sony's start code. They lie between D_8006087C and D_80060888, both of this file, so the game sets them itself: 4,096 bytes for the stack, 2 MB in all |
+
 ## Text codes
 
 func_8001C3F8 reads them, `~` starts a code.
@@ -53,6 +60,7 @@ func_8001C3F8 reads them, `~` starts a code.
 | --- | --- | --- |
 | func_8001166C | prints `dead\n` (0x8006088C) when D_80068E98.unk0A4 is 0x200, 0x300 or 0x400 outside of level 2, then goes to level 59 | proven, that the lives are used up is assumed |
 | func_8001166C | the first level is 60 | proven |
+| D_80060878 | nothing ever writes it. With another value than 0, func_80011F68 would not enter the four functions for triangles and quads | proven, a switch from development is assumed |
 | func_8001B7A0 | when it adds the direction of the light to the direction of the view, it adds z to y | the code is proven, that it is a mistake is assumed |
 | func_8001CA68 | tests for state 4 in a place that only state 3 reaches | proven |
 | func_8001C824 | writes the filled in text into 200 bytes without a check | proven |
