@@ -150,11 +150,6 @@ typedef union {
     s32 words[3];
 } EdgeFlags;
 
-extern s32 D_8005C7D4[16];
-extern u8 D_8005C814[16];
-extern s32 D_8005C824[6][4];
-extern u32 D_8005C884[WALL_ROWS];
-extern s8 D_8005C904[6][4];
 extern s32 D_80060920;
 extern s32 D_80060A2C;
 extern s32 D_80060A30;
@@ -167,6 +162,100 @@ extern Struct80060AA4 *D_80060AB8;
 extern s32 D_80060ABC;
 extern u16 D_8006AEE8[0x100];
 extern Vector D_8006C2C8;
+
+s32 D_8005C7D4[16] = {
+    0,
+    -256,
+    -128,
+    -64,
+    -48,
+    -40,
+    -32,
+    -26,
+    -20,
+    -14,
+    -8,
+    8,
+    16,
+    24,
+    32,
+    64
+};
+
+u8 D_8005C814[16] = {
+    0,
+    16,
+    30,
+    44,
+    58,
+    72,
+    86,
+    100,
+    112,
+    124,
+    136,
+    148,
+    160,
+    172,
+    184,
+    196
+};
+
+/* corners of the six faces */
+s32 D_8005C824[6][4] = {
+    {5, 6, 7, 4},
+    {6, 2, 3, 7},
+    {2, 1, 0, 3},
+    {1, 5, 4, 0},
+    {1, 2, 6, 5},
+    {4, 7, 3, 0}
+};
+
+/* round area around a wall */
+u32 D_8005C884[WALL_ROWS] = {
+    0x000FF000,
+    0x003FFC00,
+    0x00FFFF00,
+    0x01FFFF80,
+    0x03FFFFC0,
+    0x07FFFFE0,
+    0x0FFFFFF0,
+    0x1FFFFFF8,
+    0x3FFFFFFC,
+    0x3FFFFFFC,
+    0x7FFFFFFE,
+    0x7FFFFFFE,
+    0xFFFFFFFF,
+    0xFFFFFFFF,
+    0xFFFFFFFF,
+    0xFFFFFFFF,
+    0xFFFFFFFF,
+    0xFFFFFFFF,
+    0xFFFFFFFF,
+    0xFFFFFFFF,
+    0x7FFFFFFE,
+    0x7FFFFFFE,
+    0x3FFFFFFC,
+    0x3FFFFFFC,
+    0x1FFFFFF8,
+    0x0FFFFFF0,
+    0x07FFFFE0,
+    0x03FFFFC0,
+    0x01FFFF80,
+    0x00FFFF00,
+    0x003FFC00,
+    0x000FF000
+};
+
+/* edges of the six faces */
+s8 D_8005C904[6][4] = {
+    {0, 1, 2, 10},
+    {3, 4, 5, 1},
+    {6, 7, 8, 4},
+    {9, 10, 11, 7},
+    {6, 3, 0, 9},
+    {2, 5, 8, 11}
+};
 
 s32 D_800609C0 = 62500;
 u32 D_800609D4 = 1;
