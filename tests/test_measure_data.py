@@ -1,13 +1,24 @@
 import sys
 import tempfile
 import unittest
+from collections import defaultdict
+from functools import cache
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, "tools")
 import measure_data
 import original
-from measure_data import CODE, DATA_OF_LIBRARIES, LIBRARIES, REST, Data, category_at, matching_bytes
+from measure_data import (
+    CODE,
+    DATA_OF_ASSEMBLY,
+    DATA_OF_LIBRARIES,
+    LIBRARIES,
+    REST,
+    Data,
+    category_at,
+    matching_bytes,
+)
 from needs_game import needs_game
 from place_c import Mismatch
 from test_place_c import as_if_original, compiled_text, functions_of
@@ -15,6 +26,19 @@ from test_place_c import as_if_original, compiled_text, functions_of
 TEXT = "int printf(const char *, ...); void func_80032144(void) {{ printf({}); }}"
 STRING, BEGIN = '"-----sp-double ref\\n"', 0x800106A0
 ORIGINAL = as_if_original("extern char D_800106A0[]; " + TEXT.format("D_800106A0"))
+
+
+@cache
+def users():
+    """Parts of the game by the address they use."""
+    found = defaultdict(set)
+    for path in original.SPLIT.rglob("*.s"):
+        part = path.relative_to(original.SPLIT).with_suffix("").parts[1]
+        for function in original.functions_of(path).values():
+            for name, distance in function.references.values():
+                if address := original.address_of(name):
+                    found[address + distance].add(part)
+    return sorted(found.items())
 
 
 def pieces(compiled):
@@ -94,7 +118,7 @@ class Owners(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         addresses = set(measure_data.data_addresses())
-        cls.used = {address: parts for address, parts in measure_data.users() if address in addresses}
+        cls.used = {address: parts for address, parts in users() if address in addresses}
 
     def test_libraries_use_only_their_data(self):
         shared = {0x80010000, 0x80060880, 0x80060884, 0x8006EA78}  # borders and sizes for __SN_ENTRY_POINT
@@ -110,6 +134,14 @@ class Owners(unittest.TestCase):
             self.assertIn(addresses.start, self.used.keys() | starts)
             self.assertIn(addresses.stop, self.used.keys() | starts)
 
+    def test_data_of_the_assembly(self):
+        objects = {0x800608DC, 0x800608F0}  # $gp is an object there
+        used = {address for address, parts in self.used.items() if parts == {"assembly"}} - objects
+        table = {0x8005D120, 0x8005D268}  # its start and its end
+        self.assertEqual(used | table, {address for address in self.used if address in DATA_OF_ASSEMBLY})
+        self.assertEqual(min(used), DATA_OF_ASSEMBLY.start)
+        self.assertEqual(DATA_OF_ASSEMBLY.stop, CODE.start)
+
     def test_functions_are_no_data(self):
         functions = [f for path in original.SPLIT.rglob("*.s") for f in original.functions_of(path).values()]
         code = {address for f in functions for address in range(f.address, f.address + len(f.code))}
@@ -120,7 +152,7 @@ class Owners(unittest.TestCase):
         stops = {addresses.stop for addresses in original.SECTIONS.values()}
         for rest in REST:
             self.assertIn(rest.stop, stops)
-            used = {address for address, _ in measure_data.users() if address in rest}
+            used = {address for address, _ in users() if address in rest}
             self.assertLessEqual(used, {0x80072230})  # free memory starts there
 
     def test_checksum_of_warpscus(self):
@@ -139,15 +171,15 @@ class Owners(unittest.TestCase):
             for name, *function in files:
                 Path(folder, name).parent.mkdir(parents=True, exist_ok=True)
                 Path(folder, f"{name}.s").write_text(line.format(*function))
-            found = measure_data.users.__wrapped__()
+            found = users.__wrapped__()
         self.assertEqual(found, [(0x80060AA8, {"warpscus"}), (0x80060AAC, {"game", "psyq"})])
 
     def test_categories(self):
         for address, expected in {
             0x80010000: "game", 0x80010880: LIBRARIES, 0x8005BBD8: LIBRARIES, 0x8005BC58: "game",
-            0x8005C91B: "game", 0x8005C91C: "assembly", 0x8005D11F: "assembly", 0x8005D120: "game",
-            0x8005D268: "game", 0x8005D36F: "assembly", 0x8005DDC4: LIBRARIES,
-            0x80060878: "game", 0x80060880: "game", 0x800608C0: "game", 0x800608DC: "assembly",
+            0x8005C91B: "game", 0x8005C91C: "assembly", 0x8005D11F: "assembly", 0x8005D120: "assembly",
+            0x8005D268: "assembly", 0x8005D36F: "assembly", 0x8005DDC4: LIBRARIES,
+            0x80060878: "game", 0x80060880: "game", 0x800608C0: "game", 0x800608DC: "game",
             0x8006EA78: "warpscus", 0x80072220: "warpscus",
         }.items():  # fmt: skip
             with self.subTest(hex(address)):

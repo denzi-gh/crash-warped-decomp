@@ -32,6 +32,10 @@ there names the C function.
 | 0x4F | func_800388C8 | func_800450D4 |
 | 0x50 | func_800389C8 | direction to rotation |
 
+D_8005D120, 82 addresses of the instructions, is not in C: it lies between the tables of the assembly. That it belongs to
+them is assumed. Instruction 0x10 is a random number between two values. 0x2F leads back to the start of the loop and does
+nothing.
+
 ### Instruction 0x1C
 
 `ACTION` chooses the task, `MODE` a part of it.

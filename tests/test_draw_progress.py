@@ -139,7 +139,7 @@ class DataBlock(unittest.TestCase):
             ["data in bytes", "■ matching", "■ open", "matching bytes"],
             ["Game code", "1,500", "1,500", "50.00%"],
             ["WARPSCUS.BIN", "500", "0", "100.00%"],
-            ["Only used by assembly", "0", "500", "0.00%"],
+            ["Assembly", "0", "500", "0.00%"],
             ["Total", "2,000", "2,000", "50.00%"],
         ]
         self.assertEqual(lines(image)[4:9], expected)
