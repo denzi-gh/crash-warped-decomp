@@ -1684,7 +1684,9 @@ void func_80024918(Vector *position) {
     place.progress = D_80065C90.progress;
     place.direction = D_80065C90.unk0F8;
     rest = func_800260B4(&place, distance, &progress);
-    if (rest && func_80028484(&place, &next)) {
+    if (!rest) {
+        func_800215E8(D_80065C90.zone, D_80065C90.path, progress, 0);
+    } else if (func_80028484(&place, &next)) {
         D_80065C90.unk0F8 = next.direction;
         progress = next.progress;
         if (func_80032DF8(next.path, PATH_MODE, 0, 0, NULL, 2, 0) == 2) {
