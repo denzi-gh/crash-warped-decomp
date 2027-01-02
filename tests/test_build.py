@@ -100,9 +100,9 @@ class Project(unittest.TestCase):
         self.assertIn("Assembly 99 18 0 0 81 54728 0.00%", lines)
         self.assertIn("Sony's libraries 409 - - - - 92196 -", lines)
         self.assertIn("data in bytes open matching bytes matching", lines)
-        self.assertIn("Game code 6332 8 6340 0.12%", lines)
+        self.assertIn("Game code 5884 8 5892 0.13%", lines)
         self.assertIn("WARPSCUS.BIN 238 0 238 0.00%", lines)
-        self.assertIn("Assembly 2196 0 2196 0.00%", lines)
+        self.assertIn("Assembly 2644 0 2644 0.00%", lines)
         self.assertIn("Sony's libraries - - 13008 -", lines)
         self.assertEqual(lines[-1], f"partial: {PARTIAL} 100.0%")
 
@@ -117,7 +117,7 @@ class Project(unittest.TestCase):
 
     def test_progress_of_a_variable(self):
         self.change("src/game/80028D8C.c", f'{PARTIAL}.c"\n', f'{PARTIAL}.c"\nint D_800609D4 = 1;\n')
-        self.assertRegex(self.progress(), r"Game code +6328 +12 +6340 +0\.18%")
+        self.assertRegex(self.progress(), r"Game code +5880 +12 +5892 +0\.20%")
 
     def test_new_version_next_to_the_other_files(self):
         self.run_in_project("ninja")

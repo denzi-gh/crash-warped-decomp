@@ -134,8 +134,8 @@ It is never drawn for another state than `main`.
 pie showData
     title Bytes
     "Sony's libraries" : 13008
-    "Game code" : 6340
-    "Only used by assembly" : 2196
+    "Game code" : 5892
+    "Assembly" : 2644
     "WARPSCUS.BIN" : 238
 ```
 
@@ -147,9 +147,9 @@ pie showData
 
 | Part | Counts | Measured by |
 | --- | --- | --- |
-| Game code | yes | the rest of `SCUS_942.44`. Only functions of `WARPSCUS.BIN` use 116 bytes of it |
+| Game code | yes | the rest of `SCUS_942.44`. Only functions of `WARPSCUS.BIN` use 100 bytes of it |
 | WARPSCUS.BIN | yes | lies in this file |
-| Only used by assembly | yes | only functions from 0x80038B40 to 0x80045750 use the address. Whether it was C is not known |
+| Assembly | yes | 0x8005C91C to 0x8005D370. Only functions from 0x80038B40 to 0x80045750 use it, except for D_8005D120 and its end. That table lies between theirs, and variables follow the order of the files. Whether it was C is not known |
 | Sony's libraries: 0x80010880 to 0x8001101C, 0x8005BBD8 to 0x8005BC58, 0x8005DDC4 to 0x80060878 | no | Sony's functions use only these addresses, `_gp`, `_stacksize`, `_ramsize` and the borders of the program. The second one is code |
 | 0x8005D370 to 0x8005DDC4, 2,644 bytes | no | three functions, they are in the numbers of the functions, see [assembly.md](assembly.md) |
 
@@ -161,8 +161,8 @@ pie showData
 | 0x8006EB2A, two bytes | `E0 68` between the last string of `WARPSCUS.BIN` and its first function |
 | 0x80072224, 84 bytes | zeros up to the end of `WARPSCUS.BIN`, the last word is its checksum: func_80016234 compares it with func_80012634 |
 
-A part begins at an address that an instruction uses and ends at the next one. Names in `symbols.txt` change nothing, but
-`ignore:true` does: the split then shows a number instead of the address. A fork that changes a part gets no numbers.
+The parts are fixed addresses, the tests compare them with the instructions of the game. A fork that changes a part gets no
+numbers.
 
 ## Progress of a pull request
 

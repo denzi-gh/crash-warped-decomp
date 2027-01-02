@@ -7,7 +7,7 @@ from pathlib import Path
 from progress import LIBRARIES, matching_percent, measure
 
 PARTS = {"game": "Game code", "warpscus": "WARPSCUS.BIN", "assembly": "Assembly without proof"}
-DATA_PARTS = PARTS | {"assembly": "Only used by assembly"}
+DATA_PARTS = PARTS | {"assembly": "Assembly"}
 WIDTH = 560
 COLUMNS = {"matching": 300, "partial": 380, "open": 450, "percent": WIDTH}  # right edges
 WITH_CHANGES = {"matching": 240, "partial": 322, "open": 398, "percent": 500}

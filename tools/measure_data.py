@@ -1,8 +1,5 @@
 """Measure which data of the game is in C."""
-from bisect import bisect_right
-from collections import defaultdict
 from dataclasses import dataclass
-from functools import cache
 from itertools import groupby
 
 import original
@@ -10,6 +7,7 @@ from place_c import COMPILED, CONSTANTS, read_unit
 
 LIBRARIES = "psyq"
 DATA_OF_LIBRARIES = range(0x80010880, 0x8001101C), range(0x8005BBD8, 0x8005BC58), range(0x8005DDC4, 0x80060878)
+DATA_OF_ASSEMBLY = range(0x8005C91C, 0x8005D370)
 CODE = range(0x8005D370, 0x8005DDC4)
 REST = range(0x8006EB2A, 0x8006EB2C), range(0x80072224, 0x80072278)  # behind the last string and variable
 
@@ -41,26 +39,12 @@ def matching_bytes(compiled):
             yield from range(address, end if is_longer else original.next_label(end))
 
 
-@cache
-def users():
-    """Parts of the game by the address they use."""
-    found = defaultdict(set)
-    for path in original.SPLIT.rglob("*.s"):
-        part = path.relative_to(original.SPLIT).with_suffix("").parts[1]
-        for function in original.functions_of(path).values():
-            for name, distance in function.references.values():
-                if address := original.address_of(name):
-                    found[address + distance].add(part)
-    return sorted(found.items())
-
-
 def category_at(address):
     if any(address in addresses for addresses in DATA_OF_LIBRARIES):
         return LIBRARIES
-    if original.section_at(address)[0] == "warpscus":
-        return "warpscus"
-    _, parts = users()[bisect_right(users(), address, key=lambda item: item[0]) - 1]
-    return "assembly" if parts == {"assembly"} else "game"
+    if address in DATA_OF_ASSEMBLY:
+        return "assembly"
+    return "warpscus" if original.section_at(address)[0] == "warpscus" else "game"
 
 
 def data_addresses():
